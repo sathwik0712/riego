@@ -692,3 +692,49 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 1. Database setup script
 2. Regenerate the fake data, retrain, and add the LSTM (compare all three in MLflow)
 3. Weeks 5-6: alerts, language and voice, field detail page, reports, deployment
+
+---
+
+## Session 37: Weeks 3-4 (26 November 2026) - Database setup script
+- backend/setup_db.py is safe to run many times and never deletes anything. It makes the TimescaleDB extension, runs create_all, adds any model column missing from a table (ALTER TABLE ... ADD COLUMN IF NOT EXISTS, nullable), makes sensor_readings and weather_readings hypertables, and seeds farmer_001. --check only reports differences without changing anything. --db-url points it at another database.
+- Tested on a temporary database (riego_setup_test): all tables and both hypertables created, second run changed nothing, a dropped column (fields.pump_hp) was caught by --check and added back, the temporary database was dropped. --check on the real database printed "No changes needed".
+- Known gap: setup_db.py reads main.py as plain text (read_text, a regex for hypertable commands, ast.parse for the farmer_001 seed). If main.py is edited it can silently skip hypertables or the seed. Fix: move that code into a shared function called by both.
+
+---
+
+## Session 38: Weeks 3-4 (27 November 2026) - Fake data fix and retrain
+- generate_data.py: rain-fed fields never irrigate and have no pump (0 irrigated rows, 0 with a pump). Labels now follow the scheduler exactly: rain under 5 mm gives normal duration, 5 mm up to 20 mm gives a short session (half, at most 20 minutes), 20 mm or more never irrigates. The thresholds are imported from scheduler.py (HEAVY_RAIN_THRESHOLD_MM, HEAVY_RAIN_MM) so they stay in sync.
+- Also fixed the default --out path so running from backend/ml/ writes to data/synthetic_training.csv correctly.
+- Regenerated (100 fields, 365 days, seed 42): 876,000 rows total, 867,240 after features.py drops "Not sown yet", true irrigate share 9.35%, 51 features, train/val/test 604,440 / 131,400 / 131,400.
+- Irrigated rows with rain 5–20 mm: 18,742, average duration 18.81 minutes. Irrigated rows with rain ≥ 20 mm: 0.
+- Retrained with train_tabular.py (old models backed up at ~/riego_models_backup_2026-11-27). Best classifier: HistGradientBoostingClassifier, threshold 0.82, test F1 0.659, PR-AUC 0.746, ROC-AUC 0.930 (old: F1 0.665, PR-AUC 0.703, ROC-AUC 0.879). Best regressor: HistGradientBoostingRegressor (val MAE 9.4 min), duration error on positive test rows about 15.8 min (old ~10 min; gap due to shorter short-rain labels).
+
+---
+
+## Session 39: Weeks 3-4 (28 November 2026) - Short rain session double-halving fix
+- The model's duration label for rain of 5–20 mm was already halved (at most 20 minutes) in generate_data.py. The scheduler was halving it again: `short_dur = max(1, int(min(round(total_duration / 2.0), 20)))`.
+- Fixed in scheduler.py only: `short_dur = min(total_duration, 20)`. Added guard: if short_dur ≤ 0 return no session (handles model duration 0).
+- Tested with made-up inputs: rain 8 mm + very dry, model durations 10/20/40/0 → sessions 10/20/20/no session. Rain 2 mm duration 40 → session 40 (unchanged). Rain 8 mm wet → blocked. Rain 25 mm very dry → blocked.
+
+---
+
+## Session 40: Weeks 3-4 (28 November 2026) - LSTM
+- backend/ml/train_lstm.py: PyTorch LSTM, 2 layers, hidden size 64, dropout 0.2, 24-hour window per field (never mixes fields), Apple MPS device, seed 42, batch 512, Adam lr 1e-3. Loss = BCE with pos_weight + 0.1 × Huber on duration (positive rows only). Early stopping on val PR-AUC (patience 2).
+- Ran 6 epochs (stopped early), 77 seconds total. Best checkpoint at epoch 4 (val PR-AUC 0.5699).
+- Test results (131,055 rows with full 24-hour window): F1 0.654, PR-AUC 0.673, ROC-AUC 0.920, duration MAE 16.7 min, threshold 0.68.
+- Fair comparison on the exact same test rows (logged as Tabular_on_LSTM_rows in MLflow): HistGradientBoosting F1 0.660, PR-AUC 0.747, ROC-AUC 0.930, duration MAE 15.8 min.
+- The LSTM is not better. HistGradientBoosting stays in serving. Likely reason: synthetic labels depend on the current snapshot; the tabular features (moisture_gap, hours_since_last_irrigation) already carry recent history, leaving little gain for temporal sequence modelling.
+- Saved lstm_model.pt and lstm_scaler.json in backend/ml/models (git-ignored). Serving and scheduler are unchanged.
+
+### Known Gaps
+- setup_db.py reads main.py as plain text; a future edit to main.py can silently break hypertable creation or the seed. Fix: shared helper function.
+- For an unknown crop or stage, conditions.py uses 30/60 but the scheduler and model use 45/65.
+- Duration error on positive rows is about 15–16 minutes (up from ~10 min before label rule change).
+- Detected irrigation (moisture jump) is only listed, not saved or used.
+- npm run lint: 28 errors and 8 warnings in older files; build passes.
+- OTP fake, expired tokens not removed, Done marks sessions by order, alerts page and tile are sample data, no automated tests, test fields 87–89 can be deleted.
+
+### What's Next
+1. Chatbot (explains the system's own irrigation advice using Sarvam AI; fixed sentences as fallback)
+2. Weeks 5-6: alerts, language and voice (Sarvam), field detail page, reports, deployment
+3. Weeks 7-8: automated tests, update SRS.md

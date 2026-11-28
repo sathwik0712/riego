@@ -348,9 +348,17 @@ def score_raw_row(
     }
 
 
-def predict_for_field(db: Session, field_id: int) -> Dict[str, Any]:
+def predict_for_field(
+    db: Session,
+    field_id: int,
+    read_only: bool = False,
+) -> Dict[str, Any]:
     """
     Build the 27-column raw row from live database data, then call score_raw_row.
+
+    If read_only=True, it never calls weather_service.fetch_field_weather (which
+    calls OpenWeatherMap API and writes WeatherReading / ForecastSnapshot rows).
+    Instead, it uses the latest saved rows in the database (or imputes if none exist).
 
     Returns a dict with key "status":
       - "ok"              → prediction succeeded
@@ -428,21 +436,42 @@ def predict_for_field(db: Session, field_id: int) -> Dict[str, Any]:
         db, field, measured_at, latest_moisture
     )
 
-    # 5. Weather (one API call; also refreshes ForecastSnapshot in DB) ---------
+    # 5. Weather ---------------------------------------------------------------
     notes: List[str] = []
     current_weather: Dict = {}
-    try:
-        weather_data    = weather_service.fetch_field_weather(db, field)
-        current_weather = weather_data.get("current") or {}
-    except Exception:
-        notes.append("Weather data unavailable; weather features will be imputed.")
+    if read_only:
+        # Strictly read-only: do NOT call fetch_field_weather.
+        # Read from the latest saved WeatherReading row if present.
+        latest_weather = (
+            db.query(models.WeatherReading)
+            .filter(models.WeatherReading.field_id == field_id)
+            .order_by(models.WeatherReading.recorded_at.desc())
+            .first()
+        )
+        if latest_weather:
+            temperature_c     = latest_weather.temperature_c
+            humidity_percent  = latest_weather.humidity_percent
+            wind_speed_ms     = latest_weather.wind_speed_ms
+            rain_mm_last_hour = latest_weather.rain_mm_last_hour
+        else:
+            temperature_c     = None
+            humidity_percent  = None
+            wind_speed_ms     = None
+            rain_mm_last_hour = None
+            notes.append("Weather data unavailable; weather features will be imputed.")
+    else:
+        try:
+            weather_data    = weather_service.fetch_field_weather(db, field)
+            current_weather = weather_data.get("current") or {}
+        except Exception:
+            notes.append("Weather data unavailable; weather features will be imputed.")
 
-    temperature_c     = current_weather.get("temperature_c")
-    humidity_percent  = current_weather.get("humidity_percent")
-    wind_speed_ms     = current_weather.get("wind_speed_ms")
-    rain_mm_last_hour = current_weather.get("rain_mm_last_hour")
+        temperature_c     = current_weather.get("temperature_c")
+        humidity_percent  = current_weather.get("humidity_percent")
+        wind_speed_ms     = current_weather.get("wind_speed_ms")
+        rain_mm_last_hour = current_weather.get("rain_mm_last_hour")
 
-    # 6. Forecast (from DB snapshot saved during step 5) ----------------------
+    # 6. Forecast (from DB snapshot) ------------------------------------------
     rain_next_24h_mm, rain_chance_pct, temp_max_next_24h = _forecast_snapshot(
         db, field_id
     )
