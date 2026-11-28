@@ -203,8 +203,10 @@ def build_plan(
         if rain_mm >= HEAVY_RAIN_THRESHOLD_MM:
             if very_dry and rain_mm < HEAVY_RAIN_MM:
                 # Soil is very dry and rain under 20 mm: do not block. Give one short session:
-                # half the normal duration, at most 20 minutes.
-                short_dur = max(1, int(min(round(total_duration / 2.0), 20)))
+                # model duration capped at 20 minutes (the model already predicts the short duration).
+                short_dur = min(total_duration, 20)
+                if short_dur <= 0:
+                    return []
                 slots.append({
                     "start": slot_dt.isoformat(),
                     "duration_minutes": short_dur,

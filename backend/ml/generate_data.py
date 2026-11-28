@@ -19,10 +19,14 @@ import pandas as pd
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
+ML_DIR = Path(__file__).resolve().parent
+if str(ML_DIR) not in sys.path:
+    sys.path.insert(0, str(ML_DIR))
 
 from crop_targets import CROP_TARGET_MOISTURE, DEFAULT_TARGET_MOISTURE, get_target_range
 from growth import CROP_GROWTH_STAGES, get_growth_stage
 from pump import HP_TO_FLOW_LPH, DEFAULT_FLOW_LPH
+from scheduler import HEAVY_RAIN_THRESHOLD_MM, HEAVY_RAIN_MM
 
 
 # =========================================================================
@@ -283,7 +287,7 @@ def generate_synthetic_dataset(
             current_dt = start_dt + timedelta(hours=h)
 
             # 1. Apply scheduled irrigation from previous hour decision (simulated physics)
-            if pending_irrigation_duration > 0:
+            if pending_irrigation_duration > 0 and water_source != "Rain-fed":
                 flow = pump_flow_rate_lph if pump_flow_rate_lph else DEFAULT_FLOW_LPH
                 gross_litres = (pending_irrigation_duration / 60.0) * flow
                 eff = IRRIGATION_EFFICIENCY[irrigation_method]
@@ -294,6 +298,8 @@ def generate_synthetic_dataset(
                 irr_start = current_dt - timedelta(hours=1)
                 irr_end = irr_start + timedelta(minutes=pending_irrigation_duration)
                 completed_irrigations.append((irr_start, irr_end, pending_irrigation_duration))
+                pending_irrigation_duration = 0
+            else:
                 pending_irrigation_duration = 0
 
             # 2. Weather at current hour
@@ -355,8 +361,11 @@ def generate_synthetic_dataset(
             else:
                 target_low, target_high = NOT_SOWN_TARGET_MOISTURE
 
-            # Irrigate if true moisture is below stage threshold AND no significant rain forecast
-            if true_moisture < target_low and rain_next_24h_mm < FORECAST_RAIN_SKIP_THRESHOLD_MM:
+            # Rain-fed fields never get irrigation; heavy rain (>= 20 mm) cancels irrigation unconditionally
+            if water_source == "Rain-fed" or rain_next_24h_mm >= HEAVY_RAIN_MM:
+                true_irrigate_now = 0
+                true_duration = 0
+            elif true_moisture < target_low:
                 true_irrigate_now = 1
                 target_mid = (target_low + target_high) / 2.0
                 deficit = max(4.0, target_mid - true_moisture)
@@ -364,15 +373,23 @@ def generate_synthetic_dataset(
                 needed_gross = needed_effective / IRRIGATION_EFFICIENCY[irrigation_method]
                 flow = pump_flow_rate_lph if pump_flow_rate_lph else DEFAULT_FLOW_LPH
                 calc_minutes = needed_gross / (flow / 60.0)
-                true_duration = int(round(calc_minutes / DURATION_ROUNDING_MINUTES) * DURATION_ROUNDING_MINUTES)
-                true_duration = int(np.clip(true_duration, MIN_IRRIGATION_DURATION, MAX_IRRIGATION_DURATION))
+                normal_duration = int(round(calc_minutes / DURATION_ROUNDING_MINUTES) * DURATION_ROUNDING_MINUTES)
+                normal_duration = int(np.clip(normal_duration, MIN_IRRIGATION_DURATION, MAX_IRRIGATION_DURATION))
+
+                if rain_next_24h_mm < HEAVY_RAIN_THRESHOLD_MM:
+                    true_duration = normal_duration
+                else:
+                    # rain 5 mm up to 20 mm: irrigate, but the duration label is half normal duration, at most 20 minutes
+                    true_duration = max(1, int(min(round(normal_duration / 2.0), int(HEAVY_RAIN_MM))))
             else:
                 true_irrigate_now = 0
                 true_duration = 0
 
             # Schedule physical irrigation for next hour
-            if true_irrigate_now == 1:
+            if true_irrigate_now == 1 and water_source != "Rain-fed":
                 pending_irrigation_duration = true_duration
+            else:
+                pending_irrigation_duration = 0
 
             # 7. Water History Features
             past_irrs = [irr for irr in completed_irrigations if irr[1] <= current_dt]
@@ -444,7 +461,10 @@ def generate_synthetic_dataset(
             total_eval_steps += 1
             curr_month = current_dt.month
             monthly_steps[curr_month] += 1
-            if true_irrigate_now == 1:
+            if water_source == "Rain-fed" or rain_next_24h_mm >= HEAVY_RAIN_MM:
+                logged_irrigate_now = 0
+                logged_duration = 0
+            elif true_irrigate_now == 1:
                 total_true_irrigate += 1
                 monthly_true_irrigate[curr_month] += 1
                 if rng.random() < LABEL_NOISE_ONE_TO_ZERO:
@@ -554,7 +574,8 @@ def main():
     parser.add_argument("--days", type=int, default=365, help="Number of days to simulate (default: 365)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)")
     parser.add_argument("--start-date", type=str, default="2026-01-01", help="Simulation start date YYYY-MM-DD (default: 2026-01-01)")
-    parser.add_argument("--out", type=str, default="backend/ml/data/synthetic_training.csv", help="Output CSV path")
+    default_out = str(Path(__file__).resolve().parent / "data" / "synthetic_training.csv")
+    parser.add_argument("--out", type=str, default=default_out, help="Output CSV path")
 
     args = parser.parse_args()
 
