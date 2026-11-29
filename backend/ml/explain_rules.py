@@ -61,6 +61,7 @@ SENTENCES: Dict[str, str] = {
     # Chat / Ask responses
     "too_many_questions": "Too many questions today. Here is the advice again.",
     "off_topic": "I can only explain the watering advice for this field.",
+    "no_answer": "I do not have that information for this field.",
 }
 
 

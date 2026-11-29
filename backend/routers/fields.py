@@ -1,7 +1,7 @@
 import hashlib
 import secrets
 from datetime import datetime, timezone, timedelta
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
@@ -14,6 +14,8 @@ from schemas import (
     ManualReadingOut,
     FieldLocationUpdate,
     FieldExplanationOut,
+    FieldAskIn,
+    FieldAskOut,
 )
 from services.sensor import get_field_latest_sensor_reading, STALE_AFTER_MINUTES
 from services.conditions import get_field_conditions
@@ -22,6 +24,8 @@ from ml.predict import predict_for_field
 from ml.explain_facts import get_field_facts
 from ml.explain_rules import build_explanation
 from ml.scheduler import slots_from_recommendation
+from ml.ask import build_context, answer_question
+from ml.sarvam_client import ask_sarvam
 from routers.auth import get_current_farmer
 
 
@@ -347,27 +351,15 @@ def update_field_location(
     return field
 
 
-# Plain-language explanation of irrigation advice for a field
-@router.get("/{field_id}/explain", response_model=FieldExplanationOut)
-@router.get("/{field_id}/explain/", response_model=FieldExplanationOut, include_in_schema=False)
-def explain_field(
-    field_id: int,
-    db: Session = Depends(get_db),
-    current_farmer: models.Farmer = Depends(get_current_farmer),
-) -> FieldExplanationOut:
+# Shared helper to collect facts and build explanation
+def get_field_facts_and_explanation(
+    db: Session, field: models.Field
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     """
-    Return plain-language explanation for a field's irrigation advice.
-    Read-only: does not write to the database, does not call ensure_recommendation,
-    and does not call the weather API.
-    404 for unknown field or field belonging to another farmer.
+    Collect read-only facts and build the plain-language explanation for a field.
+    Shared by both GET /fields/{field_id}/explain and POST /fields/{field_id}/ask
+    to guarantee consistency.
     """
-    field = db.query(models.Field).filter(models.Field.id == field_id).first()
-    if not field or field.farmer_id != current_farmer.farmer_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Field with ID {field_id} not found.",
-        )
-
     # 1. Collect read-only facts
     facts = get_field_facts(db, field)
 
@@ -376,7 +368,7 @@ def explain_field(
     active_rec = (
         db.query(models.Recommendation)
         .filter(
-            models.Recommendation.field_id == field_id,
+            models.Recommendation.field_id == field.id,
             models.Recommendation.status == "pending",
         )
         .order_by(models.Recommendation.created_at.desc())
@@ -386,7 +378,7 @@ def explain_field(
         active_rec = (
             db.query(models.Recommendation)
             .filter(
-                models.Recommendation.field_id == field_id,
+                models.Recommendation.field_id == field.id,
                 models.Recommendation.status == "done",
                 models.Recommendation.created_at >= rec_24h_cutoff,
             )
@@ -411,6 +403,31 @@ def explain_field(
 
     # 4. Build plain-language explanation
     explanation = build_explanation(facts)
+    return facts, explanation
+
+
+# Plain-language explanation of irrigation advice for a field
+@router.get("/{field_id}/explain", response_model=FieldExplanationOut)
+@router.get("/{field_id}/explain/", response_model=FieldExplanationOut, include_in_schema=False)
+def explain_field(
+    field_id: int,
+    db: Session = Depends(get_db),
+    current_farmer: models.Farmer = Depends(get_current_farmer),
+) -> FieldExplanationOut:
+    """
+    Return plain-language explanation for a field's irrigation advice.
+    Read-only: does not write to the database, does not call ensure_recommendation,
+    and does not call the weather API.
+    404 for unknown field or field belonging to another farmer.
+    """
+    field = db.query(models.Field).filter(models.Field.id == field_id).first()
+    if not field or field.farmer_id != current_farmer.farmer_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Field with ID {field_id} not found.",
+        )
+
+    _facts, explanation = get_field_facts_and_explanation(db, field)
 
     return FieldExplanationOut(
         field_id=field_id,
@@ -418,5 +435,47 @@ def explain_field(
         headline=explanation["headline"],
         reasons=explanation["reasons"],
     )
+
+
+# Ask a question about irrigation advice for a field
+@router.post("/{field_id}/ask", response_model=FieldAskOut)
+@router.post("/{field_id}/ask/", response_model=FieldAskOut, include_in_schema=False)
+def ask_field(
+    field_id: int,
+    payload: FieldAskIn,
+    db: Session = Depends(get_db),
+    current_farmer: models.Farmer = Depends(get_current_farmer),
+) -> FieldAskOut:
+    """
+    Answer a question about a field's irrigation advice.
+    Read-only: does not write to the database, does not call ensure_recommendation,
+    and does not call the weather API.
+    404 for unknown field or field belonging to another farmer.
+    422 for empty question or question longer than 500 characters.
+    """
+    field = db.query(models.Field).filter(models.Field.id == field_id).first()
+    if not field or field.farmer_id != current_farmer.farmer_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Field with ID {field_id} not found.",
+        )
+
+    facts, explanation = get_field_facts_and_explanation(db, field)
+    context = build_context(facts, explanation)
+    result = answer_question(
+        context=context,
+        question=payload.question,
+        farmer_id=current_farmer.farmer_id,
+        field_id=field_id,
+        ask_fn=ask_sarvam,
+    )
+
+    return FieldAskOut(
+        field_id=field_id,
+        answer=result["answer"],
+        lines=result["lines"],
+        source=result["source"],
+    )
+
 
 

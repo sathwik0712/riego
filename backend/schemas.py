@@ -699,3 +699,33 @@ class FieldExplanationOut(BaseModel):
             orm_mode = True
 
 
+# Field advice question request schema
+class FieldAskIn(BaseModel):
+    question: str
+
+    @field_validator("question")
+    @classmethod
+    def validate_question(cls, v):
+        if not isinstance(v, str) or not v.strip():
+            raise ValueError("Question cannot be empty.")
+        v_stripped = v.strip()
+        if len(v_stripped) > 500:
+            raise ValueError("Question cannot be longer than 500 characters.")
+        return v_stripped
+
+
+# Field advice question response schema
+class FieldAskOut(BaseModel):
+    field_id: int
+    answer: str
+    lines: List[str]
+    source: str
+
+    if IS_V2:
+        model_config = ConfigDict(from_attributes=True)
+    else:
+        class Config:
+            from_attributes = True
+            orm_mode = True
+
+

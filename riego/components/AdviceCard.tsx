@@ -10,9 +10,10 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { STRINGS } from "../lib/strings";
-import { ClockIcon, DropIcon, SpeakerIcon, CheckIcon, HelpCircleIcon, HourglassIcon } from "./icons";
+import { ClockIcon, DropIcon, SpeakerIcon, CheckIcon, HelpCircleIcon, HourglassIcon, MessageCircleIcon } from "./icons";
 import { AdviceItem, FieldExplanation } from "../lib/types";
 import { getFieldExplanation, ApiError } from "../lib/api";
+import AskPanel from "./AskPanel";
 
 interface AdviceCardProps {
   items: AdviceItem[];
@@ -62,6 +63,10 @@ export default function AdviceCard({
   const [explainState, setExplainState] = useState<ExplainState>({ status: "idle" });
   const [showExplain, setShowExplain] = useState(false);
 
+  // Ask panel state
+  const [askPanelOpen, setAskPanelOpen] = useState(false);
+  const askButtonRef = useRef<HTMLButtonElement | null>(null);
+
   // Touch swipe state
   const touchStartX = useRef<number | null>(null);
 
@@ -100,10 +105,11 @@ export default function AdviceCard({
     setTimeout(() => setIsPlaying(false), 1200);
   };
 
-  // Clear explanation whenever the visible slide changes
+  // Clear explanation and ask panel state whenever the visible slide changes
   useEffect(() => {
     setExplainState({ status: "idle" });
     setShowExplain(false);
+    setAskPanelOpen(false);
   }, [index]);
 
   // Fetch explanation from API (read-only, never cached)
@@ -122,6 +128,7 @@ export default function AdviceCard({
   const handleWhyClick = (fieldId: number) => {
     if (showExplain) {
       setShowExplain(false);
+      setAskPanelOpen(false);
       return;
     }
     setShowExplain(true);
@@ -171,6 +178,7 @@ export default function AdviceCard({
   const canNext = index < items.length - 1;
 
   return (
+    <>
     <section
       aria-label="Today's Irrigation Advice"
       className="relative w-full h-full flex flex-col bg-[#1A3E27] text-[#FAF7EE] rounded-3xl shadow-sm border border-[#2D6A4F] overflow-hidden min-w-0"
@@ -354,6 +362,17 @@ export default function AdviceCard({
                       ))}
                     </ul>
                   )}
+
+                  {/* Ask a question button — shows only when explanation has loaded */}
+                  <button
+                    ref={askButtonRef}
+                    type="button"
+                    onClick={() => setAskPanelOpen(true)}
+                    className="self-start inline-flex items-center gap-2 min-h-[56px] px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-[#FAF7EE] font-semibold text-sm transition-all border border-white/15 cursor-pointer max-w-full"
+                  >
+                    <MessageCircleIcon className="w-5 h-5 shrink-0" />
+                    <span>Ask a question</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -417,5 +436,15 @@ export default function AdviceCard({
         )}
       </div>
     </section>
+      {askPanelOpen && explainState.status === "success" && (
+        <AskPanel
+          fieldId={item.fieldId}
+          fieldName={item.fieldName}
+          headline={explainState.data.headline}
+          onClose={() => setAskPanelOpen(false)}
+          triggerRef={askButtonRef}
+        />
+      )}
+    </>
   );
 }

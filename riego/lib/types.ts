@@ -371,4 +371,12 @@ export interface FieldExplanation {
   reasons: string[];
 }
 
+/** Response from POST /fields/{field_id}/ask */
+export interface FieldAnswer {
+  field_id: number;
+  answer: string;
+  lines: string[];
+  source: string;
+}
+
 

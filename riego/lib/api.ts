@@ -28,9 +28,10 @@ import {
   ReversePlaceResult,
   DeviceKeyResponse,
   FieldExplanation,
+  FieldAnswer,
 } from "./types";
 
-export type { PlaceResult, ReversePlaceResult, DeviceKeyResponse, FieldExplanation };
+export type { PlaceResult, ReversePlaceResult, DeviceKeyResponse, FieldExplanation, FieldAnswer };
 
 // Base API address from environment variable (falls back to local FastAPI backend)
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -456,5 +457,10 @@ export async function rotateDeviceKey(fieldId: number): Promise<DeviceKeyRespons
 /** GET /fields/{field_id}/explain — plain-language irrigation explanation. Never cached. */
 export async function getFieldExplanation(fieldId: number): Promise<FieldExplanation> {
   return apiGet<FieldExplanation>(`/fields/${fieldId}/explain`);
+}
+
+/** POST /fields/{field_id}/ask — ask a question about irrigation advice. Never cached. */
+export async function askFieldQuestion(fieldId: number, question: string): Promise<FieldAnswer> {
+  return apiPost<FieldAnswer>(`/fields/${fieldId}/ask`, { question });
 }
 
