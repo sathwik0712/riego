@@ -21,7 +21,9 @@ import LoadingCard from "@/components/LoadingCard";
 import ErrorNotice from "@/components/ErrorNotice";
 import ManualReadingModal from "@/components/ManualReadingModal";
 import LocationPicker, { LocationValue } from "@/components/LocationPicker";
-import { CloseIcon, AlertIcon } from "@/components/icons";
+import { CloseIcon, AlertIcon, ClockIcon } from "@/components/icons";
+import { loadDashboardCache, saveDashboardCache } from "@/lib/cache";
+import { formatLastUpdatedIST } from "@/lib/dateUtils";
 
 // In-memory cache for reverse-geocoded place names so we do not repeatedly call the API
 const placeNameCache: Record<number, string> = {};
@@ -37,6 +39,8 @@ export default function FieldsPage() {
   const [items, setItems] = useState<FieldItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [usingCache, setUsingCache] = useState<boolean>(false);
+  const [lastUpdatedTime, setLastUpdatedTime] = useState<string | null>(null);
   const [selectedFieldForReading, setSelectedFieldForReading] = useState<BackendField | null>(null);
 
   // Place names for fields: field.id -> string
@@ -51,6 +55,8 @@ export default function FieldsPage() {
   const loadFieldsData = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setUsingCache(false);
+    setLastUpdatedTime(null);
     try {
       // 1. Fetch real fields from backend
       const fields = await getFields();
@@ -115,8 +121,37 @@ export default function FieldsPage() {
       });
 
       setItems(fieldItems);
+
+      // Build conditions map and save to cache for offline fallback
+      const condMap: Record<number, FieldConditions> = {};
+      fields.forEach((field, idx) => {
+        const cRes = conditionsResults[idx];
+        if (cRes.status === "fulfilled") {
+          condMap[field.id] = cRes.value;
+        }
+      });
+
+      saveDashboardCache({
+        savedAt: new Date().toISOString(),
+        fields,
+        conditionsByFieldId: condMap,
+      });
     } catch (err: any) {
-      setError(err?.message || "Could not reach the server. Check your internet and try again.");
+      // Offline fallback: try cache
+      const cached = loadDashboardCache();
+      if (cached && cached.fields) {
+        setUsingCache(true);
+        setLastUpdatedTime(formatLastUpdatedIST(cached.savedAt));
+        const fieldItems: FieldItem[] = cached.fields.map((field) => ({
+          field,
+          conditions: cached.conditionsByFieldId?.[field.id] || null,
+          conditionsError: !cached.conditionsByFieldId?.[field.id],
+          trendData: undefined,
+        }));
+        setItems(fieldItems);
+      } else {
+        setError(err?.message || "Could not reach the server. Check your internet and try again.");
+      }
     } finally {
       setLoading(false);
     }
@@ -236,6 +271,24 @@ export default function FieldsPage() {
 
   return (
     <div className="flex flex-col gap-6 lg:gap-8 max-w-full overflow-x-hidden">
+      {/* Offline / cache notice */}
+      {usingCache && (
+        <div className="flex items-center gap-3 bg-[#FEF3C7] border border-[#FCD34D] rounded-2xl px-4 py-3 text-sm text-[#92400E]">
+          <ClockIcon className="w-5 h-5 shrink-0" />
+          <span className="flex-1">
+            Showing last saved data{" "}
+            {lastUpdatedTime ? `· Last updated ${lastUpdatedTime}` : ""}
+          </span>
+          <button
+            type="button"
+            onClick={() => loadFieldsData()}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-[#235334] text-[#FAF7EE] font-semibold text-sm hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
       {/* Header with Title and prominent "Add Field" button */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 sm:p-6 rounded-3xl border border-[#DCD6C0] shadow-sm">
         <div className="flex items-center gap-3">
