@@ -57,6 +57,10 @@ SENTENCES: Dict[str, str] = {
     "watered_time_ago": "The field was watered {time_ago}.",
     "never_watered": "This field has no record of being watered.",
     "no_forecast_saved": "No weather report is saved for this field.",
+
+    # Chat / Ask responses
+    "too_many_questions": "Too many questions today. Here is the advice again.",
+    "off_topic": "I can only explain the watering advice for this field.",
 }
 
 
