@@ -27,6 +27,11 @@ export const STRINGS = {
     rainYes: "Yes",
     rainNo: "No",
     humidityLabel: "Humidity",
+    next2DaysLabel: "Next 2 days",
+    todayLabel: "Today",
+    tomorrowLabel: "Tomorrow",
+    noRain: "No rain",
+    notAvailable: "Not available",
   },
 
   // Field cards

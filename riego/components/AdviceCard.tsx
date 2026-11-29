@@ -63,8 +63,15 @@ export default function AdviceCard({
   const [explainState, setExplainState] = useState<ExplainState>({ status: "idle" });
   const [showExplain, setShowExplain] = useState(false);
 
-  // Ask panel state
-  const [askPanelOpen, setAskPanelOpen] = useState(false);
+  // Ask panel state — belongs to the field it was opened for
+  interface AskSession {
+    fieldId: number;
+    fieldName: string;
+    headline: string;
+    openToken: number;
+  }
+  const [askSession, setAskSession] = useState<AskSession | null>(null);
+  const askOpenCounter = useRef(0);
   const askButtonRef = useRef<HTMLButtonElement | null>(null);
 
   // Touch swipe state
@@ -105,11 +112,10 @@ export default function AdviceCard({
     setTimeout(() => setIsPlaying(false), 1200);
   };
 
-  // Clear explanation and ask panel state whenever the visible slide changes
+  // Clear explanation state whenever the visible slide changes (keep open AskPanel on its own field)
   useEffect(() => {
     setExplainState({ status: "idle" });
     setShowExplain(false);
-    setAskPanelOpen(false);
   }, [index]);
 
   // Fetch explanation from API (read-only, never cached)
@@ -128,7 +134,6 @@ export default function AdviceCard({
   const handleWhyClick = (fieldId: number) => {
     if (showExplain) {
       setShowExplain(false);
-      setAskPanelOpen(false);
       return;
     }
     setShowExplain(true);
@@ -367,7 +372,14 @@ export default function AdviceCard({
                   <button
                     ref={askButtonRef}
                     type="button"
-                    onClick={() => setAskPanelOpen(true)}
+                    onClick={() =>
+                      setAskSession({
+                        fieldId: item.fieldId,
+                        fieldName: item.fieldName,
+                        headline: explainState.data.headline,
+                        openToken: ++askOpenCounter.current,
+                      })
+                    }
                     className="self-start inline-flex items-center gap-2 min-h-[56px] px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-[#FAF7EE] font-semibold text-sm transition-all border border-white/15 cursor-pointer max-w-full"
                   >
                     <MessageCircleIcon className="w-5 h-5 shrink-0" />
@@ -436,12 +448,14 @@ export default function AdviceCard({
         )}
       </div>
     </section>
-      {askPanelOpen && explainState.status === "success" && (
+      {askSession && (
         <AskPanel
-          fieldId={item.fieldId}
-          fieldName={item.fieldName}
-          headline={explainState.data.headline}
-          onClose={() => setAskPanelOpen(false)}
+          key={askSession.fieldId}
+          fieldId={askSession.fieldId}
+          fieldName={askSession.fieldName}
+          headline={askSession.headline}
+          restoreSignal={askSession.openToken}
+          onClose={() => setAskSession(null)}
           triggerRef={askButtonRef}
         />
       )}

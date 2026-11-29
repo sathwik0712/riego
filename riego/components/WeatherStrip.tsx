@@ -6,6 +6,7 @@
 // Rounded-3xl, p-5 sm:p-6, 4-tier type scale, line icons only (no emoji).
 
 import { CloudRainIcon, DropIcon, SunIcon, AlertIcon } from "./icons";
+import { STRINGS } from "../lib/strings";
 
 // Weather data shape from FieldConditions.weather.current
 interface LiveWeather {
@@ -15,12 +16,22 @@ interface LiveWeather {
   is_raining?: boolean;
 }
 
+// Daily forecast entry from FieldConditions.weather.forecast
+interface ForecastDay {
+  date?: string;
+  temp_min_c?: number | null;
+  temp_max_c?: number | null;
+  total_rain_mm?: number | null;
+  rain_expected?: boolean | null;
+}
+
 interface WeatherStripProps {
   // available = false means weather could not be fetched
   available: boolean;
   current?: LiveWeather | null;
   rainExpectedSoon?: boolean | null;
   rainTotalMmNext2Days?: number | null;
+  forecast?: ForecastDay[] | null;
 }
 
 export default function WeatherStrip({
@@ -28,13 +39,14 @@ export default function WeatherStrip({
   current,
   rainExpectedSoon,
   rainTotalMmNext2Days,
+  forecast,
 }: WeatherStripProps) {
   // Show unavailable state if the backend said weather is not available or current is missing
   if (!available || !current) {
     return (
       <section
         aria-label="Current Weather"
-        className="w-full h-full flex flex-col justify-center bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#DCD6C0]"
+        className="w-full h-full lg:h-auto flex flex-col justify-center lg:justify-start bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#DCD6C0]"
       >
         <div className="flex items-center gap-3 text-[#5F6E62]">
           <div className="w-10 h-10 rounded-xl bg-[#EFEAD8] flex items-center justify-center shrink-0">
@@ -57,7 +69,7 @@ export default function WeatherStrip({
   return (
     <section
       aria-label="Current Weather"
-      className="w-full h-full flex flex-col justify-center bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#DCD6C0]"
+      className="w-full h-full lg:h-auto flex flex-col justify-center lg:justify-start bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#DCD6C0]"
     >
       {/* ── Phone & Tablet: 3-column horizontal strip ── */}
       <div className="lg:hidden grid grid-cols-3 divide-x divide-[#E3DEC3] text-center my-auto py-1">
@@ -103,8 +115,8 @@ export default function WeatherStrip({
         </div>
       </div>
 
-      {/* ── Desktop only: hero temperature + stacked metric rows ── */}
-      <div className="hidden lg:flex flex-col h-full justify-center gap-3">
+      {/* ── Desktop only: hero temperature + stacked metric rows + Next 2 days ── */}
+      <div className="hidden lg:flex flex-col gap-3">
         <p className="text-sm text-[#5F6E62]">Near your fields</p>
 
         {/* Hero: sun icon box + temperature */}
@@ -147,6 +159,54 @@ export default function WeatherStrip({
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Next 2 days — desktop only */}
+        <div className="flex flex-col gap-2.5 pt-3 border-t border-[#F2EFE4] min-w-0">
+          <p className="text-sm font-semibold text-[#1B2D21]">
+            {STRINGS.weather.next2DaysLabel}
+          </p>
+          {[
+            { label: STRINGS.weather.todayLabel, day: forecast?.[0] },
+            { label: STRINGS.weather.tomorrowLabel, day: forecast?.[1] },
+          ].map(({ label, day }) => {
+            const hasRain =
+              typeof day?.total_rain_mm === "number" &&
+              Number.isFinite(day.total_rain_mm);
+            const wholeMm = hasRain ? Math.round(day!.total_rain_mm!) : 0;
+            const rainText = !hasRain
+              ? STRINGS.weather.notAvailable
+              : wholeMm > 0
+              ? `${STRINGS.weather.rainLabel} ${wholeMm} mm`
+              : STRINGS.weather.noRain;
+
+            const hasTemp =
+              typeof day?.temp_max_c === "number" &&
+              Number.isFinite(day.temp_max_c);
+            const highTempText = hasTemp
+              ? `${Math.round(day!.temp_max_c!)}${STRINGS.weather.temperatureUnit}`
+              : STRINGS.weather.notAvailable;
+
+            return (
+              <div
+                key={label}
+                className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF7EE] px-3.5 py-2.5 border border-[#E3DEC3] min-w-0"
+              >
+                <span className="text-sm font-semibold text-[#1B2D21] shrink-0">
+                  {label}
+                </span>
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-1.5 text-sm text-[#5F6E62] min-w-0">
+                    <CloudRainIcon className="w-4 h-4 text-[#0369A1] shrink-0" />
+                    <span className="truncate">{rainText}</span>
+                  </div>
+                  <span className="text-base font-semibold text-[#1B2D21] shrink-0">
+                    {highTempText}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

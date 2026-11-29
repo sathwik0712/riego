@@ -350,6 +350,7 @@ export default function HomePage() {
     firstFieldConditions?.weather?.rain_expected_soon ?? null;
   const rainTotalMm =
     firstFieldConditions?.weather?.rain_total_mm_next_2_days ?? null;
+  const weatherForecast = firstFieldConditions?.weather?.forecast ?? null;
 
   // ── Summary sparkline (average across fields) ──
   const allDailyArrays = Object.values(trendsByFieldId).filter(
@@ -388,7 +389,7 @@ export default function HomePage() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-7"><LoadingCard /></div>
-          <div className="lg:col-span-5"><LoadingCard /></div>
+          <div className="lg:col-span-5 lg:self-start"><LoadingCard /></div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <LoadingCard /><LoadingCard /><LoadingCard />
@@ -443,12 +444,13 @@ export default function HomePage() {
             onOpenManualReading={(f) => setSelectedFieldForReading(f)}
           />
         </div>
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-5 lg:self-start">
           <WeatherStrip
             available={weatherAvailable}
             current={weatherCurrent}
             rainExpectedSoon={rainExpectedSoon}
             rainTotalMmNext2Days={rainTotalMm}
+            forecast={weatherForecast}
           />
         </div>
       </section>

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { CloseIcon, SendIcon } from "./icons";
+import { CloseIcon, MessageCircleIcon, MinimizeIcon, SendIcon } from "./icons";
 import { askFieldQuestion, ApiError } from "../lib/api";
 import { FieldAnswer } from "../lib/types";
 
@@ -21,6 +21,7 @@ interface AskPanelProps {
   headline: string;
   onClose: () => void;
   triggerRef?: React.RefObject<HTMLButtonElement | null>;
+  restoreSignal?: number;
 }
 
 export default function AskPanel({
@@ -29,37 +30,76 @@ export default function AskPanel({
   headline,
   onClose,
   triggerRef,
+  restoreSignal,
 }: AskPanelProps) {
   const [chatEntries, setChatEntries] = useState<ChatEntry[]>([]);
   const [questionInput, setQuestionInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isMinimised, setIsMinimised] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
   const activeReqId = useRef(0);
   const entryCounter = useRef(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const isClosingRef = useRef(false);
-  const [mounted, setMounted] = useState(false);
+  const closedByPopStateRef = useRef(false);
 
+  // Restore from minimised if parent signals re-open on the same field
+  useEffect(() => {
+    if (restoreSignal !== undefined) {
+      setIsMinimised(false);
+    }
+  }, [restoreSignal]);
+
+  // Mount & responsive breakpoint listener (md = 768px)
   useEffect(() => {
     setMounted(true);
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
   }, []);
 
-  // Scroll lock + Escape + history Back + focus management
+  const showMinimised = isDesktop && isMinimised;
+
+  // handleClose: guards against double-close
+  const handleClose = useCallback(() => {
+    if (isClosingRef.current) return;
+    isClosingRef.current = true;
+    onClose();
+  }, [onClose]);
+
+  // Mobile-only: scroll lock + history Back-button handling
   useEffect(() => {
-    const prevActive = document.activeElement as HTMLElement | null;
+    if (!mounted || isDesktop) return;
+
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
-    // History back button support
     history.pushState({ askPanel: true }, "");
 
     const handlePopState = () => {
-      if (isClosingRef.current) return;
-      isClosingRef.current = true;
-      onClose();
+      closedByPopStateRef.current = true;
+      handleClose();
     };
     window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("popstate", handlePopState);
+      if (!closedByPopStateRef.current && history.state?.askPanel) {
+        history.back();
+      }
+    };
+  }, [mounted, isDesktop, handleClose]);
+
+  // Keyboard handling: Escape always closes; Tab focus trap on mobile only
+  useEffect(() => {
+    if (!mounted) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -67,8 +107,7 @@ export default function AskPanel({
         handleClose();
         return;
       }
-      // Focus trap
-      if (e.key === "Tab" && dialogRef.current) {
+      if (!isDesktop && e.key === "Tab" && dialogRef.current) {
         const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
           'button, input, textarea, [tabindex]:not([tabindex="-1"])'
         );
@@ -84,39 +123,31 @@ export default function AskPanel({
         }
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
 
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mounted, isDesktop, handleClose]);
+
+  // Cancel in-flight requests and restore focus on unmount
+  useEffect(() => {
+    const prevActive = document.activeElement as HTMLElement | null;
+    const triggerEl = triggerRef?.current;
     return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("popstate", handlePopState);
-      window.removeEventListener("keydown", handleKeyDown);
-      // Pop synthetic history state only if closed via button/Escape (not Back)
-      if (!isClosingRef.current && history.state?.askPanel) {
-        isClosingRef.current = true;
-        history.back();
-      }
-      // Cancel any in-flight request
       activeReqId.current += 1;
-      // Return focus to trigger button
-      const target = triggerRef?.current ?? prevActive;
-      if (target && typeof target.focus === "function") {
+      const target = triggerEl ?? prevActive;
+      if (target && target.isConnected && typeof target.focus === "function") {
         target.focus();
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onClose, triggerRef]);
+  }, []);
 
-  // handleClose: guards against double-close
-  const handleClose = useCallback(() => {
-    if (isClosingRef.current) return;
-    isClosingRef.current = true;
-    onClose();
-  }, [onClose]);
-
-  // Scroll to bottom when new entries arrive
+  // Scroll to bottom when new entries arrive or when restored
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatEntries]);
+    if (!showMinimised) {
+      bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [chatEntries, showMinimised]);
 
   const handleSend = async () => {
     const q = questionInput.trim();
@@ -167,39 +198,95 @@ export default function AskPanel({
 
   if (!mounted) return null;
 
+  if (showMinimised) {
+    return createPortal(
+      <button
+        type="button"
+        onClick={() => setIsMinimised(false)}
+        aria-label="Ask a question"
+        className="fixed bottom-6 right-6 z-[9999] inline-flex items-center gap-2.5 min-h-[56px] min-w-[56px] px-5 py-3 rounded-full bg-[#235334] hover:bg-[#1A3E27] active:scale-95 text-[#FAF7EE] font-semibold text-sm shadow-xl border border-white/15 cursor-pointer transition-all"
+      >
+        <MessageCircleIcon className="w-5 h-5 shrink-0" />
+        <span>Ask a question</span>
+      </button>,
+      document.body
+    );
+  }
+
   const panelContent = (
     <div
-      className="fixed inset-0 z-[9999] flex flex-col bg-[#FAF7EE]"
-      style={{ height: "100dvh" }}
+      className={
+        isDesktop
+          ? "fixed bottom-6 right-6 z-[9999] flex flex-col bg-[#FAF7EE] rounded-3xl shadow-2xl border border-[#E3DEC3] overflow-hidden"
+          : "fixed inset-0 z-[9999] flex flex-col bg-[#FAF7EE]"
+      }
+      style={
+        isDesktop
+          ? { width: "min(400px, calc(100vw - 32px))", height: "min(600px, 80dvh)" }
+          : { height: "100dvh" }
+      }
       role="dialog"
-      aria-modal="true"
+      aria-modal={isDesktop ? undefined : true}
       aria-label={`Ask about ${fieldName}`}
       ref={dialogRef}
     >
       {/* Header */}
-      <div
-        className="flex items-start gap-3 px-4 pb-3 border-b border-[#E3DEC3] shrink-0"
-        style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
-      >
-        <button
-          type="button"
-          onClick={handleClose}
-          aria-label="Close"
-          className="min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl bg-[#EFEAD8] hover:bg-[#E3DEC3] active:scale-95 transition-all border border-[#D1CAAD] cursor-pointer"
-        >
-          <CloseIcon className="w-5 h-5 text-[#1B2D21]" />
-        </button>
-        <div className="flex-1 min-w-0 flex flex-col gap-1 justify-center py-2">
-          <p className="text-base font-semibold text-[#1B2D21] break-words leading-snug">
-            Ask about {fieldName}
-          </p>
-          {headline ? (
-            <p className="text-sm text-[#5F6E62] break-words leading-snug">
-              {headline}
+      {isDesktop ? (
+        <div className="flex items-start gap-3 px-4 py-3 bg-[#235334] text-[#FAF7EE] shrink-0">
+          <div className="flex-1 min-w-0 flex flex-col gap-1 justify-center py-1">
+            <p className="text-base font-semibold text-[#FAF7EE] break-words leading-snug">
+              Ask about {fieldName}
             </p>
-          ) : null}
+            {headline ? (
+              <p className="text-sm text-[#FAF7EE]/80 break-words leading-snug">
+                {headline}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMinimised(true)}
+              aria-label="Minimise"
+              className="min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all border border-white/15 cursor-pointer text-[#FAF7EE]"
+            >
+              <MinimizeIcon className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Close"
+              className="min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all border border-white/15 cursor-pointer text-[#FAF7EE]"
+            >
+              <CloseIcon className="w-5 h-5" />
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div
+          className="flex items-start gap-3 px-4 pb-3 border-b border-[#E3DEC3] shrink-0"
+          style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
+        >
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Close"
+            className="min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl bg-[#EFEAD8] hover:bg-[#E3DEC3] active:scale-95 transition-all border border-[#D1CAAD] cursor-pointer"
+          >
+            <CloseIcon className="w-5 h-5 text-[#1B2D21]" />
+          </button>
+          <div className="flex-1 min-w-0 flex flex-col gap-1 justify-center py-2">
+            <p className="text-base font-semibold text-[#1B2D21] break-words leading-snug">
+              Ask about {fieldName}
+            </p>
+            {headline ? (
+              <p className="text-sm text-[#5F6E62] break-words leading-snug">
+                {headline}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      )}
 
       {/* Chat area */}
       <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4 min-h-0">
@@ -259,7 +346,11 @@ export default function AskPanel({
       {/* Input bar pinned at bottom */}
       <div
         className="shrink-0 px-4 pt-3 bg-[#FAF7EE] border-t border-[#E3DEC3] flex items-center gap-2 min-w-0"
-        style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+        style={{
+          paddingBottom: isDesktop
+            ? "1rem"
+            : "max(1rem, env(safe-area-inset-bottom))",
+        }}
       >
         <input
           ref={inputRef}
