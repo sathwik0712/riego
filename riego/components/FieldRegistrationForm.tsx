@@ -4,9 +4,10 @@
 // Multi-step form with all 5 screens, mobile-first design, tap-friendly option cards,
 // step validation, growth stage calculation, and in-memory saving.
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { FieldFormData, FieldCreateData } from "../lib/types";
+import { getFarmer } from "../lib/auth";
 import {
   areaUnitOptions,
   cropOptions,
@@ -96,6 +97,14 @@ export default function FieldRegistrationForm() {
 
   // Temporary in-memory sensor key returned upon registration (never persisted or logged)
   const [pendingSensorKey, setPendingSensorKey] = useState<string | null>(null);
+
+  // Read authenticated farmer profile on mount
+  useEffect(() => {
+    const farmer = getFarmer();
+    if (farmer?.farmer_id) {
+      setFormData((prev) => ({ ...prev, farmerId: farmer.farmer_id }));
+    }
+  }, []);
 
   // Helper to update specific form fields
   const updateField = <K extends keyof FieldFormData>(
@@ -266,10 +275,17 @@ export default function FieldRegistrationForm() {
       };
 
       const created = await createField(payload);
-      if (created && created.device_key) {
-        setPendingSensorKey(created.device_key);
-      } else {
-        setIsSaved(true);
+      if (created) {
+        setFormData((prev) => ({
+          ...prev,
+          id: String(created.id),
+          farmerId: created.farmer_id || prev.farmerId,
+        }));
+        if (created.device_key) {
+          setPendingSensorKey(created.device_key);
+        } else {
+          setIsSaved(true);
+        }
       }
     } catch (err: any) {
       // Backend validation errors (e.g. duplicate device ID) are presented as a short plain sentence
@@ -281,10 +297,10 @@ export default function FieldRegistrationForm() {
 
   // Reset form to register another field
   const handleRegisterAnother = () => {
-    const nextId = `fld-${Math.floor(100 + Math.random() * 900)}`;
+    const farmer = getFarmer();
     setFormData({
       ...initialFieldFormData,
-      id: nextId,
+      farmerId: farmer?.farmer_id || "",
     });
     setCurrentStep(1);
     setPendingSensorKey(null);
@@ -504,8 +520,10 @@ export default function FieldRegistrationForm() {
                 🔒 Auto-generated
               </span>
             </div>
-            <div className="min-h-[56px] px-4 py-3 rounded-2xl bg-[#F4F1E6] border border-[#DCD6C0] text-[#1B2D21] font-mono font-bold flex items-center justify-between">
-              <span>{formData.id}</span>
+            <div className="min-h-[56px] px-4 py-3 rounded-2xl bg-[#F4F1E6] border border-[#DCD6C0] text-[#1B2D21] flex items-center justify-between">
+              <span className={formData.id ? "font-mono font-bold" : "text-[#5F6E62] font-medium"}>
+                {formData.id || "Assigned when you save"}
+              </span>
               <span className="text-xs font-sans font-medium text-[#5F6E62]">
                 Not editable
               </span>
@@ -1262,7 +1280,7 @@ export default function FieldRegistrationForm() {
           {/* Automatic metadata card */}
           <div className="p-4 rounded-2xl bg-[#EFEAD8] border border-[#D1CAAD] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
             <span className="font-bold text-[#1B2D21] flex items-center gap-1.5">
-              <span>👤</span> Farmer ID: <span className="font-mono">{formData.farmerId}</span>
+              <span>👤</span> Farmer ID: <span className="font-mono">{formData.farmerId || "Your account"}</span>
             </span>
             <span className="font-bold text-[#5F6E62] flex items-center gap-1.5">
               <span>📅</span> Date: {new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
@@ -1293,7 +1311,9 @@ export default function FieldRegistrationForm() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
               <div>
                 <span className="text-[#5F6E62]">Field ID:</span>{" "}
-                <strong className="text-[#1B2D21] font-mono">{formData.id}</strong>
+                <strong className={formData.id ? "text-[#1B2D21] font-mono" : "text-[#5F6E62] font-semibold"}>
+                  {formData.id || "Assigned when you save"}
+                </strong>
               </div>
               <div>
                 <span className="text-[#5F6E62]">Nickname:</span>{" "}

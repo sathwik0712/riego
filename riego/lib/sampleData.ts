@@ -202,9 +202,9 @@ export const pumpHpOptions: PumpHpOption[] = [
 
 // Initial blank form data for a new field registration
 export const initialFieldFormData: FieldFormData = {
-  id: "fld-104",
-  farmerId: "farmer-1",
-  registrationDate: "2026-11-10",
+  id: "",
+  farmerId: "",
+  registrationDate: "",
   growthStage: "Vegetative",
   nickname: "",
   location: "",

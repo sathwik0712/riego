@@ -342,8 +342,10 @@ export async function createField(data: FieldCreateData): Promise<BackendField> 
     payload.pump_hp = Number(payload.pump_hp);
   }
 
-  // Remove farmer_id from the payload — the backend reads it from the token
+  // Remove any client-side IDs — the backend reads farmer from token and assigns field id
   delete payload.farmer_id;
+  delete payload.farmerId;
+  delete payload.id;
 
   return apiPost<BackendField>("/fields", payload as FieldCreateData);
 }
