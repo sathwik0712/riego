@@ -220,6 +220,7 @@ def get_field_conditions_endpoint(
     """
     Get aggregated field telemetry and current conditions:
     soil moisture, weather snapshot, days since sowing, and notices.
+    May save a weather reading and forecast snapshot when fetching weather.
     """
     # 404 if the field does not exist or belongs to another farmer
     field = db.query(models.Field).filter(models.Field.id == field_id).first()
@@ -290,7 +291,8 @@ def create_manual_reading(
         from services.auto_recommend import ensure_recommendation
         ensure_recommendation(db, field.id)
     except Exception:
-        pass
+        db.rollback()
+        print("[manual-reading] ensure_recommendation failed; rolled back session")
 
     return {
         "field_id": field.id,
@@ -311,7 +313,7 @@ def get_field_prediction(
     Return an ML-based irrigation prediction for a single field.
 
     - 404 if the field does not exist or belongs to another farmer.
-    - Does not write to the database.
+    - May save a weather reading and forecast snapshot when fetching weather. (Use GET /fields/{id}/explain for a strictly read-only check.)
     - status "ok": full prediction result.
     - status "not_enough_data": no moisture reading or field not sown.
     - status "error": model files missing or other failure.

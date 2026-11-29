@@ -90,7 +90,9 @@ def get_field_recommendation(
 ) -> Dict[str, Any]:
     """
     Return ML prediction, time-slotted plan, and farmer-facing advice sentence for a field.
-    Does not write to database. 404 for unknown field or field belonging to another farmer.
+    May save a weather reading, a forecast snapshot, and a recommendation row.
+    (Use GET /fields/{id}/explain for a strictly read-only check.)
+    404 for unknown field or field belonging to another farmer.
     """
     field = db.query(models.Field).filter(models.Field.id == field_id).first()
     if not field or field.farmer_id != current_farmer.farmer_id:
@@ -147,6 +149,8 @@ def get_field_recommendation(
     try:
         ens_result = ensure_recommendation(db, field_id)
     except Exception:
+        db.rollback()
+        print("[recommendations] ensure_recommendation failed; rolled back session")
         ens_result = {"result": "error"}
 
     ens_result_key = ens_result.get("result", "")
@@ -232,7 +236,8 @@ def get_today_plan(
     Return all scheduled irrigation slots across all fields belonging to authenticated farmer,
     ordered chronologically and shifted to eliminate pump conflicts.
     Ignores optional farmer_id query parameter and uses token identity.
-    Does not write to database.
+    May save a weather reading, a forecast snapshot, and a recommendation row per field.
+    (Use GET /fields/{id}/explain for a strictly read-only check.)
     """
     return build_farmer_plan(db, farmer_id=current_farmer.farmer_id)
 

@@ -1,3 +1,4 @@
+import math
 import re
 from datetime import date, datetime, timezone, timedelta
 from typing import Optional, List, Any
@@ -105,7 +106,7 @@ class FieldCreate(BaseModel):
     @field_validator("latitude")
     @classmethod
     def validate_latitude(cls, v):
-        if v < -90 or v > 90:
+        if not math.isfinite(v) or v < -90 or v > 90:
             raise ValueError("Latitude must be between -90 and 90")
         return v
 
@@ -113,7 +114,7 @@ class FieldCreate(BaseModel):
     @field_validator("longitude")
     @classmethod
     def validate_longitude(cls, v):
-        if v < -180 or v > 180:
+        if not math.isfinite(v) or v < -180 or v > 180:
             raise ValueError("Longitude must be between -180 and 180")
         return v
 
@@ -121,7 +122,7 @@ class FieldCreate(BaseModel):
     @field_validator("area")
     @classmethod
     def validate_area(cls, v):
-        if v <= 0:
+        if not math.isfinite(v) or v <= 0:
             raise ValueError("Area must be greater than 0")
         return v
 
@@ -129,7 +130,7 @@ class FieldCreate(BaseModel):
     @field_validator("pump_flow_rate")
     @classmethod
     def validate_pump_flow_rate(cls, v):
-        if v is not None and v <= 0:
+        if v is not None and (not math.isfinite(v) or v <= 0):
             raise ValueError("Pump flow rate must be greater than 0")
         return v
 
@@ -137,7 +138,7 @@ class FieldCreate(BaseModel):
     @field_validator("pump_hp")
     @classmethod
     def validate_pump_hp(cls, v):
-        if v is not None and (v <= 0 or v > 50):
+        if v is not None and (not math.isfinite(v) or v <= 0 or v > 50):
             raise ValueError("Pump horsepower must be greater than 0 and at most 50")
         return v
 
@@ -219,7 +220,7 @@ class FieldLocationUpdate(BaseModel):
     @field_validator("latitude")
     @classmethod
     def validate_latitude(cls, v):
-        if v < -90 or v > 90:
+        if not math.isfinite(v) or v < -90 or v > 90:
             raise ValueError("Latitude must be between -90 and 90")
         return v
 
@@ -227,7 +228,7 @@ class FieldLocationUpdate(BaseModel):
     @field_validator("longitude")
     @classmethod
     def validate_longitude(cls, v):
-        if v < -180 or v > 180:
+        if not math.isfinite(v) or v < -180 or v > 180:
             raise ValueError("Longitude must be between -180 and 180")
         return v
 
@@ -344,7 +345,7 @@ class ManualReadingCreate(BaseModel):
     def validate_moisture_percent(cls, v):
         if isinstance(v, bool):
             raise ValueError("Moisture percentage must be a number between 0 and 100")
-        if v < 0.0 or v > 100.0:
+        if not math.isfinite(v) or v < 0.0 or v > 100.0:
             raise ValueError("Moisture percentage must be between 0 and 100")
         return v
 
@@ -572,7 +573,7 @@ class IrrigationLogCreate(BaseModel):
     @field_validator("water_liters")
     @classmethod
     def validate_water_liters(cls, v):
-        if v is not None and v < 0:
+        if v is not None and (not math.isfinite(v) or v < 0):
             raise ValueError("Water liters cannot be negative")
         return v
 

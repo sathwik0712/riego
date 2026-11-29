@@ -1,7 +1,11 @@
 import asyncio
+import math
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import text
 from database import engine, SessionLocal, Base
 import models
@@ -71,6 +75,24 @@ async def lifespan(app: FastAPI):
 
 # Initialize FastAPI application
 app = FastAPI(title="Riego API", lifespan=lifespan)
+
+
+def _sanitize_errors(obj):
+    if isinstance(obj, float) and not math.isfinite(obj):
+        return str(obj)
+    if isinstance(obj, dict):
+        return {k: _sanitize_errors(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_errors(v) for v in obj]
+    return obj
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(
+        status_code=422,
+        content={"detail": jsonable_encoder(_sanitize_errors(exc.errors()))},
+    )
 
 # Real site address is added when deploying
 app.add_middleware(

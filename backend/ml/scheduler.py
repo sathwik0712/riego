@@ -430,6 +430,8 @@ def build_farmer_plan(
             from services.auto_recommend import ensure_recommendation
             ens_result = ensure_recommendation(db, field.id)
         except Exception:
+            db.rollback()
+            print("[scheduler] ensure_recommendation failed; rolled back session")
             ens_result = {"result": "error"}
 
         ens_result_key = ens_result.get("result", "")

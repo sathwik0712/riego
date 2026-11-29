@@ -264,7 +264,8 @@ def ensure_recommendation(
     try:
         db.query(models.Field).filter(models.Field.id == field_id).with_for_update().first()
     except Exception:
-        pass
+        db.rollback()
+        print("[auto_recommend] field lock failed; rolled back session")
 
     double_check_open = (
         db.query(models.Recommendation)
