@@ -324,7 +324,18 @@ def get_field_prediction(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Field with ID {field_id} not found.",
         )
-    return predict_for_field(db, field_id)
+
+    try:
+        return predict_for_field(db, field_id)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        db.rollback()
+        print(f"[ERROR] Prediction failed: {exc.__class__.__name__}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not make a prediction right now. Try again later.",
+        )
 
 
 # Update field location (latitude and longitude)

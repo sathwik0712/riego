@@ -7,6 +7,17 @@ export const STRINGS = {
   // Top bar & Language switcher
   helpButtonAria: "Help",
   helpLabel: "Help",
+  helpModal: {
+    title: "How Riego helps you",
+    tips: [
+      "Today's advice shows when to water each field.",
+      "Tap Why? to see the reason for the advice.",
+      "Tap Ask a question to ask about the advice.",
+      "If a soil reading is old, add a reading from the field card.",
+      "Tap Done on the Plan page after you water.",
+    ],
+    close: "Close",
+  },
   profileAria: "Farmer profile",
   languages: [
     { code: "en", label: "EN", fullLabel: "English" },

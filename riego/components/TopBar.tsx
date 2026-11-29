@@ -4,9 +4,10 @@
 // Mobile/Tablet: Logo on left, help & language and profile circle on right. Tapping circle opens menu with name, phone, logout.
 // Desktop: greeting & date on left, help & language on right.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Logo from "./Logo";
+import HelpModal from "./HelpModal";
 import { LogoutIcon } from "./icons";
 import { clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
@@ -43,6 +44,8 @@ export default function TopBar({
   const router = useRouter();
   const [activeLang, setActiveLang] = useState("en");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
 
   const now = new Date();
   const greetingText = `${getGreeting(now.getHours())}, ${farmerName}`;
@@ -75,7 +78,9 @@ export default function TopBar({
         <div className="flex items-center gap-2 shrink-0 ml-auto">
           {/* Help Button (shows text label on desktop) */}
           <button
+            ref={helpButtonRef}
             type="button"
+            onClick={() => setIsHelpOpen(true)}
             aria-label={STRINGS.helpButtonAria}
             className="h-10 sm:h-12 min-h-[40px] sm:min-h-[48px] px-2.5 sm:px-3 rounded-xl border border-[#D1CAAD] bg-[#FAF7EE] text-[#1B2D21] font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 shadow-sm hover:bg-[#EFEAD8] active:scale-95 transition cursor-pointer"
             title={STRINGS.helpButtonAria}
@@ -169,6 +174,14 @@ export default function TopBar({
           </div>
         </div>
       </div>
+
+      {/* Help dialog modal */}
+      {isHelpOpen && (
+        <HelpModal
+          onClose={() => setIsHelpOpen(false)}
+          triggerRef={helpButtonRef}
+        />
+      )}
     </header>
   );
 }
