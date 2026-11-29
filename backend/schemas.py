@@ -683,3 +683,19 @@ class DetectedIrrigationEvent(BaseModel):
             from_attributes = True
             orm_mode = True
 
+
+# Plain-language field explanation response schema
+class FieldExplanationOut(BaseModel):
+    field_id: int
+    action: str
+    headline: str
+    reasons: List[str]
+
+    if IS_V2:
+        model_config = ConfigDict(from_attributes=True)
+    else:
+        class Config:
+            from_attributes = True
+            orm_mode = True
+
+

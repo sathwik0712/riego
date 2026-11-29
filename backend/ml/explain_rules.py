@@ -46,6 +46,7 @@ SENTENCES: Dict[str, str] = {
     "rain_moderate_not_dry_with_day": "Do not water because rain is expected {day} and soil is not dry.",
     "rain_moderate_not_dry_no_day": "Do not water because rain is expected and soil is not dry.",
     "rain_moderate_very_dry": "Soil is very dry. Rain may come, but water a little today.",
+    "all_sessions_done": "You have watered as planned today.",
 
     # Reasons
     "next_session": "Then {minutes} minutes at {start_time} {day}.",
@@ -144,6 +145,9 @@ def build_explanation(facts: Dict[str, Any]) -> Dict[str, Any]:
     blocked = bool(sched.get("blocked", False))
     block_rule = sched.get("block_rule")
     sessions = sched.get("sessions") or []
+    from_saved_rec = bool(sched.get("from_saved_rec", False))
+    all_done = bool(sched.get("all_done", False)) or (len(sessions) > 0 and all(s.get("done") for s in sessions))
+    pending_sessions = [s for s in sessions if not s.get("done")] if sessions else []
 
     soil_moisture = facts.get("soil_moisture_percent")
     dry_limit = facts.get("dry_limit_percent")
@@ -166,52 +170,20 @@ def build_explanation(facts: Dict[str, Any]) -> Dict[str, Any]:
     action: str = "wait"
     headline: str = ""
 
-    # Case A: Missing reading
-    if has_no_reading:
-        action = "check"
-        headline = SENTENCES["no_reading"]
-
-    # Case B: Reading older than 6 hours
-    elif is_reading_stale:
-        action = "check"
-        headline = SENTENCES["reading_older_than_6h"]
-
-    # Case C: Rain-fed field
-    elif is_rain_fed:
+    # Case 0: Rain-fed field
+    if is_rain_fed:
         action = "wait"
         headline = SENTENCES["rain_fed"]
 
-    # Case D: Pause after watering (6-hour window)
-    elif pause_active or block_rule == "pause":
+    # Case 1: When all scheduled sessions are completed
+    elif all_done:
         action = "wait"
-        t_ago = _format_time_ago(last_watering)
-        headline = SENTENCES["pause_after_watering"].format(time_ago=t_ago)
+        headline = SENTENCES["all_sessions_done"]
 
-    # Case E: Heavy rain 20 mm or more
-    elif block_rule == "rain_heavy" or (rain_mm is not None and rain_mm >= 20.0 and blocked):
-        action = "wait"
-        if rain_day:
-            headline = SENTENCES["heavy_rain_with_day"].format(day=rain_day)
-        else:
-            headline = SENTENCES["heavy_rain_no_day"]
-
-    # Case F: Moderate rain (5 to 20 mm) and soil not very dry
-    elif block_rule == "rain_moderate_not_dry":
-        action = "wait"
-        if rain_day:
-            headline = SENTENCES["rain_moderate_not_dry_with_day"].format(day=rain_day)
-        else:
-            headline = SENTENCES["rain_moderate_not_dry_no_day"]
-
-    # Case G: Moderate rain (5 to 20 mm) and soil very dry with one short session
-    elif not blocked and any(s.get("is_rain_dry") or "water a little today" in s.get("reason", "").lower() for s in sessions):
+    # Case 2: When a saved recommendation is present with pending sessions
+    elif from_saved_rec and len(pending_sessions) > 0 and sum(s.get("duration_minutes", 0) for s in pending_sessions) > 0:
         action = "water"
-        headline = SENTENCES["rain_moderate_very_dry"]
-
-    # Case H: Sessions planned (headline covers the FIRST session only)
-    elif not blocked and len(sessions) > 0 and sum(s.get("duration_minutes", 0) for s in sessions) > 0:
-        action = "water"
-        s0 = sessions[0]
+        s0 = pending_sessions[0]
         s0_dt = _parse_session_dt(s0.get("start"))
         s0_mins = int(round(s0.get("duration_minutes", 0)))
         s0_time = _format_session_time(s0_dt) if s0_dt else "6 AM"
@@ -222,7 +194,64 @@ def build_explanation(facts: Dict[str, Any]) -> Dict[str, Any]:
             day=s0_day,
         )
 
-    # Case I: Model says no need (adequate soil moisture, 0 sessions)
+    # Case 3: When a saved recommendation is present with 0 duration or wait action
+    elif from_saved_rec and (len(sessions) == 0 or sum(s.get("duration_minutes", 0) for s in sessions) == 0):
+        action = "wait"
+        headline = SENTENCES["model_no_need"]
+
+    # Case 4: No saved recommendation — evaluate using facts directly
+    # A: Missing reading
+    elif has_no_reading:
+        action = "check"
+        headline = SENTENCES["no_reading"]
+
+    # B: Reading older than 6 hours
+    elif is_reading_stale:
+        action = "check"
+        headline = SENTENCES["reading_older_than_6h"]
+
+    # C: Pause after watering (6-hour window)
+    elif pause_active or block_rule == "pause":
+        action = "wait"
+        t_ago = _format_time_ago(last_watering)
+        headline = SENTENCES["pause_after_watering"].format(time_ago=t_ago)
+
+    # D: Heavy rain 20 mm or more
+    elif block_rule == "rain_heavy" or (rain_mm is not None and rain_mm >= 20.0 and blocked):
+        action = "wait"
+        if rain_day:
+            headline = SENTENCES["heavy_rain_with_day"].format(day=rain_day)
+        else:
+            headline = SENTENCES["heavy_rain_no_day"]
+
+    # E: Moderate rain (5 to 20 mm) and soil not very dry
+    elif block_rule == "rain_moderate_not_dry":
+        action = "wait"
+        if rain_day:
+            headline = SENTENCES["rain_moderate_not_dry_with_day"].format(day=rain_day)
+        else:
+            headline = SENTENCES["rain_moderate_not_dry_no_day"]
+
+    # F: Moderate rain (5 to 20 mm) and soil very dry with one short session
+    elif not blocked and any(s.get("is_rain_dry") or "water a little today" in s.get("reason", "").lower() for s in pending_sessions):
+        action = "water"
+        headline = SENTENCES["rain_moderate_very_dry"]
+
+    # G: Sessions planned (headline covers the FIRST session only)
+    elif not blocked and len(pending_sessions) > 0 and sum(s.get("duration_minutes", 0) for s in pending_sessions) > 0:
+        action = "water"
+        s0 = pending_sessions[0]
+        s0_dt = _parse_session_dt(s0.get("start"))
+        s0_mins = int(round(s0.get("duration_minutes", 0)))
+        s0_time = _format_session_time(s0_dt) if s0_dt else "6 AM"
+        s0_day = _format_session_day(s0_dt) if s0_dt else "today"
+        headline = SENTENCES["first_session"].format(
+            minutes=s0_mins,
+            start_time=s0_time,
+            day=s0_day,
+        )
+
+    # H: Model says no need (adequate soil moisture, 0 sessions)
     else:
         action = "wait"
         headline = SENTENCES["model_no_need"]
@@ -233,17 +262,17 @@ def build_explanation(facts: Dict[str, Any]) -> Dict[str, Any]:
     reasons: List[str] = []
 
     # If short rain session, first session goes in reasons since headline is fixed
-    if headline == SENTENCES["rain_moderate_very_dry"] and sessions:
-        s0 = sessions[0]
+    if headline == SENTENCES["rain_moderate_very_dry"] and pending_sessions:
+        s0 = pending_sessions[0]
         s0_dt = _parse_session_dt(s0.get("start"))
         s0_mins = int(round(s0.get("duration_minutes", 0)))
         s0_time = _format_session_time(s0_dt) if s0_dt else "6 AM"
         s0_day = _format_session_day(s0_dt) if s0_dt else "today"
         reasons.append(f"Water {s0_mins} minutes at {s0_time} {s0_day}.")
 
-    # Further sessions (sessions 2, 3, ...) each get their own short reason
-    if action == "water" and len(sessions) > 1 and headline != SENTENCES["rain_moderate_very_dry"]:
-        for sn in sessions[1:]:
+    # Further pending sessions (sessions 2, 3, ...) each get their own short reason
+    if action == "water" and len(pending_sessions) > 1 and headline != SENTENCES["rain_moderate_very_dry"]:
+        for sn in pending_sessions[1:]:
             sn_dt = _parse_session_dt(sn.get("start"))
             sn_mins = int(round(sn.get("duration_minutes", 0)))
             if sn_mins <= 0:
@@ -256,20 +285,24 @@ def build_explanation(facts: Dict[str, Any]) -> Dict[str, Any]:
                 day=sn_day,
             ))
 
-    # Old reading: state when it was taken, never state moisture as current, do not compare with limit
-    if is_reading_stale and not has_no_reading:
-        t_ago = _format_time_ago(reading_age_hours)
-        reasons.append(SENTENCES["stale_reading_time"].format(time_ago=t_ago))
+    # When explanation is from a saved recommendation, leave out the old reading reason
+    # and the current soil moisture reason (describes soil now, while plan was made earlier).
+    # When there is NO saved recommendation, behaviour stays exactly as it is now.
+    if not from_saved_rec:
+        # Old reading: state when it was taken, never state moisture as current, do not compare with limit
+        if is_reading_stale and not has_no_reading:
+            t_ago = _format_time_ago(reading_age_hours)
+            reasons.append(SENTENCES["stale_reading_time"].format(time_ago=t_ago))
 
-    # Soil moisture vs crop need (ONLY for fresh readings on non-rain-fed fields)
-    elif not is_reading_stale and not has_no_reading and not is_rain_fed:
-        if soil_moisture is not None and dry_limit is not None:
-            m_int = int(round(soil_moisture))
-            d_int = int(round(dry_limit))
-            reasons.append(SENTENCES["moisture_and_need"].format(moisture=m_int, dry_limit=d_int))
+        # Soil moisture vs crop need (ONLY for fresh readings on non-rain-fed fields)
+        elif not is_reading_stale and not has_no_reading and not is_rain_fed:
+            if soil_moisture is not None and dry_limit is not None:
+                m_int = int(round(soil_moisture))
+                d_int = int(round(dry_limit))
+                reasons.append(SENTENCES["moisture_and_need"].format(moisture=m_int, dry_limit=d_int))
 
-    # Rain expected (in whole mm)
-    if rain_mm is not None and rain_mm > 0:
+    # Rain expected (in whole mm >= 1 mm)
+    if rain_mm is not None and int(round(rain_mm)) > 0:
         r_int = int(round(rain_mm))
         if rain_day:
             reasons.append(SENTENCES["rain_expected_with_day"].format(rain_mm=r_int, day=rain_day))

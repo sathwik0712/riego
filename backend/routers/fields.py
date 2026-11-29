@@ -1,17 +1,27 @@
 import hashlib
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from database import get_db
 import models
-from schemas import FieldCreate, FieldOut, ManualReadingCreate, ManualReadingOut, FieldLocationUpdate
+from schemas import (
+    FieldCreate,
+    FieldOut,
+    ManualReadingCreate,
+    ManualReadingOut,
+    FieldLocationUpdate,
+    FieldExplanationOut,
+)
 from services.sensor import get_field_latest_sensor_reading, STALE_AFTER_MINUTES
 from services.conditions import get_field_conditions
 from pump import resolve_pump_flow
 from ml.predict import predict_for_field
+from ml.explain_facts import get_field_facts
+from ml.explain_rules import build_explanation
+from ml.scheduler import slots_from_recommendation
 from routers.auth import get_current_farmer
 
 
@@ -335,4 +345,78 @@ def update_field_location(
     db.commit()
     db.refresh(field)
     return field
+
+
+# Plain-language explanation of irrigation advice for a field
+@router.get("/{field_id}/explain", response_model=FieldExplanationOut)
+@router.get("/{field_id}/explain/", response_model=FieldExplanationOut, include_in_schema=False)
+def explain_field(
+    field_id: int,
+    db: Session = Depends(get_db),
+    current_farmer: models.Farmer = Depends(get_current_farmer),
+) -> FieldExplanationOut:
+    """
+    Return plain-language explanation for a field's irrigation advice.
+    Read-only: does not write to the database, does not call ensure_recommendation,
+    and does not call the weather API.
+    404 for unknown field or field belonging to another farmer.
+    """
+    field = db.query(models.Field).filter(models.Field.id == field_id).first()
+    if not field or field.farmer_id != current_farmer.farmer_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Field with ID {field_id} not found.",
+        )
+
+    # 1. Collect read-only facts
+    facts = get_field_facts(db, field)
+
+    # 2. Check for active saved recommendation (pending, or done within 24 hours)
+    rec_24h_cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+    active_rec = (
+        db.query(models.Recommendation)
+        .filter(
+            models.Recommendation.field_id == field_id,
+            models.Recommendation.status == "pending",
+        )
+        .order_by(models.Recommendation.created_at.desc())
+        .first()
+    )
+    if not active_rec:
+        active_rec = (
+            db.query(models.Recommendation)
+            .filter(
+                models.Recommendation.field_id == field_id,
+                models.Recommendation.status == "done",
+                models.Recommendation.created_at >= rec_24h_cutoff,
+            )
+            .order_by(models.Recommendation.created_at.desc())
+            .first()
+        )
+
+    # 3. If saved recommendation exists, take sessions and done state from it
+    if active_rec:
+        rec_slots = slots_from_recommendation(active_rec, db=db)
+        is_all_done = (
+            active_rec.status == "done"
+            or (len(rec_slots) > 0 and all(s.get("done") for s in rec_slots))
+        )
+        facts["scheduler_decision"] = {
+            "blocked": False if (rec_slots and not is_all_done) else True,
+            "block_rule": "all_done" if is_all_done else (None if rec_slots else "model_no_need"),
+            "sessions": rec_slots,
+            "all_done": is_all_done,
+            "from_saved_rec": True,
+        }
+
+    # 4. Build plain-language explanation
+    explanation = build_explanation(facts)
+
+    return FieldExplanationOut(
+        field_id=field_id,
+        action=explanation["action"],
+        headline=explanation["headline"],
+        reasons=explanation["reasons"],
+    )
+
 

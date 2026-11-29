@@ -27,9 +27,10 @@ import {
   PlaceResult,
   ReversePlaceResult,
   DeviceKeyResponse,
+  FieldExplanation,
 } from "./types";
 
-export type { PlaceResult, ReversePlaceResult, DeviceKeyResponse };
+export type { PlaceResult, ReversePlaceResult, DeviceKeyResponse, FieldExplanation };
 
 // Base API address from environment variable (falls back to local FastAPI backend)
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -450,5 +451,10 @@ export async function updateFieldLocation(
 /** POST /fields/{field_id}/device-key — make or rotate device key (farmer token protected) */
 export async function rotateDeviceKey(fieldId: number): Promise<DeviceKeyResponse> {
   return apiPost<DeviceKeyResponse>(`/fields/${fieldId}/device-key`);
+}
+
+/** GET /fields/{field_id}/explain — plain-language irrigation explanation. Never cached. */
+export async function getFieldExplanation(fieldId: number): Promise<FieldExplanation> {
+  return apiGet<FieldExplanation>(`/fields/${fieldId}/explain`);
 }
 

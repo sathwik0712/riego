@@ -10,8 +10,9 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
 import { STRINGS } from "../lib/strings";
-import { ClockIcon, DropIcon, SpeakerIcon, CheckIcon } from "./icons";
-import { AdviceItem } from "../lib/types";
+import { ClockIcon, DropIcon, SpeakerIcon, CheckIcon, HelpCircleIcon, HourglassIcon } from "./icons";
+import { AdviceItem, FieldExplanation } from "../lib/types";
+import { getFieldExplanation, ApiError } from "../lib/api";
 
 interface AdviceCardProps {
   items: AdviceItem[];
@@ -51,6 +52,16 @@ export default function AdviceCard({
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  // Explanation state — memory only, never cached, cleared when slide changes
+  type ExplainState =
+    | { status: "idle" }
+    | { status: "loading" }
+    | { status: "success"; data: FieldExplanation }
+    | { status: "error"; isOffline: boolean };
+
+  const [explainState, setExplainState] = useState<ExplainState>({ status: "idle" });
+  const [showExplain, setShowExplain] = useState(false);
+
   // Touch swipe state
   const touchStartX = useRef<number | null>(null);
 
@@ -87,6 +98,34 @@ export default function AdviceCard({
   const handleSpeakerClick = () => {
     setIsPlaying(true);
     setTimeout(() => setIsPlaying(false), 1200);
+  };
+
+  // Clear explanation whenever the visible slide changes
+  useEffect(() => {
+    setExplainState({ status: "idle" });
+    setShowExplain(false);
+  }, [index]);
+
+  // Fetch explanation from API (read-only, never cached)
+  const fetchExplain = async (fieldId: number) => {
+    setExplainState({ status: "loading" });
+    try {
+      const data = await getFieldExplanation(fieldId);
+      setExplainState({ status: "success", data });
+    } catch (err: unknown) {
+      const isOffline = err instanceof ApiError && err.status === 0;
+      setExplainState({ status: "error", isOffline });
+    }
+  };
+
+  // Toggle Why? / Hide
+  const handleWhyClick = (fieldId: number) => {
+    if (showExplain) {
+      setShowExplain(false);
+      return;
+    }
+    setShowExplain(true);
+    fetchExplain(fieldId);
   };
 
   // Touch handlers
@@ -127,14 +166,14 @@ export default function AdviceCard({
   }
 
   const item = items[index];
-  const single = items.length === 1;
+  const single = items.length <= 1;
   const canPrev = index > 0;
   const canNext = index < items.length - 1;
 
   return (
     <section
       aria-label="Today's Irrigation Advice"
-      className="relative w-full h-full flex flex-col bg-[#1A3E27] text-[#FAF7EE] rounded-3xl shadow-sm border border-[#2D6A4F] overflow-hidden"
+      className="relative w-full h-full flex flex-col bg-[#1A3E27] text-[#FAF7EE] rounded-3xl shadow-sm border border-[#2D6A4F] overflow-hidden min-w-0"
       style={{ background: "linear-gradient(135deg, #1A3E27 60%, #0F2D1A 100%)", isolation: "isolate", minHeight: "220px" }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
@@ -162,20 +201,20 @@ export default function AdviceCard({
       )}
 
       {/* Main content — flex-1 so height is shared evenly */}
-      <div className="relative z-10 flex flex-col flex-1 p-5 sm:p-6 gap-4">
+      <div className="relative z-10 flex flex-col flex-1 p-5 sm:p-6 gap-4 min-w-0 w-full">
         {/* Header: badge + field name + counter + speaker */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1 flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <DropIcon className="w-5 h-5 text-[#A3E635] shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-wider text-[#A3E635] bg-[#0E2818] px-3 py-1 rounded-full border border-[#2D6A4F]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#A3E635] bg-[#0E2818] px-3 py-1 rounded-full border border-[#2D6A4F] shrink-0">
                 {STRINGS.adviceHeader}
               </span>
               {!single && (
                 <span
                   aria-live="polite"
                   aria-atomic="true"
-                  className="text-xs font-semibold text-[#FAF7EE]/60 ml-1"
+                  className="text-xs font-semibold text-[#FAF7EE]/60 ml-1 shrink-0"
                 >
                   {index + 1} of {items.length}
                 </span>
@@ -203,7 +242,7 @@ export default function AdviceCard({
         </div>
 
         {/* Advice sentence */}
-        <div className="flex-1 flex flex-col justify-center gap-3">
+        <div className="flex-1 flex flex-col justify-center gap-3 min-w-0 w-full">
           <div className="flex items-start gap-3">
             {/* Kind-specific icon */}
             <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0 mt-0.5 border border-white/15">
@@ -218,7 +257,7 @@ export default function AdviceCard({
               )}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-lg sm:text-xl lg:text-2xl font-bold leading-snug text-white">
+              <p className="text-lg sm:text-xl lg:text-2xl font-bold leading-snug text-white break-words">
                 {item.sentence}
               </p>
             </div>
@@ -237,23 +276,100 @@ export default function AdviceCard({
             <button
               type="button"
               onClick={() => onOpenManualReading(item.readingField!)}
-              className="self-start inline-flex items-center justify-center min-h-[56px] px-6 py-3 rounded-2xl bg-[#A3E635] hover:bg-[#8CD321] active:scale-95 text-[#0E2818] font-bold text-sm shadow-sm transition-all cursor-pointer border border-white/20"
+              className="self-start inline-flex items-center justify-center min-h-[56px] px-6 py-3 rounded-2xl bg-[#A3E635] hover:bg-[#8CD321] active:scale-95 text-[#0E2818] font-bold text-sm shadow-sm transition-all cursor-pointer border border-white/20 max-w-full"
             >
-              Enter soil reading
+              <span className="truncate">Enter soil reading</span>
             </button>
           ) : null}
+
+          {/* Why? / Hide toggle button — always visible */}
+          <button
+            type="button"
+            onClick={() => handleWhyClick(item.fieldId)}
+            aria-expanded={showExplain}
+            aria-controls={`explain-panel-${item.fieldId}`}
+            className="self-start inline-flex items-center gap-2 min-h-[56px] px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-[#FAF7EE] font-semibold text-sm transition-all border border-white/15 cursor-pointer max-w-full"
+          >
+            <HelpCircleIcon className="w-5 h-5 shrink-0" />
+            <span>{showExplain ? "Hide" : "Why?"}</span>
+          </button>
+
+          {/* Explanation panel */}
+          {showExplain && (
+            <div
+              id={`explain-panel-${item.fieldId}`}
+              className="rounded-2xl bg-white/10 border border-white/15 p-4 flex flex-col gap-3 w-full min-w-0 overflow-hidden"
+            >
+              {explainState.status === "loading" && (
+                <p className="text-sm text-[#FAF7EE]/70 break-words">Loading explanation...</p>
+              )}
+              {explainState.status === "error" && (
+                <div className="flex flex-col gap-2 min-w-0">
+                  <p className="text-sm text-[#FAF7EE]/80 break-words">
+                    {explainState.isOffline
+                      ? "No internet. Try again when connected."
+                      : "Could not load the reason. Try again."}
+                  </p>
+                  {!explainState.isOffline && (
+                    <button
+                      type="button"
+                      onClick={() => fetchExplain(item.fieldId)}
+                      className="self-start min-h-[44px] px-4 py-2 rounded-xl bg-[#235334] text-[#FAF7EE] font-semibold text-sm hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer border border-white/20"
+                    >
+                      Try again
+                    </button>
+                  )}
+                </div>
+              )}
+              {explainState.status === "success" && (
+                <div className="flex flex-col gap-3 min-w-0">
+                  {/* Action indicator: line icon + word */}
+                  <div className="flex items-center gap-2">
+                    {explainState.data.action === "water" ? (
+                      <DropIcon className="w-5 h-5 text-[#A3E635] shrink-0" aria-hidden="true" />
+                    ) : explainState.data.action === "wait" ? (
+                      <HourglassIcon className="w-5 h-5 text-[#FCD34D] shrink-0" aria-hidden="true" />
+                    ) : (
+                      <CheckIcon className="w-5 h-5 text-[#60A5FA] shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="text-sm font-bold uppercase tracking-wide text-[#FAF7EE]">
+                      {explainState.data.action === "water"
+                        ? "Water"
+                        : explainState.data.action === "wait"
+                        ? "Wait"
+                        : "Check"}
+                    </span>
+                  </div>
+                  {/* Headline */}
+                  <p className="text-base font-semibold text-white leading-snug break-words">
+                    {explainState.data.headline}
+                  </p>
+                  {/* Reasons */}
+                  {explainState.data.reasons.length > 0 && (
+                    <ul className="flex flex-col gap-1.5 min-w-0">
+                      {explainState.data.reasons.map((r, i) => (
+                        <li key={i} className="text-sm text-[#FAF7EE]/80 leading-snug break-words">
+                          {r}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer: arrows + dots (hidden when single item) */}
         {!single && (
-          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/10 w-full min-w-0">
             {/* Previous arrow */}
             <button
               type="button"
               onClick={() => goTo(index - 1)}
               disabled={!canPrev}
               aria-label="Previous advice"
-              className={`min-w-[56px] min-h-[56px] flex items-center justify-center rounded-2xl border transition-all ${
+              className={`min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl border transition-all ${
                 canPrev
                   ? "bg-[#2D6A4F] text-white hover:bg-[#3D8B65] active:scale-95 border-[#459C72] cursor-pointer"
                   : "bg-white/5 text-white/20 border-white/10 cursor-not-allowed"
@@ -262,24 +378,26 @@ export default function AdviceCard({
               <ChevronLeftIcon className="w-5 h-5" />
             </button>
 
-            {/* Dot indicators */}
-            <div className="flex items-center gap-1.5" role="tablist" aria-label="Advice items">
-              {items.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === index}
-                  aria-label={`Advice ${i + 1} of ${items.length}`}
-                  onClick={() => goTo(i)}
-                  className={`rounded-full transition-all duration-150 motion-reduce:transition-none cursor-pointer ${
-                    i === index
-                      ? "w-4 h-2.5 bg-[#A3E635]"
-                      : "w-2.5 h-2.5 bg-white/30 hover:bg-white/50"
-                  }`}
-                />
-              ))}
-            </div>
+            {/* Dot indicators — only show for 5 fields or fewer */}
+            {items.length <= 5 && (
+              <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Advice items">
+                {items.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === index}
+                    aria-label={`Advice ${i + 1} of ${items.length}`}
+                    onClick={() => goTo(i)}
+                    className={`rounded-full transition-all duration-150 motion-reduce:transition-none cursor-pointer ${
+                      i === index
+                        ? "w-4 h-2.5 bg-[#A3E635]"
+                        : "w-2.5 h-2.5 bg-white/30 hover:bg-white/50"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
 
             {/* Next arrow */}
             <button
@@ -287,7 +405,7 @@ export default function AdviceCard({
               onClick={() => goTo(index + 1)}
               disabled={!canNext}
               aria-label="Next advice"
-              className={`min-w-[56px] min-h-[56px] flex items-center justify-center rounded-2xl border transition-all ${
+              className={`min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl border transition-all ${
                 canNext
                   ? "bg-[#2D6A4F] text-white hover:bg-[#3D8B65] active:scale-95 border-[#459C72] cursor-pointer"
                   : "bg-white/5 text-white/20 border-white/10 cursor-not-allowed"

@@ -191,7 +191,14 @@ export function KeyIcon({ className = "w-5 h-5" }: IconProps) {
   );
 }
 
-
-
-
+export function HourglassIcon({ className = "w-6 h-6" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 2h14" />
+      <path d="M5 22h14" />
+      <path d="M5 2l7 10 7-10" />
+      <path d="M5 22l7-10 7 10" />
+    </svg>
+  );
+}
 

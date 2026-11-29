@@ -560,12 +560,75 @@ def build_handcrafted_facts() -> List[Dict[str, Any]]:
         },
     })
 
+    # 13. Case 13: All of today's sessions are done
+    cases.append({
+        "name": "Case 13: All of today's sessions are done (from saved recommendation)",
+        "facts": {
+            "field_name": "Completed Field",
+            "crop": "Wheat",
+            "crop_stage": "Vegetative",
+            "irrigation_type": "sensor",
+            "soil_moisture_percent": 20.0,
+            "reading_age_hours": 0.05,
+            "dry_limit_percent": 50.0,
+            "moisture_gap": -30.0,
+            "rain_forecast_mm": 0.0,
+            "rain_in_next_hours": None,
+            "last_watering": 2.0,
+            "pause_active": True,
+            "model_answer": {"irrigate": True, "probability": 0.95, "duration_minutes": 60},
+            "model_answer_skip_reason": None,
+            "scheduler_decision": {
+                "blocked": False,
+                "block_rule": None,
+                "all_done": True,
+                "from_saved_rec": True,
+                "sessions": [
+                    {"start": f"{today_iso}T06:00:00+05:30", "duration_minutes": 60, "done": True, "reason": "morning session"},
+                ],
+            },
+            "data_problems": [],
+        },
+    })
+
+    # 14. Case 14: Saved pending recommendation with stale reading (> 6 hours old)
+    cases.append({
+        "name": "Case 14: Saved pending recommendation with stale reading (100 h old)",
+        "facts": {
+            "field_name": "Stale Reading Saved Rec Field",
+            "crop": "Wheat",
+            "crop_stage": "Vegetative",
+            "irrigation_type": "sensor",
+            "soil_moisture_percent": 15.0,
+            "reading_age_hours": 100.0,
+            "dry_limit_percent": 50.0,
+            "moisture_gap": -35.0,
+            "rain_forecast_mm": 0.0,
+            "rain_in_next_hours": None,
+            "last_watering": 48.0,
+            "pause_active": False,
+            "model_answer": {"irrigate": True, "probability": 0.98, "duration_minutes": 75},
+            "model_answer_skip_reason": None,
+            "scheduler_decision": {
+                "blocked": False,
+                "block_rule": None,
+                "all_done": False,
+                "from_saved_rec": True,
+                "sessions": [
+                    {"start": f"{today_iso}T06:00:00+05:30", "duration_minutes": 60, "done": False, "reason": "morning session"},
+                    {"start": f"{today_iso}T18:00:00+05:30", "duration_minutes": 15, "done": False, "reason": "evening session"},
+                ],
+            },
+            "data_problems": [],
+        },
+    })
+
     return cases
 
 
 def main():
     print("=" * 72)
-    print("Testing explain_rules.build_explanation across 12 scenarios")
+    print("Testing explain_rules.build_explanation across 14 scenarios")
     print("=" * 72)
 
     cases = build_handcrafted_facts()
@@ -582,6 +645,12 @@ def main():
 
         try:
             validate_explanation(facts, explanation, name)
+            if idx == 14:
+                assert explanation["action"] == "water", "Case 14 must give action 'water'"
+                full_text = explanation["headline"] + " " + " ".join(explanation["reasons"])
+                assert "reading" not in full_text.lower(), "Case 14 must have no sentence about a reading"
+                assert "outdated" not in full_text.lower(), "Case 14 must have no sentence about outdated data"
+                assert "last soil" not in full_text.lower(), "Case 14 must not mention last soil reading"
             print(f"✓ Case {idx} validation passed.")
         except AssertionError as err:
             all_passed = False
@@ -590,7 +659,7 @@ def main():
 
     print("\n" + "=" * 72)
     if all_passed:
-        print("ALL 12 EXPLANATION TESTS PASSED SUCCESSFULLY.")
+        print("ALL 14 EXPLANATION TESTS PASSED SUCCESSFULLY.")
     else:
         print("FAILED: One or more explanation tests failed.")
         sys.exit(1)

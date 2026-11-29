@@ -363,4 +363,12 @@ export interface DeviceKeyResponse {
   device_key: string;
 }
 
+/** Response from GET /fields/{field_id}/explain */
+export interface FieldExplanation {
+  field_id: number;
+  action: "water" | "wait" | "check";
+  headline: string;
+  reasons: string[];
+}
+
 
