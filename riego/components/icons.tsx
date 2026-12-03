@@ -247,4 +247,29 @@ export function LeafIcon({ className = "w-6 h-6" }: IconProps) {
   );
 }
 
+export function DrySoilIcon({ className = "w-6 h-6" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="8" r="4" />
+      <line x1="12" y1="2" x2="12" y2="3" />
+      <line x1="4.93" y1="4.93" x2="5.64" y2="5.64" />
+      <line x1="19.07" y1="4.93" x2="18.36" y2="5.64" />
+      <path d="M3 18c3-1.5 6 1.5 9 0s6 1.5 9 0" />
+      <path d="M5 21h14" />
+    </svg>
+  );
+}
+
+export function SensorOfflineIcon({ className = "w-6 h-6" }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <line x1="2" y1="2" x2="22" y2="22" />
+      <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+      <path d="M5 13a10 10 0 0 1 5.17-2.63" />
+      <path d="M15.83 10.37A10 10 0 0 1 19 13" />
+      <circle cx="12" cy="19" r="1" />
+    </svg>
+  );
+}
+
 

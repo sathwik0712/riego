@@ -49,17 +49,37 @@ export interface ScheduleItem {
 // Alert severity levels
 export type AlertSeverity = "critical" | "warning" | "info";
 
-// A single recent alert / notification
-export interface Alert {
-  id: string;
+// Alert types produced by the backend alert engine
+export type AlertType = "very_dry" | "sensor_offline" | "heavy_rain" | string;
+
+// Alert lifecycle status
+export type AlertStatus = "active" | "resolved" | string;
+
+// Alert item returned by GET /alerts and POST /alerts/{id}/read
+export interface BackendAlert {
+  id: number;
+  field_id: number;
+  field_name: string;
+  alert_type: AlertType;
   severity: AlertSeverity;
-  title: string;
-  message?: string;          // one plain sentence description
-  fieldName: string;
-  timeLabel?: string;        // e.g. "Today, 10:45 AM"
-  timeAgo?: string;          // e.g. "2h ago"
-  recommendedAction: string; // one plain sentence
-  isRead?: boolean;          // true = read, false = unread
+  message: string;
+  action: string;
+  status: AlertStatus;
+  created_at: string;
+  resolved_at?: string | null;
+  is_read: boolean;
+}
+
+// Response shape from GET /alerts
+export interface AlertsResponse {
+  alerts: BackendAlert[];
+  active_count: number;
+  unread_count: number;
+}
+
+// Response shape from POST /alerts/read-all
+export interface AlertReadAllResponse {
+  updated: number;
 }
 
 // Dashboard summary numbers shown as stat tiles

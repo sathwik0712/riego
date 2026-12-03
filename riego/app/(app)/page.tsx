@@ -11,7 +11,7 @@ import {
   getFieldConditions,
   getFieldRecommendation,
   getSensorHistory,
-  getRecentAlerts,
+  getAlerts,
   getTodayPlan,
 } from "@/lib/api";
 import { STRINGS } from "@/lib/strings";
@@ -19,7 +19,7 @@ import {
   BackendField,
   FieldConditions,
   MoistureDataPoint,
-  Alert,
+  AlertsResponse,
   ScheduleItem,
   PlanSlot,
   AdviceItem,
@@ -171,7 +171,7 @@ export default function HomePage() {
   // Desktop schedule preview
   const [schedule, setSchedule] = useState<ScheduleItem[]>([]);
 
-  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [alertsData, setAlertsData] = useState<AlertsResponse | null>(null);
 
   // Manual reading modal
   const [selectedFieldForReading, setSelectedFieldForReading] = useState<ReadingField | null>(null);
@@ -267,15 +267,20 @@ export default function HomePage() {
         doneAt: slot.done_at ? formatTimeIST(slot.done_at) : undefined,
       }));
 
-      // 8. Alerts
-      const alertsData = await getRecentAlerts();
+      // 8. Alerts (real backend alerts; fall back to cached alerts on error)
+      let loadedAlerts: AlertsResponse | null = null;
+      try {
+        loadedAlerts = await getAlerts();
+      } catch {
+        loadedAlerts = loadDashboardCache()?.alertsData ?? null;
+      }
 
       setFields(fieldsData);
       setConditionsByFieldId(condMap);
       setConditionsErrors(errMap);
       setTrendsByFieldId(trendMap);
       setSchedule(previewItems);
-      setAlerts(alertsData);
+      setAlertsData(loadedAlerts);
 
       if (planFromCache) setUsingCache(true);
 
@@ -283,6 +288,7 @@ export default function HomePage() {
         savedAt: new Date().toISOString(),
         fields: fieldsData,
         conditionsByFieldId: condMap,
+        alertsData: loadedAlerts ?? undefined,
       });
     } catch (err: any) {
       // Fully offline — try cache
@@ -326,7 +332,7 @@ export default function HomePage() {
           setSchedule(previewItems);
         }
 
-        setAlerts(await getRecentAlerts());
+        setAlertsData(cached.alertsData ?? null);
       } else {
         setError(
           err?.message || "Could not reach the server. Check your internet and try again."
@@ -429,6 +435,7 @@ export default function HomePage() {
         fields={fields}
         conditionsByFieldId={conditionsByFieldId}
         moistureTrend={summaryMoistureTrend}
+        alertsData={alertsData}
       />
 
       {/* Advice + Weather Row */}
@@ -496,7 +503,7 @@ export default function HomePage() {
         </div>
         <div className="lg:col-span-1 flex flex-col gap-4">
           <SchedulePreview schedule={schedule} />
-          <RecentAlerts alerts={alerts} />
+          <RecentAlerts alerts={alertsData?.alerts ?? []} />
         </div>
       </section>
 

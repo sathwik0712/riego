@@ -11,6 +11,7 @@ export interface DashboardCache {
   savedAt: string; // ISO timestamp so we can display "last saved N minutes ago" if needed
   fields: import("./types").BackendField[];
   conditionsByFieldId: Record<number, import("./types").FieldConditions>;
+  alertsData?: import("./types").AlertsResponse;
 }
 
 /** Save dashboard data. Silently ignores quota or security errors. */

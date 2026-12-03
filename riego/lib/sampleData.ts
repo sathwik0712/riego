@@ -3,7 +3,6 @@
 
 import {
   Advice,
-  Alert,
   FarmerProfile,
   Field,
   FieldFormData,
@@ -262,54 +261,5 @@ export const sampleSchedule: ScheduleItem[] = [
   { id: "sch-1", fieldId: 1, time: "6:00 AM",  fieldName: "Field 1", durationMinutes: 30, done: false },
   { id: "sch-2", fieldId: 3, time: "9:30 AM",  fieldName: "Field 3", durationMinutes: 20, done: false },
   { id: "sch-3", fieldId: 2, time: "5:00 PM",  fieldName: "Field 2", durationMinutes: 45, done: false },
-];
-
-// ── Recent alerts ───────────────────────────────────────────────────────────
-
-export const sampleAlerts: Alert[] = [
-  {
-    id: "alt-1",
-    severity: "critical",
-    title: "Sensor offline",
-    message: "Soil moisture sensor on Field 2 stopped sending telemetry.",
-    fieldName: "Field 2",
-    timeLabel: "Today, 10:45 AM",
-    timeAgo: "2h ago",
-    recommendedAction: "Check battery connection and power switch on the ESP32 sensor unit.",
-    isRead: false,
-  },
-  {
-    id: "alt-2",
-    severity: "warning",
-    title: "Low soil moisture",
-    message: "Moisture in Field 1 dropped to 38%, below the optimal target band.",
-    fieldName: "Field 1",
-    timeLabel: "Today, 8:15 AM",
-    timeAgo: "5h ago",
-    recommendedAction: "Schedule a 30-minute drip irrigation cycle before midday heat.",
-    isRead: false,
-  },
-  {
-    id: "alt-3",
-    severity: "warning",
-    title: "Rain expected",
-    message: "Heavy rainfall forecast nearby within the next 24 hours.",
-    fieldName: "Field 3",
-    timeLabel: "Yesterday, 4:30 PM",
-    timeAgo: "1d ago",
-    recommendedAction: "Pause automated pump irrigation to prevent root waterlogging.",
-    isRead: true,
-  },
-  {
-    id: "alt-4",
-    severity: "info",
-    title: "Water saving milestone",
-    message: "Smart scheduling saved 2,400 litres of water this week across all fields.",
-    fieldName: "All fields",
-    timeLabel: "Yesterday, 9:00 AM",
-    timeAgo: "1d ago",
-    recommendedAction: "Continue following the AI watering windows to maximize water conservation.",
-    isRead: true,
-  },
 ];
 

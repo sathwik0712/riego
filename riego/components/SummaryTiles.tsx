@@ -2,8 +2,9 @@
 // Compact layout: p-5 padding, 48px icon box, text-4xl big number, label, and exactly one helper line
 // Now computed from real backend data where possible; sample-only values are marked with comments
 
-import { FieldConditions, BackendField } from "../lib/types";
+import { AlertsResponse, FieldConditions, BackendField } from "../lib/types";
 import { getFieldMoistureDisplay } from "../lib/fieldStatus";
+import { STRINGS } from "../lib/strings";
 import { BellIcon, CloudRainIcon, DropIcon, SignalIcon } from "./icons";
 import Sparkline from "./Sparkline";
 
@@ -12,9 +13,15 @@ interface SummaryTilesProps {
   conditionsByFieldId: Record<number, FieldConditions>;
   // Daily moisture averages for the sparkline (one per day, oldest first)
   moistureTrend?: number[];
+  alertsData?: AlertsResponse | null;
 }
 
-export default function SummaryTiles({ fields, conditionsByFieldId, moistureTrend }: SummaryTilesProps) {
+export default function SummaryTiles({
+  fields,
+  conditionsByFieldId,
+  moistureTrend,
+  alertsData,
+}: SummaryTilesProps) {
   // ── Tile 1: Average Moisture — computed from real conditions ──
   const fieldsWithMoisture = fields
     .map((f) => conditionsByFieldId[f.id]?.soil_moisture?.moisture_percent)
@@ -39,10 +46,21 @@ export default function SummaryTiles({ fields, conditionsByFieldId, moistureTren
     ? "bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]"
     : "bg-[#EFF6FF] text-[#0369A1] border-[#BAE6FD]";
 
-  // ── Tile 3: Active Alerts — sample data (connects to alert engine in a later step) ──
-  // TODO: replace with real alert count when the alert engine is built
-  const activeAlerts = 2;
+  // ── Tile 3: Active Alerts — real count from GET /alerts ──
+  const activeAlerts = alertsData?.active_count ?? 0;
   const hasAlerts = activeAlerts > 0;
+  const activeItems = (alertsData?.alerts ?? []).filter((a) => a.status === "active");
+  const urgentCount = activeItems.filter((a) => a.severity === "critical").length;
+  const warningCount = activeItems.filter((a) => a.severity === "warning").length;
+  const infoCount = activeItems.filter((a) => a.severity === "info").length;
+  const alertBreakdownParts: string[] = [];
+  if (urgentCount > 0) alertBreakdownParts.push(`${urgentCount} ${STRINGS.alerts.tileUrgent}`);
+  if (warningCount > 0) alertBreakdownParts.push(`${warningCount} ${STRINGS.alerts.tileWarning}`);
+  if (infoCount > 0) alertBreakdownParts.push(`${infoCount} ${STRINGS.alerts.tileInfo}`);
+  const alertHelperText =
+    alertBreakdownParts.length > 0
+      ? alertBreakdownParts.join(" · ")
+      : STRINGS.alerts.tileAllClear;
 
   // ── Tile 4: Sensors Online — computed from real fields ──
   const sensorsTotal = fields.filter((f) => f.has_sensor).length;
@@ -121,8 +139,7 @@ export default function SummaryTiles({ fields, conditionsByFieldId, moistureTren
         </div>
       </div>
 
-      {/* ── Tile 3: Active Alerts (amber accent) — sample data ─────────── */}
-      {/* TODO: Connect to real alert engine when built */}
+      {/* ── Tile 3: Active Alerts (amber accent) — real alerts ─────────── */}
       <div className="h-full flex flex-col justify-between bg-white rounded-3xl p-5 shadow-sm border border-[#DCD6C0] border-t-4 border-t-[#D97706] hover:shadow-md transition-shadow">
         <div className="flex items-center justify-between">
           <div className="w-12 h-12 rounded-2xl bg-[#FFFBEB] flex items-center justify-center text-[#D97706] shrink-0">
@@ -140,8 +157,8 @@ export default function SummaryTiles({ fields, conditionsByFieldId, moistureTren
         </div>
 
         <div className="mt-1.5">
-          <p className="text-base font-semibold text-[#1B2D21]">Active alerts</p>
-          <p className="text-sm text-[#5F6E62] mt-0.5">1 critical · 1 warning</p>
+          <p className="text-base font-semibold text-[#1B2D21]">{STRINGS.alerts.tileTitle}</p>
+          <p className="text-sm text-[#5F6E62] mt-0.5">{alertHelperText}</p>
         </div>
       </div>
 

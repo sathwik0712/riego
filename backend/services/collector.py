@@ -8,6 +8,7 @@ from database import SessionLocal
 import models
 from services.weather import fetch_field_weather, WeatherUnavailable
 from services.auto_recommend import ensure_recommendation
+from services.alerts import sync_alerts_for_field
 
 COLLECT_EVERY_MINUTES = 60
 PAUSE_BETWEEN_FIELDS_SECONDS = 2
@@ -33,6 +34,10 @@ def run_collection_once() -> Dict[str, int]:
     rec_no_data = 0
     rec_stale = 0
     rec_error = 0
+
+    alert_created = 0
+    alert_resolved = 0
+    alert_error = 0
 
     try:
         fields = (
@@ -115,13 +120,34 @@ def run_collection_once() -> Dict[str, int]:
                     rec_error += 1
                     print(f"[Collector] {field_label} recommendation: error ({e})")
 
+            # After that field's weather and forecast snapshot are saved, sync alerts for that field
+            try:
+                alert_res = sync_alerts_for_field(db, field)
+                if alert_res.get("error"):
+                    alert_error += 1
+                    print(f"[Collector] {field_label} alerts: error")
+                else:
+                    created_list = alert_res.get("created", [])
+                    resolved_list = alert_res.get("resolved", [])
+                    alert_created += len(created_list)
+                    alert_resolved += len(resolved_list)
+                    print(
+                        f"[Collector] {field_label} alerts: "
+                        f"{len(created_list)} created, {len(resolved_list)} resolved"
+                    )
+            except Exception as e:
+                alert_error += 1
+                print(f"[Collector] {field_label} alerts: error ({e})")
+
         print(
             f"[Collector] Collection complete: {saved_count} saved, {skipped_count} skipped, "
             f"{unavailable_count} weather unavailable, {error_count} errors; "
             f"recommendations: {rec_created} created, {rec_open} already open, "
             f"{rec_paused} paused after irrigation, "
             f"{rec_not_needed} not needed, {rec_no_data} not enough data, "
-            f"{rec_stale} stale, {rec_error} errors ({total_fields} fields total)"
+            f"{rec_stale} stale, {rec_error} errors; "
+            f"alerts: {alert_created} created, {alert_resolved} resolved, {alert_error} errors "
+            f"({total_fields} fields total)"
         )
 
         return {
@@ -137,6 +163,9 @@ def run_collection_once() -> Dict[str, int]:
             "rec_not_enough_data": rec_no_data,
             "rec_stale": rec_stale,
             "rec_error": rec_error,
+            "alert_created": alert_created,
+            "alert_resolved": alert_resolved,
+            "alert_error": alert_error,
         }
     finally:
         db.close()

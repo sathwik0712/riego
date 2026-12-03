@@ -730,3 +730,35 @@ class FieldAskOut(BaseModel):
             orm_mode = True
 
 
+class AlertItemOut(BaseModel):
+    id: int
+    field_id: int
+    field_name: str
+    alert_type: str
+    severity: str
+    message: str
+    action: str
+    status: str
+    created_at: datetime
+    resolved_at: Optional[datetime] = None
+    is_read: bool
+
+    if IS_V2:
+        model_config = ConfigDict(from_attributes=True)
+    else:
+        class Config:
+            from_attributes = True
+            orm_mode = True
+
+
+class AlertsListOut(BaseModel):
+    alerts: List[AlertItemOut]
+    active_count: int
+    unread_count: int
+
+
+class AlertReadAllOut(BaseModel):
+    updated: int
+
+
+

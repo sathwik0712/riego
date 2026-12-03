@@ -5,14 +5,15 @@
 
 import {
   sampleAdvice,
-  sampleAlerts,
   sampleFarmer,
   sampleFields,
   sampleSchedule,
 } from "./sampleData";
 import {
   Advice,
-  Alert,
+  AlertReadAllResponse,
+  AlertsResponse,
+  BackendAlert,
   BackendField,
   FarmerProfile,
   FieldConditions,
@@ -414,9 +415,19 @@ export async function getTodaySchedule(): Promise<ScheduleItem[]> {
   return sampleSchedule;
 }
 
-export async function getRecentAlerts(): Promise<Alert[]> {
-  // Sample alerts — connects to alert engine in a later step
-  return sampleAlerts;
+/** GET /alerts — active alerts and resolved alerts from the last 7 days. */
+export async function getAlerts(): Promise<AlertsResponse> {
+  return apiGet<AlertsResponse>("/alerts");
+}
+
+/** POST /alerts/{id}/read — mark a single alert as read. */
+export async function markAlertRead(alertId: number): Promise<BackendAlert> {
+  return apiPost<BackendAlert>(`/alerts/${alertId}/read`);
+}
+
+/** POST /alerts/read-all — mark all unread alerts as read. */
+export async function markAllAlertsRead(): Promise<AlertReadAllResponse> {
+  return apiPost<AlertReadAllResponse>("/alerts/read-all");
 }
 
 // ----------------------------------------------------------------------------
