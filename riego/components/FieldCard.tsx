@@ -5,7 +5,7 @@
 // Responsive: compact view on phone/tablet, expanded details on desktop
 
 import { useState } from "react";
-import { STRINGS } from "../lib/strings";
+import { useTranslations } from "next-intl";
 import { Field, BackendField, FieldConditions } from "../lib/types";
 import { getFieldMoistureDisplay, timeAgo } from "../lib/fieldStatus";
 import { ClockIcon, EditIcon, MapPinIcon, AlertIcon, KeyIcon } from "./icons";
@@ -50,6 +50,7 @@ export default function FieldCard({
   onEnterReading,
   onChangeLocation,
 }: FieldCardProps) {
+  const t = useTranslations();
   // Device key rotation state (in-memory only, never persisted or logged)
   const [showConfirm, setShowConfirm] = useState<boolean>(false);
   const [isRotating, setIsRotating] = useState<boolean>(false);
@@ -130,7 +131,7 @@ export default function FieldCard({
     ? getFieldMoistureDisplay(conditions, conditionsError)
     : {
         level: (field as Field).status || "good",
-        label: (field as Field).status === "dry" ? STRINGS.statusDry : (field as Field).status === "okay" ? STRINGS.statusOkay : STRINGS.statusGood,
+        label: (field as Field).status === "dry" ? t("statusDry") : (field as Field).status === "okay" ? t("statusOkay") : t("statusGood"),
         icon: (field as Field).status === "dry" ? "!" : (field as Field).status === "okay" ? "⚠" : "✓",
         barColor: (field as Field).status === "dry" ? "bg-[#DC2626]" : (field as Field).status === "okay" ? "bg-[#D97706]" : "bg-[#2E7D32]",
         badgeBg: (field as Field).status === "dry" ? "bg-[#FEE2E2]" : (field as Field).status === "okay" ? "bg-[#FEF3C7]" : "bg-[#EAF5EB]",
@@ -211,7 +212,7 @@ export default function FieldCard({
         <div className="mt-5 pt-4 border-t border-[#F2EFE4]">
           <div className="flex justify-between items-baseline mb-2">
             <span className="text-sm text-[#5F6E62]">
-              {STRINGS.moistureLabel}
+              {t("moistureLabel")}
             </span>
             <span className="text-xl font-bold text-[#1B2D21]">
               {hasPercent ? (

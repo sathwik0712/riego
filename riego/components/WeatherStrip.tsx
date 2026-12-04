@@ -5,8 +5,8 @@
 // Falls back to "Weather not available right now" with an icon if unavailable.
 // Rounded-3xl, p-5 sm:p-6, 4-tier type scale, line icons only (no emoji).
 
+import { useTranslations } from "next-intl";
 import { CloudRainIcon, DropIcon, SunIcon, AlertIcon } from "./icons";
-import { STRINGS } from "../lib/strings";
 
 // Weather data shape from FieldConditions.weather.current
 interface LiveWeather {
@@ -41,6 +41,7 @@ export default function WeatherStrip({
   rainTotalMmNext2Days,
   forecast,
 }: WeatherStripProps) {
+  const t = useTranslations("weather");
   // Show unavailable state if the backend said weather is not available or current is missing
   if (!available || !current) {
     return (
@@ -164,28 +165,28 @@ export default function WeatherStrip({
         {/* Next 2 days — desktop only */}
         <div className="flex flex-col gap-2.5 pt-3 border-t border-[#F2EFE4] min-w-0">
           <p className="text-sm font-semibold text-[#1B2D21]">
-            {STRINGS.weather.next2DaysLabel}
+            {t("next2DaysLabel")}
           </p>
           {[
-            { label: STRINGS.weather.todayLabel, day: forecast?.[0] },
-            { label: STRINGS.weather.tomorrowLabel, day: forecast?.[1] },
+            { label: t("todayLabel"), day: forecast?.[0] },
+            { label: t("tomorrowLabel"), day: forecast?.[1] },
           ].map(({ label, day }) => {
             const hasRain =
               typeof day?.total_rain_mm === "number" &&
               Number.isFinite(day.total_rain_mm);
             const wholeMm = hasRain ? Math.round(day!.total_rain_mm!) : 0;
             const rainText = !hasRain
-              ? STRINGS.weather.notAvailable
+              ? t("notAvailable")
               : wholeMm > 0
-              ? `${STRINGS.weather.rainLabel} ${wholeMm} mm`
-              : STRINGS.weather.noRain;
+              ? `${t("rainLabel")} ${wholeMm} mm`
+              : t("noRain");
 
             const hasTemp =
               typeof day?.temp_max_c === "number" &&
               Number.isFinite(day.temp_max_c);
             const highTempText = hasTemp
-              ? `${Math.round(day!.temp_max_c!)}${STRINGS.weather.temperatureUnit}`
-              : STRINGS.weather.notAvailable;
+              ? `${Math.round(day!.temp_max_c!)}${t("temperatureUnit")}`
+              : t("notAvailable");
 
             return (
               <div

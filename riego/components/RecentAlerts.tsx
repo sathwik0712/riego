@@ -1,9 +1,11 @@
+"use client";
+
 // Recent alerts preview component for desktop Home page
 // Displays up to 3 latest real alerts with inline SVG line icons, linking to /alerts.
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { formatAlertTimeAgo } from "../lib/alertHelpers";
-import { STRINGS } from "../lib/strings";
 import { AlertSeverity, AlertType, BackendAlert } from "../lib/types";
 import {
   AlertIcon,
@@ -28,7 +30,7 @@ const SEVERITY_CONFIG: Record<
     badgeBg: string;
     badgeText: string;
     badgeBorder: string;
-    label: string;
+    labelKey: "critical" | "warning" | "info";
   }
 > = {
   critical: {
@@ -38,7 +40,7 @@ const SEVERITY_CONFIG: Record<
     badgeBg: "bg-[#FEE2E2]",
     badgeText: "text-[#991B1B]",
     badgeBorder: "border-[#FCA5A5]",
-    label: STRINGS.alerts.severity.critical,
+    labelKey: "critical",
   },
   warning: {
     boxBg: "bg-[#FEF3C7]",
@@ -47,7 +49,7 @@ const SEVERITY_CONFIG: Record<
     badgeBg: "bg-[#FEF3C7]",
     badgeText: "text-[#92400E]",
     badgeBorder: "border-[#FCD34D]",
-    label: STRINGS.alerts.severity.warning,
+    labelKey: "warning",
   },
   info: {
     boxBg: "bg-[#EFF6FF]",
@@ -56,7 +58,7 @@ const SEVERITY_CONFIG: Record<
     badgeBg: "bg-[#EFF6FF]",
     badgeText: "text-[#0369A1]",
     badgeBorder: "border-[#BAE6FD]",
-    label: STRINGS.alerts.severity.info,
+    labelKey: "info",
   },
 };
 
@@ -83,6 +85,8 @@ function getSeverityPillIcon(severity: AlertSeverity) {
 }
 
 export default function RecentAlerts({ alerts }: RecentAlertsProps) {
+  const tAlerts = useTranslations("alerts");
+  const tTimeAgo = useTranslations("timeAgo");
   // Show at most 3 alerts (backend already sorts active first, newest first)
   const items = alerts.slice(0, 3);
 
@@ -92,15 +96,15 @@ export default function RecentAlerts({ alerts }: RecentAlertsProps) {
       <div className="flex items-center justify-between pb-2 border-b border-[#F2EFE4]">
         <div>
           <h3 className="text-xl font-semibold text-[#1B2D21] leading-tight">
-            {STRINGS.alerts.recentTitle}
+            {tAlerts("recentTitle")}
           </h3>
-          <p className="text-sm text-[#5F6E62] mt-0.5">{STRINGS.alerts.recentSubtitle}</p>
+          <p className="text-sm text-[#5F6E62] mt-0.5">{tAlerts("recentSubtitle")}</p>
         </div>
         <Link
           href="/alerts"
           className="inline-flex items-center justify-center min-h-[56px] px-3 text-sm font-semibold text-[#235334] hover:text-[#183B25] hover:underline focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/30 rounded-xl"
         >
-          {STRINGS.alerts.seeAll} &rarr;
+          {tAlerts("seeAll")} &rarr;
         </Link>
       </div>
 
@@ -109,7 +113,7 @@ export default function RecentAlerts({ alerts }: RecentAlertsProps) {
           <div className="w-10 h-10 rounded-2xl bg-[#EAF5EB] border border-[#A3D9A5] flex items-center justify-center text-[#235334] shrink-0">
             <CheckIcon className="w-5 h-5" />
           </div>
-          <span>{STRINGS.alerts.empty}</span>
+          <span>{tAlerts("empty")}</span>
         </div>
       ) : (
         <div className="flex flex-col divide-y divide-[#F2EFE4]">
@@ -137,7 +141,7 @@ export default function RecentAlerts({ alerts }: RecentAlertsProps) {
                   </p>
 
                   <p className="text-sm text-[#5F6E62] leading-tight mt-1">
-                    {alert.field_name} · {formatAlertTimeAgo(alert.created_at)}
+                    {alert.field_name} · {formatAlertTimeAgo(alert.created_at, tTimeAgo)}
                   </p>
 
                   <div className="mt-2 flex items-center gap-2 flex-wrap">
@@ -145,11 +149,11 @@ export default function RecentAlerts({ alerts }: RecentAlertsProps) {
                       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${config.badgeBg} ${config.badgeText} border ${config.badgeBorder}`}
                     >
                       {getSeverityPillIcon(alert.severity)}
-                      <span>{config.label}</span>
+                      <span>{tAlerts(`severity.${config.labelKey}`)}</span>
                     </span>
                     {!alert.is_read && (
                       <span className="text-xs font-bold bg-[#235334] text-[#FAF7EE] px-2 py-0.5 rounded-full">
-                        {STRINGS.alerts.newBadge}
+                        {tAlerts("newBadge")}
                       </span>
                     )}
                   </div>

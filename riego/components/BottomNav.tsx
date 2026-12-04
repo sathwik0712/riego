@@ -5,15 +5,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { STRINGS } from "../lib/strings";
+import { useTranslations } from "next-intl";
 
 export default function BottomNav() {
   const pathname = usePathname();
+  const tNav = useTranslations("nav");
 
   const navItems = [
     {
       href: "/",
-      label: STRINGS.nav.home,
+      label: tNav("home"),
       icon: (active: boolean) => (
         <svg
           className={`w-7 h-7 ${active ? "stroke-[2.5]" : "stroke-2"}`}
@@ -31,7 +32,7 @@ export default function BottomNav() {
     },
     {
       href: "/plan",
-      label: STRINGS.nav.plan,
+      label: tNav("plan"),
       icon: (active: boolean) => (
         <svg
           className={`w-7 h-7 ${active ? "stroke-[2.5]" : "stroke-2"}`}
@@ -49,7 +50,7 @@ export default function BottomNav() {
     },
     {
       href: "/fields",
-      label: STRINGS.nav.fields,
+      label: tNav("fields"),
       icon: (active: boolean) => (
         <svg
           className={`w-7 h-7 ${active ? "stroke-[2.5]" : "stroke-2"}`}
@@ -68,7 +69,7 @@ export default function BottomNav() {
     },
     {
       href: "/alerts",
-      label: STRINGS.nav.alerts,
+      label: tNav("alerts"),
       icon: (active: boolean) => (
         <svg
           className={`w-7 h-7 ${active ? "stroke-[2.5]" : "stroke-2"}`}

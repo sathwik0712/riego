@@ -1,10 +1,12 @@
+"use client";
+
 // SummaryTiles — desktop-only stats row (hidden on phone & tablet)
 // Compact layout: p-5 padding, 48px icon box, text-4xl big number, label, and exactly one helper line
 // Now computed from real backend data where possible; sample-only values are marked with comments
 
 import { AlertsResponse, FieldConditions, BackendField } from "../lib/types";
 import { getFieldMoistureDisplay } from "../lib/fieldStatus";
-import { STRINGS } from "../lib/strings";
+import { useTranslations } from "next-intl";
 import { BellIcon, CloudRainIcon, DropIcon, SignalIcon } from "./icons";
 import Sparkline from "./Sparkline";
 
@@ -22,6 +24,7 @@ export default function SummaryTiles({
   moistureTrend,
   alertsData,
 }: SummaryTilesProps) {
+  const tAlerts = useTranslations("alerts");
   // ── Tile 1: Average Moisture — computed from real conditions ──
   const fieldsWithMoisture = fields
     .map((f) => conditionsByFieldId[f.id]?.soil_moisture?.moisture_percent)
@@ -57,13 +60,13 @@ export default function SummaryTiles({
     (a) => a.severity !== "critical" && a.severity !== "warning"
   ).length;
   const alertBreakdownParts: string[] = [];
-  if (urgentCount > 0) alertBreakdownParts.push(`${urgentCount} ${STRINGS.alerts.tileUrgent}`);
-  if (warningCount > 0) alertBreakdownParts.push(`${warningCount} ${STRINGS.alerts.tileWarning}`);
-  if (infoCount > 0) alertBreakdownParts.push(`${infoCount} ${STRINGS.alerts.tileInfo}`);
+  if (urgentCount > 0) alertBreakdownParts.push(`${urgentCount} ${tAlerts("tileUrgent")}`);
+  if (warningCount > 0) alertBreakdownParts.push(`${warningCount} ${tAlerts("tileWarning")}`);
+  if (infoCount > 0) alertBreakdownParts.push(`${infoCount} ${tAlerts("tileInfo")}`);
   const alertHelperText =
     alertBreakdownParts.length > 0
       ? alertBreakdownParts.join(" · ")
-      : STRINGS.alerts.tileAllClear;
+      : tAlerts("tileAllClear");
 
   // ── Tile 4: Sensors Online — computed from real fields ──
   const sensorsTotal = fields.filter((f) => f.has_sensor).length;
@@ -160,7 +163,7 @@ export default function SummaryTiles({
         </div>
 
         <div className="mt-1.5">
-          <p className="text-base font-semibold text-[#1B2D21]">{STRINGS.alerts.tileTitle}</p>
+          <p className="text-base font-semibold text-[#1B2D21]">{tAlerts("tileTitle")}</p>
           <p className="text-sm text-[#5F6E62] mt-0.5">{alertHelperText}</p>
         </div>
       </div>

@@ -7,8 +7,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { STRINGS } from "@/lib/strings";
+import { useTranslations } from "next-intl";
 import { CloseIcon, HelpCircleIcon } from "./icons";
+
+const TIP_KEYS = ["tip1", "tip2", "tip3", "tip4", "tip5"] as const;
 
 interface HelpModalProps {
   onClose: () => void;
@@ -16,6 +18,7 @@ interface HelpModalProps {
 }
 
 export default function HelpModal({ onClose, triggerRef }: HelpModalProps) {
+  const t = useTranslations("helpModal");
   const [mounted, setMounted] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -110,14 +113,14 @@ export default function HelpModal({ onClose, triggerRef }: HelpModalProps) {
               id="help-modal-title"
               className="text-xl sm:text-2xl font-extrabold text-[#1B2D21] leading-tight"
             >
-              {STRINGS.helpModal.title}
+              {t("title")}
             </h2>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label={STRINGS.helpModal.close}
+            aria-label={t("close")}
             className="min-w-[44px] min-h-[44px] sm:min-w-[48px] sm:min-h-[48px] rounded-xl flex items-center justify-center text-[#5F6E62] hover:text-[#1B2D21] hover:bg-[#FAF7EE] active:scale-95 transition-all shrink-0 cursor-pointer"
           >
             <CloseIcon className="w-6 h-6" />
@@ -126,16 +129,16 @@ export default function HelpModal({ onClose, triggerRef }: HelpModalProps) {
 
         {/* Short list of one-sentence tips */}
         <ul className="flex flex-col gap-3">
-          {STRINGS.helpModal.tips.map((tip, idx) => (
+          {TIP_KEYS.map((tipKey, idx) => (
             <li
-              key={idx}
+              key={tipKey}
               className="flex items-start gap-3 p-3.5 rounded-2xl bg-[#FAF7EE] border border-[#DCD6C0]"
             >
               <span className="w-6 h-6 rounded-full bg-[#235334] text-[#FAF7EE] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                 {idx + 1}
               </span>
               <p className="text-sm sm:text-base font-medium text-[#1B2D21] leading-snug">
-                {tip}
+                {t(`tips.${tipKey}`)}
               </p>
             </li>
           ))}
@@ -148,7 +151,7 @@ export default function HelpModal({ onClose, triggerRef }: HelpModalProps) {
           onClick={onClose}
           className="w-full min-h-[56px] rounded-2xl bg-[#235334] hover:bg-[#1A3E27] active:scale-95 text-[#FAF7EE] font-bold text-base shadow-sm transition-all flex items-center justify-center cursor-pointer"
         >
-          {STRINGS.helpModal.close}
+          {t("close")}
         </button>
       </div>
     </div>

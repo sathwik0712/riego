@@ -12,7 +12,14 @@ import { LogoutIcon } from "./icons";
 import { clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
 import { logoutFromServer } from "@/lib/api";
-import { STRINGS } from "../lib/strings";
+import { useLocale, useTranslations } from "next-intl";
+
+// Fixed language options — each language always shows its own native name
+const LANGUAGES = [
+  { code: "en", label: "EN", fullLabel: "English" },
+  { code: "hi", label: "हिं", fullLabel: "हिन्दी" },
+  { code: "kn", label: "ಕ", fullLabel: "ಕನ್ನಡ" },
+] as const;
 
 // Format date e.g. "Sunday, 15 November 2026"
 function formatDate(d: Date): string {
@@ -30,6 +37,10 @@ function getGreeting(hour: number): string {
   return "Good evening";
 }
 
+function setLocaleCookie(code: string) {
+  document.cookie = `riego_locale=${code}; path=/; max-age=31536000; SameSite=Lax`;
+}
+
 interface TopBarProps {
   farmerInitial?: string;
   farmerName?: string;
@@ -42,10 +53,16 @@ export default function TopBar({
   farmerPhone = "9876543210",
 }: TopBarProps) {
   const router = useRouter();
-  const [activeLang, setActiveLang] = useState("en");
+  const activeLang = useLocale();
+  const t = useTranslations();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
+
+  const handleLanguageChange = (code: string) => {
+    setLocaleCookie(code);
+    router.refresh();
+  };
 
   const now = new Date();
   const greetingText = `${getGreeting(now.getHours())}, ${farmerName}`;
@@ -81,13 +98,13 @@ export default function TopBar({
             ref={helpButtonRef}
             type="button"
             onClick={() => setIsHelpOpen(true)}
-            aria-label={STRINGS.helpButtonAria}
+            aria-label={t("helpButtonAria")}
             className="h-10 sm:h-12 min-h-[40px] sm:min-h-[48px] px-2.5 sm:px-3 rounded-xl border border-[#D1CAAD] bg-[#FAF7EE] text-[#1B2D21] font-bold text-sm sm:text-base flex items-center justify-center gap-1.5 shadow-sm hover:bg-[#EFEAD8] active:scale-95 transition cursor-pointer"
-            title={STRINGS.helpButtonAria}
+            title={t("helpButtonAria")}
           >
             <span className="text-base sm:text-lg">?</span>
             <span className="hidden sm:inline text-sm font-semibold">
-              {STRINGS.helpLabel}
+              {t("helpLabel")}
             </span>
           </button>
 
@@ -97,13 +114,13 @@ export default function TopBar({
             role="group"
             aria-label="Language selection"
           >
-            {STRINGS.languages.map((lang) => {
+            {LANGUAGES.map((lang) => {
               const isActive = activeLang === lang.code;
               return (
                 <button
                   key={lang.code}
                   type="button"
-                  onClick={() => setActiveLang(lang.code)}
+                  onClick={() => handleLanguageChange(lang.code)}
                   className={`h-8 sm:h-10 px-2 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
                     isActive
                       ? "bg-[#235334] text-[#FAF7EE] shadow-sm"
@@ -121,7 +138,7 @@ export default function TopBar({
           <div className="relative flex items-center lg:hidden shrink-0">
             <button
               type="button"
-              aria-label={STRINGS.profileAria}
+              aria-label={t("profileAria")}
               aria-expanded={isMenuOpen}
               onClick={() => setIsMenuOpen((prev) => !prev)}
               className="w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-[#235334] text-[#FAF7EE] font-bold text-base sm:text-lg flex items-center justify-center shadow-sm active:scale-95 transition-transform shrink-0 cursor-pointer"

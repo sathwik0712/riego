@@ -6,10 +6,10 @@
 // explicit Mark as read / Mark all as read actions.
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getAlerts, markAlertRead, markAllAlertsRead } from "@/lib/api";
 import { formatAlertTimeAgo } from "@/lib/alertHelpers";
 import { loadDashboardCache, saveDashboardCache } from "@/lib/cache";
-import { STRINGS } from "@/lib/strings";
 import { AlertSeverity, AlertType, BackendAlert } from "@/lib/types";
 import LoadingCard from "@/components/LoadingCard";
 import {
@@ -25,7 +25,7 @@ import {
 const SEVERITY_STYLE: Record<
   AlertSeverity,
   {
-    label: string;
+    labelKey: "critical" | "warning" | "info";
     boxBg: string;
     boxBorder: string;
     iconColor: string;
@@ -40,7 +40,7 @@ const SEVERITY_STYLE: Record<
   }
 > = {
   critical: {
-    label: STRINGS.alerts.severity.critical,
+    labelKey: "critical",
     boxBg: "bg-[#FEE2E2]",
     boxBorder: "border-[#FCA5A5]",
     iconColor: "text-[#991B1B]",
@@ -54,7 +54,7 @@ const SEVERITY_STYLE: Record<
     actionText: "text-[#7F1D1D]",
   },
   warning: {
-    label: STRINGS.alerts.severity.warning,
+    labelKey: "warning",
     boxBg: "bg-[#FEF3C7]",
     boxBorder: "border-[#FCD34D]",
     iconColor: "text-[#92400E]",
@@ -68,7 +68,7 @@ const SEVERITY_STYLE: Record<
     actionText: "text-[#78350F]",
   },
   info: {
-    label: STRINGS.alerts.severity.info,
+    labelKey: "info",
     boxBg: "bg-[#EFF6FF]",
     boxBorder: "border-[#BAE6FD]",
     iconColor: "text-[#0369A1]",
@@ -106,6 +106,8 @@ function getSeverityIcon(severity: AlertSeverity) {
 }
 
 export default function AlertsPage() {
+  const tAlerts = useTranslations("alerts");
+  const tTimeAgo = useTranslations("timeAgo");
   const [alerts, setAlerts] = useState<BackendAlert[]>([]);
   const [activeCount, setActiveCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -144,12 +146,12 @@ export default function AlertsPage() {
         setUnreadCount(cached.unread_count);
         setUsingCache(true);
       } else {
-        setError(STRINGS.alerts.loadError);
+        setError(tAlerts("loadError"));
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tAlerts]);
 
   useEffect(() => {
     let cancelled = false;
@@ -176,7 +178,7 @@ export default function AlertsPage() {
           setUnreadCount(cached.unread_count);
           setUsingCache(true);
         } else {
-          setError(STRINGS.alerts.loadError);
+          setError(tAlerts("loadError"));
         }
       })
       .finally(() => {
@@ -186,7 +188,7 @@ export default function AlertsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [tAlerts]);
 
   const handleMarkRead = async (alertId: number) => {
     const prevAlerts = alerts;
@@ -218,7 +220,7 @@ export default function AlertsPage() {
       // Revert on failure
       setAlerts(prevAlerts);
       setUnreadCount(prevUnread);
-      setActionError(STRINGS.alerts.markReadError);
+      setActionError(tAlerts("markReadError"));
     } finally {
       setMarkingId(null);
     }
@@ -250,7 +252,7 @@ export default function AlertsPage() {
     } catch {
       setAlerts(prevAlerts);
       setUnreadCount(prevUnread);
-      setActionError(STRINGS.alerts.markAllReadError);
+      setActionError(tAlerts("markAllReadError"));
     } finally {
       setMarkingAll(false);
     }
@@ -276,7 +278,7 @@ export default function AlertsPage() {
           onClick={fetchAlerts}
           className="min-h-[56px] px-6 py-3 rounded-2xl bg-[#235334] text-[#FAF7EE] font-bold text-base hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer"
         >
-          {STRINGS.alerts.tryAgain}
+          {tAlerts("tryAgain")}
         </button>
       </div>
     );
@@ -315,7 +317,7 @@ export default function AlertsPage() {
                   {alert.field_name}
                 </p>
                 <p className="text-sm text-[#5F6E62]">
-                  {formatAlertTimeAgo(alert.created_at)}
+                  {formatAlertTimeAgo(alert.created_at, tTimeAgo)}
                 </p>
               </div>
             </div>
@@ -323,14 +325,14 @@ export default function AlertsPage() {
             <div className="flex items-center gap-2 flex-wrap">
               {isUnread && (
                 <span className="text-xs font-bold uppercase tracking-wide bg-[#235334] text-[#FAF7EE] px-2.5 py-1 rounded-full">
-                  {STRINGS.alerts.newBadge}
+                  {tAlerts("newBadge")}
                 </span>
               )}
               <span
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${style.badgeBg} ${style.badgeBorder} ${style.badgeText} text-sm font-semibold`}
               >
                 {getSeverityIcon(alert.severity)}
-                <span>{style.label}</span>
+                <span>{tAlerts(`severity.${style.labelKey}`)}</span>
               </span>
             </div>
           </div>
@@ -359,7 +361,7 @@ export default function AlertsPage() {
             className="w-full min-h-[56px] px-4 py-3 rounded-2xl bg-[#FAF7EE] hover:bg-[#EFEAD8] active:scale-95 text-[#235334] font-bold text-base border border-[#D1CAAD] transition-all disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
           >
             <CheckIcon className="w-5 h-5 shrink-0" />
-            <span>{isBusy ? STRINGS.alerts.markingRead : STRINGS.alerts.markAsRead}</span>
+            <span>{isBusy ? tAlerts("markingRead") : tAlerts("markAsRead")}</span>
           </button>
         )}
       </article>
@@ -370,7 +372,7 @@ export default function AlertsPage() {
     <div className="flex flex-col gap-6 min-w-0">
       {/* Header Card */}
       <section
-        aria-label={STRINGS.alerts.title}
+        aria-label={tAlerts("title")}
         className="bg-white rounded-3xl p-6 border border-[#DCD6C0] shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
       >
         <div className="flex items-start gap-4 min-w-0">
@@ -380,21 +382,21 @@ export default function AlertsPage() {
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-xl sm:text-2xl font-bold text-[#1B2D21]">
-                {STRINGS.alerts.title}
+                {tAlerts("title")}
               </h1>
               {activeCount > 0 && (
                 <span className="text-sm font-semibold bg-[#FEF3C7] text-[#92400E] px-3 py-0.5 rounded-full border border-[#FCD34D]">
-                  {activeCount} {STRINGS.alerts.activeCountSuffix}
+                  {activeCount} {tAlerts("activeCountSuffix")}
                 </span>
               )}
               {unreadCount > 0 && (
                 <span className="text-sm font-semibold bg-[#235334] text-[#FAF7EE] px-3 py-0.5 rounded-full">
-                  {unreadCount} {STRINGS.alerts.unreadCountSuffix}
+                  {unreadCount} {tAlerts("unreadCountSuffix")}
                 </span>
               )}
             </div>
             <p className="text-sm text-[#5F6E62] mt-1">
-              {STRINGS.alerts.subtitle}
+              {tAlerts("subtitle")}
             </p>
           </div>
         </div>
@@ -406,7 +408,7 @@ export default function AlertsPage() {
             onClick={handleMarkAllRead}
             className="min-h-[56px] px-5 py-3 rounded-2xl bg-[#235334] hover:bg-[#1A3E27] active:scale-95 text-[#FAF7EE] font-bold text-base transition-all disabled:opacity-60 cursor-pointer shrink-0"
           >
-            {markingAll ? STRINGS.alerts.markingAllRead : STRINGS.alerts.markAllAsRead}
+            {markingAll ? tAlerts("markingAllRead") : tAlerts("markAllAsRead")}
           </button>
         )}
       </section>
@@ -414,13 +416,13 @@ export default function AlertsPage() {
       {/* Offline cached notice */}
       {usingCache && (
         <div className="bg-[#FAF7EE] border border-[#D1CAAD] rounded-2xl px-4 py-3 text-sm font-semibold text-[#5F6E62] flex items-center justify-between gap-3 flex-wrap">
-          <span>{STRINGS.alerts.showingSaved}</span>
+          <span>{tAlerts("showingSaved")}</span>
           <button
             type="button"
             onClick={fetchAlerts}
             className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#235334] text-[#FAF7EE] font-semibold text-sm hover:bg-[#1A3E27] cursor-pointer"
           >
-            {STRINGS.alerts.tryAgain}
+            {tAlerts("tryAgain")}
           </button>
         </div>
       )}
@@ -443,23 +445,23 @@ export default function AlertsPage() {
             <CheckIcon className="w-6 h-6" />
           </div>
           <p className="text-base font-semibold text-[#1B2D21]">
-            {STRINGS.alerts.empty}
+            {tAlerts("empty")}
           </p>
         </div>
       ) : (
         <>
           {/* Active alerts */}
           {activeAlerts.length > 0 && (
-            <section aria-label={STRINGS.alerts.title} className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+            <section aria-label={tAlerts("title")} className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
               {activeAlerts.map((alert) => renderAlertCard(alert, false))}
             </section>
           )}
 
           {/* Recently resolved alerts */}
           {resolvedAlerts.length > 0 && (
-            <section aria-label={STRINGS.alerts.recentlyResolved} className="flex flex-col gap-3">
+            <section aria-label={tAlerts("recentlyResolved")} className="flex flex-col gap-3">
               <h2 className="text-lg font-bold text-[#5F6E62] px-1">
-                {STRINGS.alerts.recentlyResolved}
+                {tAlerts("recentlyResolved")}
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
                 {resolvedAlerts.map((alert) => renderAlertCard(alert, true))}

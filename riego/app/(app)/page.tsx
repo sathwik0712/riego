@@ -14,7 +14,7 @@ import {
   getAlerts,
   getTodayPlan,
 } from "@/lib/api";
-import { STRINGS } from "@/lib/strings";
+import { useTranslations } from "next-intl";
 import {
   BackendField,
   FieldConditions,
@@ -154,6 +154,7 @@ function buildAdviceItems(
 }
 
 export default function HomePage() {
+  const t = useTranslations();
   // ── State ──
   const [fields, setFields] = useState<BackendField[]>([]);
   const [conditionsByFieldId, setConditionsByFieldId] = useState<Record<number, FieldConditions>>({});
@@ -466,7 +467,7 @@ export default function HomePage() {
       <section aria-label="Field moisture overview" className="flex flex-col gap-4">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-xl font-semibold text-[#1B2D21]">
-            {STRINGS.fieldsHeader}
+            {t("fieldsHeader")}
           </h2>
           <span className="text-sm font-medium text-[#5F6E62] bg-[#EFEAD8] px-3 py-1 rounded-full border border-[#D1CAAD]">
             {fields.length} active fields

@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import { BackendField, FieldConditions } from "@/lib/types";
 import { calculateDailyAverages } from "@/lib/fieldStatus";
-import { STRINGS } from "@/lib/strings";
+import { useTranslations } from "next-intl";
 import FieldCard from "@/components/FieldCard";
 import LoadingCard from "@/components/LoadingCard";
 import ErrorNotice from "@/components/ErrorNotice";
@@ -36,6 +36,7 @@ interface FieldItem {
 }
 
 export default function FieldsPage() {
+  const t = useTranslations();
   const [items, setItems] = useState<FieldItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -298,7 +299,7 @@ export default function FieldsPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#1B2D21]">
-                {STRINGS.fieldsHeader}
+                {t("fieldsHeader")}
               </h1>
               {!loading && !error && (
                 <span className="text-xs font-bold text-[#235334] bg-[#EAF5EB] px-2.5 py-0.5 rounded-full border border-[#A3D9A5]">

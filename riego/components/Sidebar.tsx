@@ -10,7 +10,7 @@ import { LogoutIcon } from "./icons";
 import { clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
 import { logoutFromServer } from "@/lib/api";
-import { STRINGS } from "../lib/strings";
+import { useTranslations } from "next-intl";
 
 interface SidebarProps {
   farmerInitial?: string;
@@ -23,11 +23,12 @@ export default function Sidebar({
 }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const tNav = useTranslations("nav");
 
   const navItems = [
     {
       href: "/",
-      label: STRINGS.nav.home,
+      label: tNav("home"),
       icon: (active: boolean) => (
         <svg
           className={`w-6 h-6 shrink-0 ${active ? "stroke-[2.5]" : "stroke-2"}`}
@@ -45,7 +46,7 @@ export default function Sidebar({
     },
     {
       href: "/plan",
-      label: STRINGS.nav.plan,
+      label: tNav("plan"),
       icon: (active: boolean) => (
         <svg
           className={`w-6 h-6 shrink-0 ${active ? "stroke-[2.5]" : "stroke-2"}`}
@@ -63,7 +64,7 @@ export default function Sidebar({
     },
     {
       href: "/fields",
-      label: STRINGS.nav.fields,
+      label: tNav("fields"),
       icon: (active: boolean) => (
         <svg
           className={`w-6 h-6 shrink-0 ${active ? "stroke-[2.5]" : "stroke-2"}`}
@@ -81,7 +82,7 @@ export default function Sidebar({
     },
     {
       href: "/alerts",
-      label: STRINGS.nav.alerts,
+      label: tNav("alerts"),
       icon: (active: boolean) => (
         <svg
           className={`w-6 h-6 shrink-0 ${active ? "stroke-[2.5]" : "stroke-2"}`}

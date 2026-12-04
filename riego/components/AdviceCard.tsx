@@ -9,7 +9,7 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
-import { STRINGS } from "../lib/strings";
+import { useTranslations } from "next-intl";
 import { ClockIcon, DropIcon, SpeakerIcon, CheckIcon, HelpCircleIcon, HourglassIcon, MessageCircleIcon } from "./icons";
 import { AdviceItem, FieldExplanation } from "../lib/types";
 import { getFieldExplanation, ApiError } from "../lib/api";
@@ -50,6 +50,7 @@ export default function AdviceCard({
   lastUpdatedLabel,
   onOpenManualReading,
 }: AdviceCardProps) {
+  const t = useTranslations();
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -166,7 +167,7 @@ export default function AdviceCard({
           <div className="flex items-center gap-2">
             <DropIcon className="w-6 h-6 text-[#A3E635]" />
             <span className="text-sm font-bold uppercase tracking-wider text-[#A3E635] bg-[#0E2818] px-3 py-1 rounded-full border border-[#2D6A4F]">
-              {STRINGS.adviceHeader}
+              {t("adviceHeader")}
             </span>
           </div>
           <p className="text-xl sm:text-2xl lg:text-3xl font-bold leading-snug text-white mt-2">
@@ -221,7 +222,7 @@ export default function AdviceCard({
             <div className="flex items-center gap-2 flex-wrap">
               <DropIcon className="w-5 h-5 text-[#A3E635] shrink-0" />
               <span className="text-xs font-bold uppercase tracking-wider text-[#A3E635] bg-[#0E2818] px-3 py-1 rounded-full border border-[#2D6A4F] shrink-0">
-                {STRINGS.adviceHeader}
+                {t("adviceHeader")}
               </span>
               {!single && (
                 <span
@@ -242,8 +243,8 @@ export default function AdviceCard({
           <button
             type="button"
             onClick={handleSpeakerClick}
-            aria-label={STRINGS.speakerAria}
-            title={STRINGS.speakerAria}
+            aria-label={t("speakerAria")}
+            title={t("speakerAria")}
             className={`min-w-[56px] min-h-[56px] w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-sm shrink-0 border ${
               isPlaying
                 ? "bg-[#A3E635] text-[#0E2818] scale-105 border-white"
