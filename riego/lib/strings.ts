@@ -114,4 +114,10 @@ export const STRINGS = {
       "Drought warnings, sensor notifications, and pump alerts will appear here.",
     backHome: "Go to Home",
   },
+  // Offline fallback page
+  offline: {
+    title: "You are offline",
+    description: "Open a page you visited before, or try again when you have signal.",
+    tryAgain: "Try again",
+  },
 };
