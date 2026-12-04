@@ -206,6 +206,33 @@ def main() -> int:
         assert summary2["alert_error"] >= 1
         print("  PASSED: error in one field's alert sync did not stop subsequent fields.")
 
+        # ------------------------------------------------------------------
+        # Test 3: 5-minute alert sync loop (run_alert_sync_once)
+        # ------------------------------------------------------------------
+        def _forbidden_weather(*args, **kwargs):
+            raise AssertionError("fetch_field_weather must never be called by 5-minute alert sync")
+
+        five_min_synced = []
+
+        def tracked_five_min_sync(sess: Session, field: models.Field):
+            if field.id == f1_id:
+                raise RuntimeError("Simulated 5-minute sync failure on field 1")
+            five_min_synced.append(field.id)
+            return real_sync_alerts(sess, field)
+
+        with (
+            patch("services.collector.SessionLocal", return_value=_NoCloseSessionProxy(db)),
+            patch("services.collector.fetch_field_weather", side_effect=_forbidden_weather),
+            patch("services.weather.fetch_field_weather", side_effect=_forbidden_weather),
+            patch("services.collector.sync_alerts_for_field", side_effect=tracked_five_min_sync),
+        ):
+            summary3 = collector.run_alert_sync_once()
+
+        assert f2_id in five_min_synced, "Field 2 must still be synced in 5-min loop after Field 1 fails"
+        assert summary3["error"] >= 1
+        assert summary3["total"] >= 2
+        print("  PASSED: 5-minute alert sync calls sync per field without weather API and isolates errors.")
+
     finally:
         db.close()
         trans.rollback()

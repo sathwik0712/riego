@@ -52,7 +52,10 @@ export default function SummaryTiles({
   const activeItems = (alertsData?.alerts ?? []).filter((a) => a.status === "active");
   const urgentCount = activeItems.filter((a) => a.severity === "critical").length;
   const warningCount = activeItems.filter((a) => a.severity === "warning").length;
-  const infoCount = activeItems.filter((a) => a.severity === "info").length;
+  // Any other severity (including "info" and unknown values) defaults to Info
+  const infoCount = activeItems.filter(
+    (a) => a.severity !== "critical" && a.severity !== "warning"
+  ).length;
   const alertBreakdownParts: string[] = [];
   if (urgentCount > 0) alertBreakdownParts.push(`${urgentCount} ${STRINGS.alerts.tileUrgent}`);
   if (warningCount > 0) alertBreakdownParts.push(`${warningCount} ${STRINGS.alerts.tileWarning}`);

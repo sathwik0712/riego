@@ -793,10 +793,74 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - AI answers can be wordy (the first real answer was about 29 words).
 - The chatbot and the new weather words are English only; the language switcher is not wired to them.
 - The weather card is labelled "Near your fields" but shows the first field's weather only.
-- Still open from before: lint (28 errors, 8 warnings in older files), fake OTP, expired tokens not removed, Done marks sessions by order, alerts page and tile are sample data, setup_db.py reads main.py as plain text, test fields 87 to 89 can be deleted, no automated test suite.
+- Still open from before: lint (28 errors, 8 warnings in older files), fake OTP, expired tokens not removed, Done marks sessions by order, setup_db.py reads main.py as plain text, test fields 87 to 89 can be deleted, no automated test suite.
 
 ### What's Next
-1. Alerts: real in-app alerts first (very dry soil, sensor offline or old reading, heavy rain skip, session due), then push, SMS and email
+1. Alerts: in-app alerts are done (very dry soil, sensor offline or old reading, heavy rain, session due); push, SMS and email are still to do
 2. Language switching and voice (Sarvam)
 3. Field detail page, reports, deployment
 4. Weeks 7-8: automated tests, update SRS.md
+
+
+---
+
+## Session 48: Weeks 3-4 (2 December 2026) - Backend cleanup fixes
+- Database rollback on errors: recommendations, auto_recommend, scheduler farmer plan, manual reading and GET /fields/{id}/prediction now call db.rollback() after any database error so the session stays usable.
+- Validation and error handling: NaN and Infinity float inputs are rejected with a plain 422 instead of a 500 (test_nan_fix.py); GET /fields/{id}/prediction returns a plain 503 on unexpected failures (test_prediction_error.py); misleading read-only docstrings were corrected.
+- Removed fake "farmer-1" and "fld-104" client-side display/initial values from the field registration flow.
+- Checked with test_rollback_fix.py, test_nan_fix.py, test_prediction_error.py, test_explain_facts.py, test_explain_rules.py and test_explain_endpoint.py inside rolled-back transactions (0 table count changes).
+
+---
+
+## Session 49: Weeks 3-4 (2 December 2026) - Frontend cleanup
+- Fields page offline fallback: now shows the last saved fields from localStorage cache when the backend cannot be reached, matching Home and Plan.
+- TopBar Help panel: replaced the plain browser alert on the "?" Help button with an accessible HelpModal bottom sheet on phones and centered card on desktop.
+- Field registration form: shows "Assigned when you save" before saving and the real backend ID after saving. Decision: emoji on the registration option cards were kept on purpose.
+- Weather card: kept the "Next 2 days" section on desktop (a 5-day version was tried and rejected).
+- Checked with the production build.
+
+---
+
+## Session 50: Weeks 5-6 (2 December 2026) - Alerts engine (backend)
+- Added the `alerts` table in models.py (id, farmer_id, field_id, alert_type, severity, message, action, status, created_at, resolved_at, read_at) with indexes on farmer_id, field_id and status, verified with setup_db.py.
+- Added backend/alerts_config.py for shared limits (importing STALE_READING_HOURS and HEAVY_RAIN_MM) and plain-language templates, and backend/services/alerts.py with evaluate_alert_rules and sync_alerts_for_field.
+- Rules: very_dry (critical), sensor_offline (warning) and heavy_rain (info). One active alert per field and type, resolved when cleared. very_dry is not raised when heavy rain blocks watering and follows the scheduler's day-by-day rain check. heavy_rain only informs and never tells the farmer to skip. Dropped the made-up "Water saving milestone" alert (maybe an honest report later).
+- Checked with test_alerts.py inside a rolled-back transaction (0 table count changes).
+
+---
+
+## Session 51: Weeks 5-6 (2 December 2026) - Alerts collection
+- Updated backend/services/collector.py so the hourly collector calls sync_alerts_for_field after each field's weather and forecast snapshot are saved; one field failing never stops the others.
+- Added backend/run_alerts_once.py for manual one-off alert syncs using only saved database data.
+- Checked with test_alerts_collector.py inside a rolled-back transaction with patched weather data (0 table count changes).
+
+---
+
+## Session 52: Weeks 5-6 (2 December 2026) - Alerts API
+- Added backend/routers/alerts.py and registered it in main.py: GET /alerts (read-only, active plus last 7 days resolved, active first then newest first, active_count and unread_count), POST /alerts/{id}/read (404 for missing or other farmer's alert) and POST /alerts/read-all.
+- Checked with test_alerts_endpoint.py inside a rolled-back transaction (0 table count changes).
+
+---
+
+## Session 53: Weeks 5-6 (3 December 2026) - Alerts frontend
+- Replaced sample alerts across the Alerts page, dashboard Active alerts tile (SummaryTiles.tsx) and Recent alerts card (RecentAlerts.tsx) with real data from GET /alerts, POST /alerts/{id}/read and POST /alerts/read-all (removed sampleAlerts and getRecentAlerts).
+- Added Mark as read, Mark all as read, friendly empty state, and offline saved alerts fallback via DashboardCache.
+- Checked with `npx tsc --noEmit` (passed), `npm run build` (passed), and ESLint on changed files (no new errors or warnings; old lint errors in older files remain).
+
+---
+
+## Session 54: Weeks 5-6 (3 December 2026) - Session due alert
+- Added `session_due` (severity "info") in alerts_config.py and services/alerts.py when a watering session starts within 15 minutes (pump fields only, not paused, not blocked, not already done or past), resolving when done, past, or removed.
+- Added a separate 5-minute alert sync loop in services/collector.py (started 60 seconds after startup in main.py) using only saved data with per-field rollback on error; the hourly collector continues unchanged.
+- Updated frontend AlertType, Alerts page, RecentAlerts and SummaryTiles to show `session_due` with a clock icon and safely fall back to a bell icon and "Info" label for unknown alert types or severities.
+- Checked with test_alerts.py, test_alerts_collector.py, test_alerts_endpoint.py, test_explain_facts.py, test_explain_rules.py, test_explain_endpoint.py, test_prediction_error.py, `npx tsc --noEmit`, `npm run build`, and a temporary render check (deleted after).
+
+### Known Gaps and Open Items
+- Phone and OTP login with real SMS pushed to Weeks 5-6 (OTP is still printed).
+- Push notifications for alerts not built yet (needs a service worker, keys and a package, to be approved first).
+- The Alerts page, dashboard alert card and a real session due alert have not been hand tested in a browser yet; 320px and 360px checks pending for them.
+- Session due duplicate check uses the alert's action text within 12 hours (works, but fragile if minutes change for the same start time).
+- test_explain_facts.py can fail once if the live collector writes a row during the run (re-run passes).
+- Test fields 87 to 89 can be deleted later.
+- Old lint errors remain in older files.
+- Language switching and voice, field detail page, reports and deployment still to do (Weeks 5-6); automated tests and SRS update in Weeks 7-8.

@@ -47,10 +47,15 @@ export interface ScheduleItem {
 }
 
 // Alert severity levels
-export type AlertSeverity = "critical" | "warning" | "info";
+export type AlertSeverity = "critical" | "warning" | "info" | string;
 
 // Alert types produced by the backend alert engine
-export type AlertType = "very_dry" | "sensor_offline" | "heavy_rain" | string;
+export type AlertType =
+  | "very_dry"
+  | "sensor_offline"
+  | "heavy_rain"
+  | "session_due"
+  | string;
 
 // Alert lifecycle status
 export type AlertStatus = "active" | "resolved" | string;

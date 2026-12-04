@@ -17,6 +17,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -275,7 +276,95 @@ def run_pure_rule_tests() -> None:
         assert "skip" not in a["message"].lower() and "skip" not in a["action"].lower()
     print(f"  [dry + 25mm 24-48h]    alerts={[(a['alert_type'], a['message'], a['action']) for a in alerts_dry_24_48]}")
 
-    # 9. Consistency check across every made-up facts case:
+    # 9. session_due pure rule tests (fixed IST time)
+    ist = ZoneInfo("Asia/Kolkata")
+    fixed_now = datetime(2026, 12, 3, 5, 50, 0, tzinfo=ist)
+    session_6am = (fixed_now + timedelta(minutes=10)).isoformat()   # 6:00 AM (+10 min)
+    session_610 = (fixed_now + timedelta(minutes=20)).isoformat()   # 6:10 AM (+20 min)
+    session_past = (fixed_now - timedelta(minutes=5)).isoformat()   # 5:45 AM (-5 min)
+
+    # 9a. Session in 10 minutes -> raises session_due
+    f_due = _base_facts(
+        scheduler_decision={
+            "blocked": False,
+            "block_rule": None,
+            "sessions": [{"start": session_6am, "duration_minutes": 30, "done": False}],
+        },
+    )
+    alerts_due = evaluate_alert_rules(f_due, now=fixed_now)
+    assert [a["alert_type"] for a in alerts_due] == ["session_due"], f"Got {alerts_due}"
+    assert alerts_due[0]["severity"] == "info"
+    assert alerts_due[0]["message"] == "Watering is due soon for North field."
+    assert alerts_due[0]["action"] == "Start at 6:00 AM and water for 30 minutes."
+    _assert_sentence_ok(alerts_due[0]["message"], f_due, check_numbers=False)
+    _assert_sentence_ok(alerts_due[0]["action"], f_due, check_numbers=False)
+    print(f"  [session_due 10m]      msg={alerts_due[0]['message']!r} | action={alerts_due[0]['action']!r}")
+
+    # 9b. Session in 20 minutes -> does NOT raise
+    f_20m = _base_facts(
+        scheduler_decision={
+            "blocked": False,
+            "block_rule": None,
+            "sessions": [{"start": session_610, "duration_minutes": 30, "done": False}],
+        },
+    )
+    assert evaluate_alert_rules(f_20m, now=fixed_now) == []
+
+    # 9c. Already started (5 minutes ago) -> does NOT raise
+    f_past = _base_facts(
+        scheduler_decision={
+            "blocked": False,
+            "block_rule": None,
+            "sessions": [{"start": session_past, "duration_minutes": 30, "done": False}],
+        },
+    )
+    assert evaluate_alert_rules(f_past, now=fixed_now) == []
+
+    # 9d. Done session -> does NOT raise
+    f_done = _base_facts(
+        scheduler_decision={
+            "blocked": False,
+            "block_rule": None,
+            "sessions": [{"start": session_6am, "duration_minutes": 30, "done": True}],
+        },
+    )
+    assert evaluate_alert_rules(f_done, now=fixed_now) == []
+
+    # 9e. Pump-less (rain-fed) field -> does NOT raise
+    f_rf_due = _base_facts(
+        irrigation_type="rain-fed",
+        scheduler_decision={
+            "blocked": False,
+            "block_rule": None,
+            "sessions": [{"start": session_6am, "duration_minutes": 30, "done": False}],
+        },
+    )
+    assert evaluate_alert_rules(f_rf_due, now=fixed_now) == []
+
+    # 9f. Paused field -> does NOT raise
+    f_paused_due = _base_facts(
+        pause_active=True,
+        scheduler_decision={
+            "blocked": False,
+            "block_rule": None,
+            "sessions": [{"start": session_6am, "duration_minutes": 30, "done": False}],
+        },
+    )
+    assert evaluate_alert_rules(f_paused_due, now=fixed_now) == []
+
+    # 9g. Heavy-rain blocked day -> does NOT raise session_due
+    f_rain_blocked_due = _base_facts(
+        rain_forecast_mm=25.0,
+        rain_in_next_hours=0,
+        scheduler_decision={
+            "blocked": True,
+            "block_rule": "rain_heavy",
+            "sessions": [{"start": session_6am, "duration_minutes": 30, "done": False}],
+        },
+    )
+    assert [a["alert_type"] for a in evaluate_alert_rules(f_rain_blocked_due, now=fixed_now)] == ["heavy_rain"]
+
+    # 10. Consistency check across every made-up facts case:
     # If build_explanation(facts) gives action == "wait" because of heavy rain or 6h pause,
     # no very_dry alert may be raised.
     all_cases = [
@@ -487,6 +576,75 @@ def run_db_tests() -> int:
             check_field = db.query(models.Field).filter(models.Field.id == field.id).first()
             assert check_field is not None and check_field.id == field.id
             print("  PASSED: failing DB step rolled back cleanly and session stayed usable.")
+
+            # 7. session_due lifecycle: two sessions in one day (6:00 AM and 6:00 PM)
+            ist = ZoneInfo("Asia/Kolkata")
+            t_550am = datetime(2026, 12, 3, 5, 50, 0, tzinfo=ist)
+            t_605am = datetime(2026, 12, 3, 6, 5, 0, tzinfo=ist)
+            t_555am = datetime(2026, 12, 3, 5, 55, 0, tzinfo=ist)
+            t_550pm = datetime(2026, 12, 3, 17, 50, 0, tzinfo=ist)
+
+            # Set wet soil so very_dry does not interfere; save a 90-minute pending recommendation (60m @ 6AM, 30m @ 6PM)
+            wet_reading2 = models.SensorReading(
+                time=now_utc,
+                device_id=field.device_id,
+                field_id=field.id,
+                raw_value=75,
+                moisture_percent=75.0,
+                source="sensor",
+            )
+            rec = models.Recommendation(
+                field_id=field.id,
+                advice_text="Water Alert Test Field at 6 AM.",
+                action="water",
+                water_at=datetime(2026, 12, 3, 6, 0, 0, tzinfo=ist).astimezone(timezone.utc),
+                duration_minutes=90,
+                source="ml",
+                status="pending",
+                created_at=t_550am.astimezone(timezone.utc) - timedelta(hours=1),
+            )
+            db.add_all([wet_reading2, rec])
+            db.commit()
+
+            # 7a. At 5:50 AM -> creates session_due for 6:00 AM (60 min)
+            res_s1 = sync_alerts_for_field(db, field, now=t_550am)
+            assert "session_due" in res_s1["created"], f"Expected session_due created, got {res_s1}"
+            s1_rows = (
+                db.query(models.Alert)
+                .filter(models.Alert.field_id == field.id, models.Alert.alert_type == "session_due")
+                .order_by(models.Alert.id.asc())
+                .all()
+            )
+            assert len(s1_rows) == 1
+            assert s1_rows[0].status == "active"
+            assert "6:00 AM" in s1_rows[0].action and "60 minutes" in s1_rows[0].action
+
+            # 7b. At 6:05 AM (time passed) -> resolves first session_due
+            res_s1_pass = sync_alerts_for_field(db, field, now=t_605am)
+            assert "session_due" in res_s1_pass["resolved"], f"Expected session_due resolved, got {res_s1_pass}"
+            db.refresh(s1_rows[0])
+            assert s1_rows[0].status == "resolved" and s1_rows[0].resolved_at is not None
+
+            # 7c. Calling again at 5:55 AM does NOT raise the resolved 6:00 AM session a second time
+            res_s1_no_repeat = sync_alerts_for_field(db, field, now=t_555am)
+            assert "session_due" not in res_s1_no_repeat["created"], (
+                f"Resolved session must never raise a second alert: {res_s1_no_repeat}"
+            )
+
+            # 7d. At 5:50 PM (10 min before 6:00 PM session) -> creates NEW session_due row (30 min)
+            res_s2 = sync_alerts_for_field(db, field, now=t_550pm)
+            assert "session_due" in res_s2["created"], f"Expected second session_due created, got {res_s2}"
+            s2_rows = (
+                db.query(models.Alert)
+                .filter(models.Alert.field_id == field.id, models.Alert.alert_type == "session_due")
+                .order_by(models.Alert.id.asc())
+                .all()
+            )
+            assert len(s2_rows) == 2
+            assert s2_rows[0].status == "resolved"
+            assert s2_rows[1].status == "active"
+            assert "6:00 PM" in s2_rows[1].action and "30 minutes" in s2_rows[1].action
+            print("  PASSED: two sessions in one day create two separate alerts, resolved session never repeats.")
 
     finally:
         db.close()

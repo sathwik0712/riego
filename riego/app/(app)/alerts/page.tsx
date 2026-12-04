@@ -16,6 +16,7 @@ import {
   AlertIcon,
   BellIcon,
   CheckIcon,
+  ClockIcon,
   CloudRainIcon,
   DrySoilIcon,
   SensorOfflineIcon,
@@ -86,7 +87,15 @@ function getAlertTypeIcon(alertType: AlertType, className: string) {
   if (alertType === "very_dry") return <DrySoilIcon className={className} />;
   if (alertType === "sensor_offline") return <SensorOfflineIcon className={className} />;
   if (alertType === "heavy_rain") return <CloudRainIcon className={className} />;
+  if (alertType === "session_due") return <ClockIcon className={className} />;
   return <BellIcon className={className} />;
+}
+
+function getSeverityStyle(severity: AlertSeverity) {
+  if (Object.prototype.hasOwnProperty.call(SEVERITY_STYLE, severity)) {
+    return SEVERITY_STYLE[severity];
+  }
+  return SEVERITY_STYLE.info;
 }
 
 function getSeverityIcon(severity: AlertSeverity) {
@@ -277,7 +286,7 @@ export default function AlertsPage() {
   const resolvedAlerts = alerts.filter((a) => a.status !== "active");
 
   const renderAlertCard = (alert: BackendAlert, isResolved: boolean) => {
-    const style = SEVERITY_STYLE[alert.severity] || SEVERITY_STYLE.info;
+    const style = getSeverityStyle(alert.severity);
     const isUnread = !alert.is_read;
     const isBusy = markingId === alert.id;
 

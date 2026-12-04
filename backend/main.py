@@ -9,7 +9,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import text
 from database import engine, SessionLocal, Base
 import models
-from services.collector import collector_loop
+from services.collector import collector_loop, alert_sync_loop
 from routers.fields import router as fields_router
 from routers.sensor_readings import router as sensor_readings_router
 from routers.auth import router as auth_router
@@ -62,17 +62,20 @@ async def lifespan(app: FastAPI):
         # Log notice if hypertable already exists or non-critical error
         print(f"Weather hypertable creation notice: {e}")
 
-    # Start background collector task
+    # Start background collector and 5-minute alert sync tasks
     collector_task = asyncio.create_task(collector_loop())
+    alert_sync_task = asyncio.create_task(alert_sync_loop())
 
     yield
 
-    # Cleanly cancel collector task on shutdown
+    # Cleanly cancel background tasks on shutdown
     collector_task.cancel()
-    try:
-        await collector_task
-    except asyncio.CancelledError:
-        pass
+    alert_sync_task.cancel()
+    for task in (collector_task, alert_sync_task):
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
 
 # Initialize FastAPI application
 app = FastAPI(title="Riego API", lifespan=lifespan)

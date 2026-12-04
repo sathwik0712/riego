@@ -6,10 +6,11 @@ Rules:
 - heavy_rain (info): non-rain-fed field with >= HEAVY_RAIN_MM expected in next 48 hours.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
 from typing import Any, Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
@@ -21,10 +22,29 @@ import models  # noqa: E402
 from alerts_config import (  # noqa: E402
     ALERT_SENTENCES,
     HEAVY_RAIN_MM,
+    SESSION_DUE_MINUTES,
     STALE_READING_HOURS,
 )
 from ml.explain_facts import get_field_facts  # noqa: E402
-from ml.scheduler import is_soil_very_dry  # noqa: E402
+from ml.scheduler import is_soil_very_dry, slots_from_recommendation  # noqa: E402
+
+IST = ZoneInfo("Asia/Kolkata")
+
+
+def _to_ist(dt: Optional[datetime]) -> datetime:
+    """Convert a datetime to Asia/Kolkata, defaulting to current IST time."""
+    if dt is None:
+        return datetime.now(IST)
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=IST)
+    return dt.astimezone(IST)
+
+
+def _format_clock_time(dt: datetime) -> str:
+    """Format IST datetime as 12-hour clock time like '6:00 AM'."""
+    hour_12 = dt.hour % 12 or 12
+    ampm = "AM" if dt.hour < 12 else "PM"
+    return f"{hour_12}:{dt.minute:02d} {ampm}"
 
 
 def _format_age(hours: float) -> str:
@@ -52,7 +72,10 @@ def _format_rain_day(rain_in_next_hours: Optional[int]) -> Optional[str]:
     return None
 
 
-def evaluate_alert_rules(facts: Dict[str, Any]) -> List[Dict[str, str]]:
+def evaluate_alert_rules(
+    facts: Dict[str, Any],
+    now: Optional[datetime] = None,
+) -> List[Dict[str, str]]:
     """Pure function: evaluate alert rules from a get_field_facts dict.
 
     Returns a list of wanted alert dicts:
@@ -60,6 +83,7 @@ def evaluate_alert_rules(facts: Dict[str, Any]) -> List[Dict[str, str]]:
     Never touches the database or network.
     """
     wanted: List[Dict[str, str]] = []
+    now_ist = _to_ist(now)
 
     irr_type = facts.get("irrigation_type")
     is_rain_fed = irr_type == "rain-fed"
@@ -153,10 +177,99 @@ def evaluate_alert_rules(facts: Dict[str, Any]) -> List[Dict[str, str]]:
                 "action": act,
             })
 
+    # 4. session_due (info): pumped field, no pause, not blocked, undone session starts within SESSION_DUE_MINUTES
+    is_blocked = bool(sched.get("blocked", False)) if isinstance(sched, dict) else True
+    if not is_rain_fed and not pause_active and not is_blocked and block_rule is None:
+        sessions = sched.get("sessions", []) if isinstance(sched, dict) else []
+        due_session = None
+        due_start_ist = None
+        due_minutes = 0
+
+        for sess in sessions:
+            if not isinstance(sess, dict) or sess.get("done"):
+                continue
+            dur = int(sess.get("duration_minutes") or 0)
+            if dur <= 0:
+                continue
+            start_raw = sess.get("start")
+            if not start_raw:
+                continue
+            try:
+                start_dt = datetime.fromisoformat(str(start_raw))
+            except (TypeError, ValueError):
+                continue
+            start_ist = _to_ist(start_dt)
+            delta_sec = (start_ist - now_ist).total_seconds()
+            if 0 <= delta_sec <= SESSION_DUE_MINUTES * 60:
+                if due_start_ist is None or start_ist < due_start_ist:
+                    due_session = sess
+                    due_start_ist = start_ist
+                    due_minutes = dur
+
+        if due_session is not None and due_start_ist is not None:
+            tmpl = ALERT_SENTENCES["session_due"]
+            field_name = facts.get("field_name") or "your field"
+            wanted.append({
+                "alert_type": "session_due",
+                "severity": "info",
+                "message": tmpl["message"].format(field_name=field_name),
+                "action": tmpl["action"].format(
+                    time=_format_clock_time(due_start_ist),
+                    minutes=due_minutes,
+                ),
+            })
+
     return wanted
 
 
-def sync_alerts_for_field(db: Session, field: models.Field) -> Dict[str, Any]:
+def _apply_saved_recommendation(
+    db: Session,
+    field_id: int,
+    facts: Dict[str, Any],
+    now_utc: datetime,
+) -> None:
+    """Overlay active saved recommendation sessions and done state onto facts (read-only)."""
+    rec_24h_cutoff = now_utc - timedelta(hours=24)
+    active_rec = (
+        db.query(models.Recommendation)
+        .filter(
+            models.Recommendation.field_id == field_id,
+            models.Recommendation.status == "pending",
+        )
+        .order_by(models.Recommendation.created_at.desc())
+        .first()
+    )
+    if not active_rec:
+        active_rec = (
+            db.query(models.Recommendation)
+            .filter(
+                models.Recommendation.field_id == field_id,
+                models.Recommendation.status == "done",
+                models.Recommendation.created_at >= rec_24h_cutoff,
+            )
+            .order_by(models.Recommendation.created_at.desc())
+            .first()
+        )
+    if active_rec:
+        rec_slots = slots_from_recommendation(active_rec, db=db)
+        is_all_done = (
+            active_rec.status == "done"
+            or (len(rec_slots) > 0 and all(s.get("done") for s in rec_slots))
+        )
+        facts["scheduler_decision"] = {
+            "blocked": False if (rec_slots and not is_all_done) else True,
+            "block_rule": "all_done" if is_all_done else (None if rec_slots else "model_no_need"),
+            "sessions": rec_slots,
+            "all_done": is_all_done,
+            "from_saved_rec": True,
+        }
+
+
+def sync_alerts_for_field(
+    db: Session,
+    field: models.Field,
+    now: Optional[datetime] = None,
+) -> Dict[str, Any]:
     """Evaluate alert rules for a field (read-only) and reconcile saved Alert rows.
 
     - Creates a new active row for any wanted alert without an active row.
@@ -169,11 +282,12 @@ def sync_alerts_for_field(db: Session, field: models.Field) -> Dict[str, Any]:
     resolved: List[str] = []
 
     try:
-        facts = get_field_facts(db, field)
-        wanted = evaluate_alert_rules(facts)
-        wanted_by_type = {a["alert_type"]: a for a in wanted}
+        now_utc = _to_ist(now).astimezone(timezone.utc) if now is not None else datetime.now(timezone.utc)
 
-        now_utc = datetime.now(timezone.utc)
+        facts = get_field_facts(db, field)
+        _apply_saved_recommendation(db, field.id, facts, now_utc)
+        wanted = evaluate_alert_rules(facts, now=now)
+        wanted_by_type = {a["alert_type"]: a for a in wanted}
 
         active_rows = (
             db.query(models.Alert)
@@ -195,6 +309,22 @@ def sync_alerts_for_field(db: Session, field: models.Field) -> Dict[str, Any]:
 
         for alert_type, alert_data in wanted_by_type.items():
             if alert_type not in existing_active_types:
+                if alert_type == "session_due":
+                    cutoff_12h = now_utc - timedelta(hours=12)
+                    already_resolved = (
+                        db.query(models.Alert)
+                        .filter(
+                            models.Alert.field_id == field.id,
+                            models.Alert.alert_type == "session_due",
+                            models.Alert.status == "resolved",
+                            models.Alert.action == alert_data["action"],
+                            models.Alert.resolved_at >= cutoff_12h,
+                        )
+                        .first()
+                    )
+                    if already_resolved is not None:
+                        continue
+
                 new_alert = models.Alert(
                     farmer_id=field.farmer_id,
                     field_id=field.id,

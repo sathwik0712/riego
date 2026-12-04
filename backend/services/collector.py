@@ -11,6 +11,7 @@ from services.auto_recommend import ensure_recommendation
 from services.alerts import sync_alerts_for_field
 
 COLLECT_EVERY_MINUTES = 60
+ALERT_SYNC_EVERY_MINUTES = 5
 PAUSE_BETWEEN_FIELDS_SECONDS = 2
 AUTO_RECOMMEND_ENABLED = True
 
@@ -196,4 +197,67 @@ async def collector_loop():
             await asyncio.sleep(COLLECT_EVERY_MINUTES * 60)
         except asyncio.CancelledError:
             print("[Collector] Background loop cancelled during sleep.")
+            break
+
+
+def run_alert_sync_once() -> Dict[str, int]:
+    """Sync alerts for every field using only saved database data (no weather fetch)."""
+    db: Session = SessionLocal()
+    created_count = 0
+    resolved_count = 0
+    error_count = 0
+
+    try:
+        fields = db.query(models.Field).order_by(models.Field.id.asc()).all()
+        total_fields = len(fields)
+
+        for field in fields:
+            field_label = f"Field {field.id}" + (f" ({field.nickname})" if field.nickname else "")
+            try:
+                res = sync_alerts_for_field(db, field)
+                if res.get("error"):
+                    error_count += 1
+                    print(f"[AlertSync] {field_label}: error")
+                else:
+                    created_count += len(res.get("created", []))
+                    resolved_count += len(res.get("resolved", []))
+            except Exception as e:
+                error_count += 1
+                try:
+                    db.rollback()
+                except Exception:
+                    pass
+                print(f"[AlertSync] {field_label}: failed ({e})")
+
+        return {
+            "total": total_fields,
+            "created": created_count,
+            "resolved": resolved_count,
+            "error": error_count,
+        }
+    finally:
+        db.close()
+
+
+async def alert_sync_loop():
+    """Background loop that waits 60 seconds after startup, then syncs alerts every 5 minutes."""
+    try:
+        await asyncio.sleep(60)
+    except asyncio.CancelledError:
+        print("[AlertSync] Background loop cancelled before first run.")
+        return
+
+    while True:
+        try:
+            await asyncio.to_thread(run_alert_sync_once)
+        except asyncio.CancelledError:
+            print("[AlertSync] Background loop cancelled.")
+            break
+        except Exception as e:
+            print(f"[AlertSync] Unexpected error in alert sync loop: {e}")
+
+        try:
+            await asyncio.sleep(ALERT_SYNC_EVERY_MINUTES * 60)
+        except asyncio.CancelledError:
+            print("[AlertSync] Background loop cancelled during sleep.")
             break

@@ -12,6 +12,9 @@ from ml.scheduler import HEAVY_RAIN_MM  # noqa: F401 - re-exported for alert rul
 # Reading age limit in hours (matches ML model staleness cutoff: 360 min = 6 h)
 STALE_READING_HOURS: int = MAX_READING_AGE_MINUTES // 60
 
+# How many minutes before a scheduled session to raise a session_due alert
+SESSION_DUE_MINUTES: int = 15
+
 # Plain-language alert templates (<= 15 words each, whole numbers, no technical jargon)
 ALERT_SENTENCES: Dict[str, Dict[str, str]] = {
     "very_dry": {
@@ -33,5 +36,9 @@ ALERT_SENTENCES: Dict[str, Dict[str, str]] = {
     "heavy_rain_no_day": {
         "message": "{rain_mm} mm of rain is expected soon.",
         "action": "Heavy rain is expected in the next 2 days.",
+    },
+    "session_due": {
+        "message": "Watering is due soon for {field_name}.",
+        "action": "Start at {time} and water for {minutes} minutes.",
     },
 }

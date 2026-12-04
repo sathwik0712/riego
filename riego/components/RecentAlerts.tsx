@@ -9,6 +9,7 @@ import {
   AlertIcon,
   BellIcon,
   CheckIcon,
+  ClockIcon,
   CloudRainIcon,
   DrySoilIcon,
   SensorOfflineIcon,
@@ -63,7 +64,15 @@ function getAlertIcon(alertType: AlertType, className: string) {
   if (alertType === "very_dry") return <DrySoilIcon className={className} />;
   if (alertType === "sensor_offline") return <SensorOfflineIcon className={className} />;
   if (alertType === "heavy_rain") return <CloudRainIcon className={className} />;
+  if (alertType === "session_due") return <ClockIcon className={className} />;
   return <BellIcon className={className} />;
+}
+
+function getSeverityConfig(severity: AlertSeverity) {
+  if (Object.prototype.hasOwnProperty.call(SEVERITY_CONFIG, severity)) {
+    return SEVERITY_CONFIG[severity];
+  }
+  return SEVERITY_CONFIG.info;
 }
 
 function getSeverityPillIcon(severity: AlertSeverity) {
@@ -105,7 +114,7 @@ export default function RecentAlerts({ alerts }: RecentAlertsProps) {
       ) : (
         <div className="flex flex-col divide-y divide-[#F2EFE4]">
           {items.map((alert) => {
-            const config = SEVERITY_CONFIG[alert.severity] || SEVERITY_CONFIG.info;
+            const config = getSeverityConfig(alert.severity);
             return (
               <Link
                 key={alert.id}
