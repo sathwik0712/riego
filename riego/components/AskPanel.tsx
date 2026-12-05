@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { CloseIcon, MessageCircleIcon, MinimizeIcon, SendIcon } from "./icons";
 import { askFieldQuestion, ApiError } from "../lib/api";
 import { FieldAnswer } from "../lib/types";
@@ -32,6 +33,7 @@ export default function AskPanel({
   triggerRef,
   restoreSignal,
 }: AskPanelProps) {
+  const t = useTranslations("ask");
   const [chatEntries, setChatEntries] = useState<ChatEntry[]>([]);
   const [questionInput, setQuestionInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -203,11 +205,11 @@ export default function AskPanel({
       <button
         type="button"
         onClick={() => setIsMinimised(false)}
-        aria-label="Ask a question"
+        aria-label={t("askButton")}
         className="fixed bottom-6 right-6 z-[9999] inline-flex items-center gap-2.5 min-h-[56px] min-w-[56px] px-5 py-3 rounded-full bg-[#235334] hover:bg-[#1A3E27] active:scale-95 text-[#FAF7EE] font-semibold text-sm shadow-xl border border-white/15 cursor-pointer transition-all"
       >
         <MessageCircleIcon className="w-5 h-5 shrink-0" />
-        <span>Ask a question</span>
+        <span>{t("askButton")}</span>
       </button>,
       document.body
     );
@@ -227,7 +229,7 @@ export default function AskPanel({
       }
       role="dialog"
       aria-modal={isDesktop ? undefined : true}
-      aria-label={`Ask about ${fieldName}`}
+      aria-label={t("title", { fieldName })}
       ref={dialogRef}
     >
       {/* Header */}
@@ -235,7 +237,7 @@ export default function AskPanel({
         <div className="flex items-start gap-3 px-4 py-3 bg-[#235334] text-[#FAF7EE] shrink-0">
           <div className="flex-1 min-w-0 flex flex-col gap-1 justify-center py-1">
             <p className="text-base font-semibold text-[#FAF7EE] break-words leading-snug">
-              Ask about {fieldName}
+              {t("title", { fieldName })}
             </p>
             {headline ? (
               <p className="text-sm text-[#FAF7EE]/80 break-words leading-snug">
@@ -247,7 +249,7 @@ export default function AskPanel({
             <button
               type="button"
               onClick={() => setIsMinimised(true)}
-              aria-label="Minimise"
+              aria-label={t("minimiseAria")}
               className="min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all border border-white/15 cursor-pointer text-[#FAF7EE]"
             >
               <MinimizeIcon className="w-5 h-5" />
@@ -255,7 +257,7 @@ export default function AskPanel({
             <button
               type="button"
               onClick={handleClose}
-              aria-label="Close"
+              aria-label={t("closeAria")}
               className="min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 transition-all border border-white/15 cursor-pointer text-[#FAF7EE]"
             >
               <CloseIcon className="w-5 h-5" />
@@ -270,14 +272,14 @@ export default function AskPanel({
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Close"
+            aria-label={t("closeAria")}
             className="min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl bg-[#EFEAD8] hover:bg-[#E3DEC3] active:scale-95 transition-all border border-[#D1CAAD] cursor-pointer"
           >
             <CloseIcon className="w-5 h-5 text-[#1B2D21]" />
           </button>
           <div className="flex-1 min-w-0 flex flex-col gap-1 justify-center py-2">
             <p className="text-base font-semibold text-[#1B2D21] break-words leading-snug">
-              Ask about {fieldName}
+              {t("title", { fieldName })}
             </p>
             {headline ? (
               <p className="text-sm text-[#5F6E62] break-words leading-snug">
@@ -292,7 +294,7 @@ export default function AskPanel({
       <div className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-4 min-h-0">
         {chatEntries.length === 0 && (
           <p className="text-sm text-[#5F6E62] text-center mt-8">
-            Ask about today&apos;s advice.
+            {t("emptyPrompt")}
           </p>
         )}
         {chatEntries.map((entry) => (
@@ -307,7 +309,7 @@ export default function AskPanel({
             {entry.state.status === "loading" && (
               <div className="self-start">
                 <p className="text-sm text-[#5F6E62] animate-pulse">
-                  Finding an answer...
+                  {t("findingAnswer")}
                 </p>
               </div>
             )}
@@ -315,8 +317,8 @@ export default function AskPanel({
               <div className="self-start max-w-[85%] min-w-0">
                 <div className="bg-[#EFEAD8] rounded-3xl px-4 py-3 text-sm text-[#1B2D21] break-words leading-snug border border-[#D1CAAD]">
                   {entry.state.isOffline
-                    ? "No internet. Try again when connected."
-                    : "Could not get an answer. Try again."}
+                    ? t("errorOffline")
+                    : t("errorGeneric")}
                 </div>
               </div>
             )}
@@ -358,16 +360,16 @@ export default function AskPanel({
           value={questionInput}
           onChange={(e) => setQuestionInput(e.target.value)}
           onKeyDown={handleInputKeyDown}
-          placeholder="Ask a question about this advice"
+          placeholder={t("inputPlaceholder")}
           maxLength={200}
-          aria-label="Ask a question about this advice"
+          aria-label={t("inputPlaceholder")}
           className="flex-1 min-w-0 min-h-[56px] px-4 py-3 rounded-2xl bg-white border border-[#E3DEC3] text-[#1B2D21] placeholder-[#5F6E62] text-base focus:outline-none focus:ring-2 focus:ring-[#235334]"
         />
         <button
           type="button"
           onClick={handleSend}
           disabled={!questionInput.trim() || isLoading}
-          aria-label="Send question"
+          aria-label={t("sendAria")}
           className={`min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl border transition-all ${
             !questionInput.trim() || isLoading
               ? "bg-[#EFEAD8] text-[#5F6E62] border-[#D1CAAD] cursor-not-allowed"

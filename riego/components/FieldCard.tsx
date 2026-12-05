@@ -26,8 +26,8 @@ interface FieldCardProps {
 }
 
 // Format sowing date as "14 Oct 2026"
-function formatSownDate(dateStr?: string | null): string {
-  if (!dateStr) return "Not sown yet";
+function formatSownDate(dateStr: string | null | undefined, notSownText: string): string {
+  if (!dateStr) return notSownText;
   try {
     const d = new Date(dateStr);
     if (isNaN(d.getTime())) return dateStr;
@@ -51,6 +51,8 @@ export default function FieldCard({
   onChangeLocation,
 }: FieldCardProps) {
   const t = useTranslations();
+  const tFieldStatus = useTranslations("fieldStatus");
+  const tFieldCard = useTranslations("fieldCard");
   // Device key rotation state (in-memory only, never persisted or logged)
   const [showConfirm, setShowConfirm] = useState<boolean>(false);
   const [isRotating, setIsRotating] = useState<boolean>(false);
@@ -79,11 +81,11 @@ export default function FieldCard({
       if (res && res.device_key) {
         setActiveKey(res.device_key);
       } else {
-        setKeyError("Could not make a key. Try again.");
+        setKeyError(tFieldCard("keyError"));
       }
     } catch {
       setShowConfirm(false);
-      setKeyError("Could not make a key. Try again.");
+      setKeyError(tFieldCard("keyError"));
     } finally {
       setIsRotating(false);
     }
@@ -98,19 +100,20 @@ export default function FieldCard({
   // Field display metadata
   const fieldName = (isBackend && (field as BackendField).nickname?.trim())
     ? (field as BackendField).nickname!
-    : ("name" in field ? field.name : `Field ${field.id}`);
+    : ("name" in field && field.name?.trim() ? field.name : tFieldCard("fieldFallback", { id: field.id }));
 
   const crop = field.crop;
   const areaText = isBackend
     ? `${(field as BackendField).area} ${(field as BackendField).area_unit}`
-    : (field as Field).area || "2.5 acres";
+    : (field as Field).area || tFieldCard("defaultArea");
 
   const growthStageText = isBackend
-    ? ((field as BackendField).growth_stage || "Planning stage")
-    : (field as Field).growthStage || "Vegetative";
+    ? ((field as BackendField).growth_stage || tFieldCard("planningStage"))
+    : (field as Field).growthStage || tFieldCard("vegetative");
 
   const sownDateText = formatSownDate(
-    isBackend ? (field as BackendField).sowing_date : (field as Field).sownDate
+    isBackend ? (field as BackendField).sowing_date : (field as Field).sownDate,
+    tFieldCard("notSownYet")
   );
 
   const hasSensor = isBackend
@@ -128,7 +131,7 @@ export default function FieldCard({
 
   // Status computation via shared fieldStatus helper
   const status = isBackend || conditions !== undefined || conditionsError
-    ? getFieldMoistureDisplay(conditions, conditionsError)
+    ? getFieldMoistureDisplay(conditions, conditionsError, tFieldStatus)
     : {
         level: (field as Field).status || "good",
         label: (field as Field).status === "dry" ? t("statusDry") : (field as Field).status === "okay" ? t("statusOkay") : t("statusGood"),
@@ -157,7 +160,7 @@ export default function FieldCard({
           : "#5F6E62";
 
   // "Last reading" real age string from conditions timestamp
-  const lastReadingText = timeAgo(conditions?.soil_moisture?.measured_at);
+  const lastReadingText = timeAgo(conditions?.soil_moisture?.measured_at, tFieldStatus);
 
   return (
     <article className="w-full h-full flex flex-col justify-between bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#DCD6C0] hover:shadow-md transition-shadow">
@@ -179,7 +182,7 @@ export default function FieldCard({
               {isPlaceholderLocation ? (
                 <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-xs font-semibold mt-1.5">
                   <AlertIcon className="w-3.5 h-3.5 text-[#92400E] shrink-0" />
-                  <span>Location not set</span>
+                  <span>{tFieldCard("locationNotSet")}</span>
                 </div>
               ) : placeName ? (
                 <div className="flex items-center gap-1 text-xs text-[#5F6E62] mt-1 truncate">
@@ -202,7 +205,7 @@ export default function FieldCard({
             {status.isStale && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]">
                 <ClockIcon className="w-3 h-3" />
-                <span>Old reading</span>
+                <span>{tFieldStatus("oldReading")}</span>
               </span>
             )}
           </div>
@@ -218,9 +221,9 @@ export default function FieldCard({
               {hasPercent ? (
                 `${clampedPercentage}%`
               ) : status.level === "no_reading" ? (
-                <span className="text-sm font-semibold text-[#5F6E62]">No reading yet</span>
+                <span className="text-sm font-semibold text-[#5F6E62]">{tFieldStatus("noReadingYet")}</span>
               ) : (
-                <span className="text-sm font-semibold text-[#991B1B]">Could not load</span>
+                <span className="text-sm font-semibold text-[#991B1B]">{tFieldStatus("couldNotLoad")}</span>
               )}
             </span>
           </div>
@@ -231,7 +234,11 @@ export default function FieldCard({
             aria-valuenow={hasPercent ? clampedPercentage : 0}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label={`${fieldName} soil moisture ${hasPercent ? clampedPercentage + "%" : "unavailable"}`}
+            aria-label={
+              hasPercent
+                ? tFieldCard("progressAriaPercent", { fieldName, percent: clampedPercentage })
+                : tFieldCard("progressAriaUnavailable", { fieldName })
+            }
             className="w-full h-3 bg-[#EFEAD8] rounded-full overflow-hidden border border-[#DCD6C0]"
           >
             <div
@@ -246,7 +253,7 @@ export default function FieldCard({
       <div className="hidden lg:flex lg:flex-col gap-3 mt-4">
         {/* 7-day trend sparkline — real sensor history averaged per day */}
         <div className="pt-3 border-t border-[#F2EFE4] flex items-center justify-between">
-          <span className="text-sm text-[#5F6E62]">7-day trend</span>
+          <span className="text-sm text-[#5F6E62]">{tFieldCard("trendLabel")}</span>
           {hasTrend ? (
             <Sparkline
               data={trendData!}
@@ -259,7 +266,7 @@ export default function FieldCard({
           ) : (
             <span className="flex items-center gap-1 text-xs text-[#5F6E62]">
               <ClockIcon className="w-3.5 h-3.5" />
-              Not enough data yet
+              {tFieldCard("notEnoughData")}
             </span>
           )}
         </div>
@@ -268,22 +275,22 @@ export default function FieldCard({
         <div className="pt-3 border-t border-[#F2EFE4] grid grid-cols-2 grid-rows-3 grid-flow-col gap-x-4 gap-y-2.5 text-sm">
           {/* Sensor status */}
           <div>
-            <p className="text-sm text-[#5F6E62]">Sensor</p>
+            <p className="text-sm text-[#5F6E62]">{tFieldCard("sensorLabel")}</p>
             <div className="mt-0.5">
               {isManual ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-[#EAF5EB] text-[#1E5128] border border-[#A3D9A5] whitespace-nowrap">
                   <EditIcon className="w-3.5 h-3.5" />
-                  <span>Manual</span>
+                  <span>{tFieldCard("sensorManual")}</span>
                 </span>
               ) : !hasSensor ? (
-                <span className="text-sm text-[#5F6E62] font-medium">None</span>
+                <span className="text-sm text-[#5F6E62] font-medium">{tFieldCard("sensorNone")}</span>
               ) : status.isStale ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D] whitespace-nowrap">
-                  <span aria-hidden="true">⚠</span> Stale
+                  <span aria-hidden="true">⚠</span> {tFieldCard("sensorStale")}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-[#EAF5EB] text-[#1E5128] border border-[#A3D9A5] whitespace-nowrap">
-                  <span aria-hidden="true">✓</span> Online
+                  <span aria-hidden="true">✓</span> {tFieldCard("sensorOnline")}
                 </span>
               )}
             </div>
@@ -291,7 +298,7 @@ export default function FieldCard({
 
           {/* Last reading — real age from measured_at timestamp */}
           <div>
-            <p className="text-sm text-[#5F6E62]">Last reading</p>
+            <p className="text-sm text-[#5F6E62]">{tFieldCard("lastReadingLabel")}</p>
             <p className="text-base font-semibold text-[#1B2D21] whitespace-nowrap">
               {lastReadingText}
             </p>
@@ -299,7 +306,7 @@ export default function FieldCard({
 
           {/* Sowing date */}
           <div>
-            <p className="text-sm text-[#5F6E62]">Sown</p>
+            <p className="text-sm text-[#5F6E62]">{tFieldCard("sownLabel")}</p>
             <p className="text-base font-semibold text-[#1B2D21] whitespace-nowrap">
               {sownDateText}
             </p>
@@ -307,7 +314,7 @@ export default function FieldCard({
 
           {/* Crop stage */}
           <div>
-            <p className="text-sm text-[#5F6E62]">Stage</p>
+            <p className="text-sm text-[#5F6E62]">{tFieldCard("stageLabel")}</p>
             <p className="text-base font-semibold text-[#1B2D21] whitespace-nowrap">
               {growthStageText}
             </p>
@@ -315,7 +322,7 @@ export default function FieldCard({
 
           {/* Area */}
           <div>
-            <p className="text-sm text-[#5F6E62]">Area</p>
+            <p className="text-sm text-[#5F6E62]">{tFieldCard("areaLabel")}</p>
             <p className="text-base font-semibold text-[#1B2D21] whitespace-nowrap">
               {areaText}
             </p>
@@ -323,7 +330,7 @@ export default function FieldCard({
 
           {/* Device ID — shows "—" when null, never shows the text "null" */}
           <div>
-            <p className="text-sm text-[#5F6E62]">Device</p>
+            <p className="text-sm text-[#5F6E62]">{tFieldCard("deviceLabel")}</p>
             <p className="text-base font-semibold text-[#1B2D21] whitespace-nowrap">
               {deviceIdText}
             </p>
@@ -340,7 +347,7 @@ export default function FieldCard({
               className="p-3.5 rounded-2xl bg-[#FDF2F2] border border-[#FCA5A5] text-[#C53030] text-sm font-medium flex items-center gap-2"
             >
               <AlertIcon className="w-4 h-4 shrink-0 text-[#C53030]" />
-              <span>Could not make a key. Try again.</span>
+              <span>{tFieldCard("keyError")}</span>
             </div>
           )}
 
@@ -354,7 +361,7 @@ export default function FieldCard({
               className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <KeyIcon className="w-5 h-5 text-[#235334]" />
-              <span>New sensor key</span>
+              <span>{tFieldCard("newSensorKey")}</span>
             </button>
           )}
 
@@ -365,7 +372,7 @@ export default function FieldCard({
               className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <MapPinIcon className="w-5 h-5 text-[#235334]" />
-              <span>Change location</span>
+              <span>{tFieldCard("changeLocation")}</span>
             </button>
           )}
 
@@ -376,7 +383,7 @@ export default function FieldCard({
               className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               <EditIcon className="w-5 h-5 text-[#235334]" />
-              <span>Enter reading</span>
+              <span>{tFieldCard("enterReading")}</span>
             </button>
           )}
         </div>
@@ -395,7 +402,7 @@ export default function FieldCard({
               id={`confirm-key-title-${field.id}`}
               className="text-base sm:text-lg font-bold text-[#1B2D21]"
             >
-              The old key will stop working. Make a new key?
+              {tFieldCard("confirmKeyTitle")}
             </p>
             <div className="flex gap-3">
               <button
@@ -404,7 +411,7 @@ export default function FieldCard({
                 disabled={isRotating}
                 className="flex-1 min-h-[56px] rounded-2xl border border-[#DCD6C0] bg-[#FAF7EE] hover:bg-[#F2EDDC] text-[#1B2D21] font-bold text-base transition-all cursor-pointer disabled:opacity-50"
               >
-                Cancel
+                {tFieldCard("cancel")}
               </button>
               <button
                 type="button"
@@ -412,7 +419,7 @@ export default function FieldCard({
                 disabled={isRotating}
                 className="flex-1 min-h-[56px] rounded-2xl bg-[#235334] hover:bg-[#1A3E27] text-[#FAF7EE] font-bold text-base transition-all cursor-pointer disabled:opacity-50 shadow-sm"
               >
-                {isRotating ? "Making key..." : "Yes"}
+                {isRotating ? tFieldCard("makingKey") : tFieldCard("confirmYes")}
               </button>
             </div>
           </div>

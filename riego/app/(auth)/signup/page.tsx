@@ -6,6 +6,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Logo from "@/components/Logo";
 import { CheckIcon, AlertIcon } from "@/components/icons";
 import OtpInput from "@/components/OtpInput";
@@ -14,8 +16,11 @@ import { SignupFormData } from "@/lib/types";
 import { signupFarmer, ApiError } from "@/lib/api";
 import { saveSession, clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
+import { setLocaleCookie } from "@/lib/locale";
 
 export default function SignupPage() {
+  const router = useRouter();
+  const t = useTranslations("signup");
   // Step 1 = Details, Step 2 = OTP, then success
   const [step, setStep] = useState<1 | 2>(1);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -35,6 +40,7 @@ export default function SignupPage() {
     phone?: string;
     village?: string;
   }>({});
+  const [phoneAlreadyExists, setPhoneAlreadyExists] = useState(false);
 
   // OTP state for Screen 2
   const [otp, setOtp] = useState("");
@@ -61,17 +67,18 @@ export default function SignupPage() {
     const trimmedVillage = formData.village.trim();
 
     if (!trimmedName || trimmedName.length < 2 || trimmedName.length > 60) {
-      newErrors.name = "Name must be between 2 and 60 characters";
+      newErrors.name = t("nameValidation");
     }
 
     if (!/^[6-9]\d{9}$/.test(formData.phone)) {
-      newErrors.phone = "Phone must be 10 digits starting with 6, 7, 8 or 9";
+      newErrors.phone = t("phoneValidation");
     }
 
     if (!trimmedVillage || trimmedVillage.length < 2 || trimmedVillage.length > 60) {
-      newErrors.village = "Village must be between 2 and 60 characters";
+      newErrors.village = t("villageValidation");
     }
 
+    setPhoneAlreadyExists(false);
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -93,7 +100,7 @@ export default function SignupPage() {
     if (otp.length !== 6) return;
     if (otp !== "123456") {
       // Client-side check for the demo OTP before hitting the backend
-      setOtpError("That code is not correct. Try again.");
+      setOtpError(t("otpIncorrect"));
       setOtp("");
       return;
     }
@@ -126,15 +133,16 @@ export default function SignupPage() {
           // Phone already registered
           setGeneralError("");
           setOtpError(""); // clear otp error
-          setErrors({ phone: "This phone number already has an account." });
+          setPhoneAlreadyExists(true);
+          setErrors({ phone: t("phoneExists") });
           setStep(1); // go back to details screen to show the phone error
         } else if (err.status === 0) {
-          setGeneralError("Could not reach the server. Check your internet and try again.");
+          setGeneralError(t("networkError"));
         } else {
-          setGeneralError(err.message || "Something went wrong. Please try again.");
+          setGeneralError(err.message || t("genericError"));
         }
       } else {
-        setGeneralError("Something went wrong. Please try again.");
+        setGeneralError(t("genericError"));
       }
     } finally {
       setSubmitting(false);
@@ -147,7 +155,7 @@ export default function SignupPage() {
     setResendTimer(30);
     setOtp("");
     setOtpError("");
-    setResendFeedback("OTP sent again");
+    setResendFeedback(t("otpResent"));
     setTimeout(() => setResendFeedback(""), 3500);
   };
 
@@ -172,7 +180,7 @@ export default function SignupPage() {
               className="min-h-[56px] min-w-[56px] inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-[#235334] hover:text-[#1A3E27] py-2 px-1 rounded-xl transition-colors"
             >
               <span aria-hidden="true">←</span>
-              <span>Back</span>
+              <span>{t("back")}</span>
             </Link>
           ) : (
             <button
@@ -181,13 +189,13 @@ export default function SignupPage() {
               className="min-h-[56px] min-w-[56px] inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-[#235334] hover:text-[#1A3E27] py-2 px-1 rounded-xl transition-colors"
             >
               <span aria-hidden="true">←</span>
-              <span>Back</span>
+              <span>{t("back")}</span>
             </button>
           )}
 
           {!isSuccess && (
             <span className="text-xs sm:text-sm font-semibold text-[#5F6E62] bg-[#EFEAD8] px-3.5 py-1.5 rounded-full border border-[#D1CAAD]">
-              {step === 1 ? "Step 1 of 2" : "Step 2 of 2"}
+              {t("stepBadge", { step })}
             </span>
           )}
         </div>
@@ -203,24 +211,24 @@ export default function SignupPage() {
             {/* Screen 1 title & subtitle */}
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1B2D21]">
-                Create your account
+                {t("title")}
               </h1>
               <p className="text-sm sm:text-base text-[#5F6E62]">
-                Tell us a little about you.
+                {t("subtitle")}
               </p>
             </div>
 
             {/* Field: Full Name */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="name-input" className="text-xs sm:text-sm font-semibold text-[#5F6E62]">
-                Full name
+                {t("nameLabel")}
               </label>
               <input
                 id="name-input"
                 type="text"
                 required
                 maxLength={60}
-                placeholder="Your full name"
+                placeholder={t("namePlaceholder")}
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 className={`min-h-[56px] h-14 px-4 rounded-2xl border text-base text-[#1B2D21] transition-all outline-none ${
@@ -240,7 +248,7 @@ export default function SignupPage() {
             {/* Field: Phone Number */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="phone-input" className="text-xs sm:text-sm font-semibold text-[#5F6E62]">
-                Phone number
+                {t("phoneLabel")}
               </label>
               <div className="flex items-center gap-2">
                 {/* Fixed +91 prefix box */}
@@ -258,12 +266,13 @@ export default function SignupPage() {
                   pattern="[0-9]*"
                   maxLength={10}
                   required
-                  placeholder="10-digit mobile number"
+                  placeholder={t("phonePlaceholder")}
                   value={formData.phone}
                   onChange={(e) => {
                     const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 10);
                     setFormData({ ...formData, phone: digitsOnly });
                     if (errors.phone) setErrors({ ...errors, phone: undefined });
+                    if (phoneAlreadyExists) setPhoneAlreadyExists(false);
                   }}
                   className={`flex-1 min-w-0 min-h-[56px] h-14 px-4 rounded-2xl border text-base text-[#1B2D21] transition-all outline-none ${
                     errors.phone
@@ -277,9 +286,9 @@ export default function SignupPage() {
                   <AlertIcon className="w-4 h-4 text-[#DC2626] shrink-0" />
                   <span>
                     {errors.phone}{" "}
-                    {errors.phone.includes("already has an account") && (
+                    {phoneAlreadyExists && (
                       <Link href="/login" className="font-bold underline hover:text-[#991B1B]">
-                        Log in instead.
+                        {t("logInInstead")}
                       </Link>
                     )}
                   </span>
@@ -290,14 +299,14 @@ export default function SignupPage() {
             {/* Field: Village or district */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="village-input" className="text-xs sm:text-sm font-semibold text-[#5F6E62]">
-                Village or district
+                {t("villageLabel")}
               </label>
               <input
                 id="village-input"
                 type="text"
                 required
                 maxLength={60}
-                placeholder="Your village or district"
+                placeholder={t("villagePlaceholder")}
                 value={formData.village}
                 onChange={(e) => setFormData({ ...formData, village: e.target.value })}
                 className={`min-h-[56px] h-14 px-4 rounded-2xl border text-base text-[#1B2D21] transition-all outline-none ${
@@ -317,12 +326,12 @@ export default function SignupPage() {
             {/* Field: Preferred Language */}
             <div className="flex flex-col gap-2">
               <label className="text-xs sm:text-sm font-semibold text-[#5F6E62]">
-                Preferred language
+                {t("languageLabel")}
               </label>
               <div
                 className="grid grid-cols-3 gap-2"
                 role="radiogroup"
-                aria-label="Preferred language"
+                aria-label={t("languageLabel")}
               >
                 {languageOptions.map((lang) => {
                   const isSelected = formData.preferredLanguage === lang.code;
@@ -332,7 +341,11 @@ export default function SignupPage() {
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      onClick={() => setFormData({ ...formData, preferredLanguage: lang.code })}
+                      onClick={() => {
+                        setFormData((prev) => ({ ...prev, preferredLanguage: lang.code }));
+                        setLocaleCookie(lang.code);
+                        router.refresh();
+                      }}
                       className={`min-h-[56px] p-2.5 sm:p-3 rounded-2xl border-2 flex items-center justify-between transition-all cursor-pointer text-left ${
                         isSelected
                           ? "border-[#235334] bg-[#EAF5EB] text-[#235334] font-bold shadow-xs"
@@ -358,14 +371,14 @@ export default function SignupPage() {
               type="submit"
               className="min-h-[56px] w-full mt-2 py-3.5 rounded-2xl bg-[#235334] hover:bg-[#1A3E27] text-[#FAF7EE] font-bold text-base sm:text-lg shadow-sm active:scale-95 transition-all flex items-center justify-center text-center cursor-pointer"
             >
-              Send OTP
+              {t("sendOtp")}
             </button>
 
             {/* Login redirect link */}
             <p className="text-sm text-[#5F6E62] text-center mt-1">
-              Already have an account?{" "}
+              {t("alreadyHaveAccount")}{" "}
               <Link href="/login" className="font-bold text-[#235334] hover:underline">
-                Log in
+                {t("logIn")}
               </Link>
             </p>
           </form>
@@ -379,17 +392,17 @@ export default function SignupPage() {
             {/* Screen 2 header */}
             <div className="flex flex-col gap-1.5">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1B2D21]">
-                Enter the OTP
+                {t("otpTitle")}
               </h1>
               <p className="text-sm sm:text-base text-[#5F6E62]">
-                We sent a 6-digit code to {formattedPhone}.
+                {t("otpSubtitle", { phone: formattedPhone })}
               </p>
             </div>
 
             {/* Demo mode badge */}
             <div className="self-start">
               <span className="text-xs sm:text-sm font-semibold text-[#5F6E62] bg-[#EFEAD8] px-3 py-1.5 rounded-xl border border-[#D1CAAD] inline-block">
-                Demo mode: use 123456
+                {t("demoMode")}
               </span>
             </div>
 
@@ -429,7 +442,7 @@ export default function SignupPage() {
                   : "bg-[#EFEAD8] text-[#8C9A8F] cursor-not-allowed border border-[#D1CAAD]"
               }`}
             >
-              {submitting ? "Creating account…" : "Verify"}
+              {submitting ? t("creatingAccount") : t("verify")}
             </button>
 
             {/* Secondary actions: Change phone number & Resend OTP */}
@@ -445,12 +458,12 @@ export default function SignupPage() {
                   }}
                   className="font-bold text-[#235334] hover:underline py-1"
                 >
-                  Change phone number
+                  {t("changePhone")}
                 </button>
 
                 {resendTimer > 0 ? (
                   <span className="text-[#5F6E62] font-medium">
-                    Resend in {resendTimer}s
+                    {t("resendIn", { seconds: resendTimer })}
                   </span>
                 ) : (
                   <button
@@ -458,7 +471,7 @@ export default function SignupPage() {
                     onClick={handleResend}
                     className="font-bold text-[#235334] hover:underline py-1"
                   >
-                    Resend OTP
+                    {t("resendOtp")}
                   </button>
                 )}
               </div>
@@ -484,10 +497,10 @@ export default function SignupPage() {
 
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1B2D21]">
-                Account created
+                {t("successTitle")}
               </h1>
               <p className="text-base sm:text-lg text-[#5F6E62]">
-                Welcome, {signedInName.trim()}
+                {t("welcomeName", { name: signedInName.trim() })}
               </p>
             </div>
 
@@ -496,7 +509,7 @@ export default function SignupPage() {
               href="/"
               className="min-h-[56px] w-full mt-2 py-3.5 rounded-2xl bg-[#235334] hover:bg-[#1A3E27] text-[#FAF7EE] font-bold text-base sm:text-lg shadow-sm active:scale-95 transition-all flex items-center justify-center text-center"
             >
-              Go to my farm
+              {t("goToFarm")}
             </Link>
           </div>
         )}

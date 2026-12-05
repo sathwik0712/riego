@@ -46,14 +46,14 @@ export default function WeatherStrip({
   if (!available || !current) {
     return (
       <section
-        aria-label="Current Weather"
+        aria-label={t("ariaLabel")}
         className="w-full h-full lg:h-auto flex flex-col justify-center lg:justify-start bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#DCD6C0]"
       >
         <div className="flex items-center gap-3 text-[#5F6E62]">
           <div className="w-10 h-10 rounded-xl bg-[#EFEAD8] flex items-center justify-center shrink-0">
             <AlertIcon className="w-5 h-5 text-[#5F6E62]" />
           </div>
-          <p className="text-sm font-medium">Weather not available right now</p>
+          <p className="text-sm font-medium">{t("unavailable")}</p>
         </div>
       </section>
     );
@@ -61,7 +61,7 @@ export default function WeatherStrip({
 
   // Rain label: "Yes" if currently raining or expected soon, with mm if above 0
   const isRaining = current.is_raining || rainExpectedSoon;
-  const rainLabel = isRaining ? "Yes" : "No";
+  const rainLabel = isRaining ? t("rainYes") : t("rainNo");
   const rainMmText =
     rainTotalMmNext2Days && rainTotalMmNext2Days > 0
       ? ` · ${rainTotalMmNext2Days.toFixed(1)} mm`
@@ -69,7 +69,7 @@ export default function WeatherStrip({
 
   return (
     <section
-      aria-label="Current Weather"
+      aria-label={t("ariaLabel")}
       className="w-full h-full lg:h-auto flex flex-col justify-center lg:justify-start bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#DCD6C0]"
     >
       {/* ── Phone & Tablet: 3-column horizontal strip ── */}
@@ -84,7 +84,7 @@ export default function WeatherStrip({
               {Math.round(current.temperature_c)}°C
             </span>
           </div>
-          <span className="text-sm text-[#5F6E62] mt-1 whitespace-nowrap">Temperature</span>
+          <span className="text-sm text-[#5F6E62] mt-1 whitespace-nowrap">{t("temperatureLabel")}</span>
         </div>
 
         {/* Rain */}
@@ -98,7 +98,7 @@ export default function WeatherStrip({
             </span>
           </div>
           <span className="text-sm text-[#5F6E62] mt-1 whitespace-nowrap">
-            Rain{rainMmText}
+            {t("rainLabel")}{rainMmText}
           </span>
         </div>
 
@@ -112,13 +112,13 @@ export default function WeatherStrip({
               {current.humidity_percent}%
             </span>
           </div>
-          <span className="text-sm text-[#5F6E62] mt-1 whitespace-nowrap">Humidity</span>
+          <span className="text-sm text-[#5F6E62] mt-1 whitespace-nowrap">{t("humidityLabel")}</span>
         </div>
       </div>
 
       {/* ── Desktop only: hero temperature + stacked metric rows + Next 2 days ── */}
       <div className="hidden lg:flex flex-col gap-3">
-        <p className="text-sm text-[#5F6E62]">Near your fields</p>
+        <p className="text-sm text-[#5F6E62]">{t("nearFields")}</p>
 
         {/* Hero: sun icon box + temperature */}
         <div className="flex items-center gap-3">
@@ -129,7 +129,7 @@ export default function WeatherStrip({
             <p className="text-3xl lg:text-4xl font-bold text-[#1B2D21] leading-none">
               {Math.round(current.temperature_c)}°C
             </p>
-            <p className="text-sm text-[#5F6E62] mt-0.5">Temperature</p>
+            <p className="text-sm text-[#5F6E62] mt-0.5">{t("temperatureLabel")}</p>
           </div>
         </div>
 
@@ -141,7 +141,7 @@ export default function WeatherStrip({
               <CloudRainIcon className="w-5 h-5" />
             </div>
             <div className="flex-1 flex justify-between items-baseline min-w-0">
-              <span className="text-sm text-[#5F6E62]">Rain forecast</span>
+              <span className="text-sm text-[#5F6E62]">{t("rainForecastLabel")}</span>
               <span className="text-base font-semibold text-[#1B2D21]">
                 {rainLabel}{rainMmText}
               </span>
@@ -154,7 +154,7 @@ export default function WeatherStrip({
               <DropIcon className="w-5 h-5" />
             </div>
             <div className="flex-1 flex justify-between items-baseline min-w-0">
-              <span className="text-sm text-[#5F6E62]">Humidity</span>
+              <span className="text-sm text-[#5F6E62]">{t("humidityLabel")}</span>
               <span className="text-base font-semibold text-[#1B2D21]">
                 {current.humidity_percent}%
               </span>

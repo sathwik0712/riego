@@ -107,7 +107,7 @@ function getSeverityIcon(severity: AlertSeverity) {
 
 export default function AlertsPage() {
   const tAlerts = useTranslations("alerts");
-  const tTimeAgo = useTranslations("timeAgo");
+  const tTimeAgo = useTranslations("alerts.timeAgo");
   const [alerts, setAlerts] = useState<BackendAlert[]>([]);
   const [activeCount, setActiveCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);

@@ -51,28 +51,36 @@ export function calculateDailyAverages(readings: SensorReading[]): MoistureDataP
   return result;
 }
 
+export type FieldStatusTranslator = (
+  key: string,
+  values?: Record<string, string | number>
+) => string;
+
 /**
  * Returns a plain human-readable age string from an ISO timestamp.
  * Examples: "5 minutes ago", "3 hours ago", "2 days ago", "No data".
  * Put here so the Fields page and the Dashboard both use the same wording.
  */
-export function timeAgo(isoTimestamp?: string | null): string {
-  if (!isoTimestamp) return "No data";
+export function timeAgo(
+  isoTimestamp: string | null | undefined,
+  t: FieldStatusTranslator
+): string {
+  if (!isoTimestamp) return t("noData");
   try {
     const diffMs = Date.now() - new Date(isoTimestamp).getTime();
-    if (isNaN(diffMs) || diffMs < 0) return "No data";
+    if (isNaN(diffMs) || diffMs < 0) return t("noData");
 
     const minutes = Math.floor(diffMs / 60_000);
-    if (minutes < 1) return "Just now";
-    if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+    if (minutes < 1) return t("justNow");
+    if (minutes < 60) return t("minutesAgo", { count: minutes });
 
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+    if (hours < 24) return t("hoursAgo", { count: hours });
 
     const days = Math.floor(hours / 24);
-    return `${days} day${days === 1 ? "" : "s"} ago`;
+    return t("daysAgo", { count: days });
   } catch {
-    return "No data";
+    return t("noData");
   }
 }
 
@@ -80,14 +88,15 @@ export function timeAgo(isoTimestamp?: string | null): string {
  * Maps a field's conditions (or error state) to presentation properties for UI cards
  */
 export function getFieldMoistureDisplay(
-  conditions?: FieldConditions | null,
-  isError: boolean = false
+  conditions: FieldConditions | null | undefined,
+  isError: boolean | undefined,
+  t: FieldStatusTranslator
 ): FieldMoistureDisplay {
   // If the conditions call failed for this field
   if (isError) {
     return {
       level: "error",
-      label: "Could not load",
+      label: t("couldNotLoad"),
       icon: "!",
       barColor: "bg-[#DCD6C0]",
       badgeBg: "bg-[#FEE2E2]",
@@ -108,7 +117,7 @@ export function getFieldMoistureDisplay(
   if (percent === null || rawLevel === null || rawLevel === undefined || moisture?.status === "no_data") {
     return {
       level: "no_reading",
-      label: "No reading yet",
+      label: t("noReadingYet"),
       icon: "—",
       barColor: "bg-[#DCD6C0]",
       badgeBg: "bg-[#EFEAD8]",
@@ -124,14 +133,14 @@ export function getFieldMoistureDisplay(
   if (rawLevel === "dry") {
     return {
       level: "dry",
-      label: "Dry",
+      label: t("dry"),
       icon: "!",
       barColor: "bg-[#DC2626]",
       badgeBg: "bg-[#FEE2E2]",
       badgeBorder: "border-[#FCA5A5]",
       textColor: "text-[#991B1B]",
       isStale,
-      staleLabel: "Old reading",
+      staleLabel: t("oldReading"),
       moisturePercent: Math.round(percent),
     };
   }
@@ -140,14 +149,14 @@ export function getFieldMoistureDisplay(
   if (rawLevel === "okay") {
     return {
       level: "okay",
-      label: "Okay",
+      label: t("okay"),
       icon: "⚠",
       barColor: "bg-[#D97706]",
       badgeBg: "bg-[#FEF3C7]",
       badgeBorder: "border-[#FCD34D]",
       textColor: "text-[#92400E]",
       isStale,
-      staleLabel: "Old reading",
+      staleLabel: t("oldReading"),
       moisturePercent: Math.round(percent),
     };
   }
@@ -155,14 +164,14 @@ export function getFieldMoistureDisplay(
   // Good level (>= 60%)
   return {
     level: "good",
-    label: "Good",
+    label: t("good"),
     icon: "✓",
     barColor: "bg-[#2E7D32]",
     badgeBg: "bg-[#EAF5EB]",
     badgeBorder: "border-[#A3D9A5]",
     textColor: "text-[#1E5128]",
     isStale,
-    staleLabel: "Old reading",
+    staleLabel: t("oldReading"),
     moisturePercent: Math.round(percent),
   };
 }

@@ -7,6 +7,7 @@
 // Desktop: centered card (max-width ~480px, rounded-3xl).
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { addManualReading } from "@/lib/api";
 import { AlertIcon, CheckIcon, CloseIcon, CloudRainIcon, DropIcon, SunIcon } from "./icons";
 
@@ -23,23 +24,19 @@ interface ManualReadingModalProps {
 
 // Preset card definition
 interface Preset {
+  id: "Dry" | "Okay" | "Wet";
   label: string;
   value: number;
   icon: typeof SunIcon;
   hint: string;
 }
 
-const PRESETS: Preset[] = [
-  { label: "Dry", value: 20, icon: SunIcon, hint: "Crumbly" },
-  { label: "Okay", value: 50, icon: DropIcon, hint: "Damp" },
-  { label: "Wet", value: 80, icon: CloudRainIcon, hint: "Sticky" },
-];
-
 export default function ManualReadingModal({
   field,
   onClose,
   onSaved,
 }: ManualReadingModalProps) {
+  const t = useTranslations("manualReading");
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -54,9 +51,15 @@ export default function ManualReadingModal({
   const [isSuccess, setIsSuccess] = useState(false);
   const [savedValue, setSavedValue] = useState<number | null>(null);
 
+  const presets: Preset[] = [
+    { id: "Dry", label: t("presetDryLabel"), value: 20, icon: SunIcon, hint: t("presetDryHint") },
+    { id: "Okay", label: t("presetOkayLabel"), value: 50, icon: DropIcon, hint: t("presetOkayHint") },
+    { id: "Wet", label: t("presetWetLabel"), value: 80, icon: CloudRainIcon, hint: t("presetWetHint") },
+  ];
+
   // Field display title
   const fieldName =
-    field.nickname?.trim() || field.name?.trim() || `Field ${field.id}`;
+    field.nickname?.trim() || field.name?.trim() || t("fieldFallback", { id: field.id });
 
   // ── Focus management, scroll lock, and Escape key handling ──
   useEffect(() => {
@@ -113,7 +116,7 @@ export default function ManualReadingModal({
 
   // Handle preset card click
   const handlePresetSelect = (preset: Preset) => {
-    setSelectedPreset(preset.label);
+    setSelectedPreset(preset.id);
     setMoistureInput(String(preset.value));
     setValidationError(null);
     setSaveError(null);
@@ -146,13 +149,13 @@ export default function ManualReadingModal({
 
     const trimmed = moistureInput.trim();
     if (!trimmed) {
-      setValidationError("Enter a number from 0 to 100");
+      setValidationError(t("validationRange"));
       return;
     }
 
     const num = parseFloat(trimmed);
     if (isNaN(num) || num < 0 || num > 100) {
-      setValidationError("Enter a number from 0 to 100");
+      setValidationError(t("validationRange"));
       return;
     }
 
@@ -165,7 +168,7 @@ export default function ManualReadingModal({
       onSaved();
     } catch (err: any) {
       // Keep typed value intact on failure
-      setSaveError(err?.message || "Could not save reading. Please try again.");
+      setSaveError(err?.message || t("saveError"));
     } finally {
       setIsSaving(false);
     }
@@ -210,7 +213,7 @@ export default function ManualReadingModal({
               id="manual-reading-title"
               className="text-xl sm:text-2xl font-extrabold text-[#1B2D21] leading-tight"
             >
-              Enter soil moisture
+              {t("title")}
             </h2>
             <p className="text-sm font-medium text-[#5F6E62] truncate">
               {fieldName} · {field.crop}
@@ -220,7 +223,7 @@ export default function ManualReadingModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t("closeAria")}
             className="min-w-[56px] min-h-[56px] w-14 h-14 rounded-2xl flex items-center justify-center text-[#5F6E62] hover:text-[#1B2D21] hover:bg-[#FAF7EE] active:scale-95 transition-all shrink-0 cursor-pointer"
           >
             <CloseIcon className="w-6 h-6" />
@@ -236,10 +239,10 @@ export default function ManualReadingModal({
 
             <div className="flex flex-col gap-1">
               <h3 className="text-xl font-extrabold text-[#1B2D21]">
-                Reading saved
+                {t("readingSaved")}
               </h3>
               <p className="text-base text-[#5F6E62]">
-                Moisture recorded:{" "}
+                {t("moistureRecorded")}{" "}
                 <span className="font-bold text-[#1B2D21]">{savedValue}%</span>
               </p>
             </div>
@@ -250,14 +253,14 @@ export default function ManualReadingModal({
                 onClick={onClose}
                 className="min-h-[56px] flex-1 inline-flex items-center justify-center px-6 py-3.5 rounded-2xl bg-[#235334] text-[#FAF7EE] font-bold text-base hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer"
               >
-                Done
+                {t("done")}
               </button>
               <button
                 type="button"
                 onClick={handleEnterAnother}
                 className="min-h-[56px] flex-1 inline-flex items-center justify-center px-6 py-3.5 rounded-2xl bg-[#FAF7EE] border border-[#DCD6C0] text-[#235334] font-bold text-base hover:bg-[#F2EDDC] active:scale-95 transition-all cursor-pointer"
               >
-                Enter another
+                {t("enterAnother")}
               </button>
             </div>
           </div>
@@ -267,15 +270,15 @@ export default function ManualReadingModal({
             {/* Three quick estimate tap cards: Dry (20), Okay (50), Wet (80) */}
             <div className="flex flex-col gap-2">
               <span className="text-sm font-bold text-[#1B2D21]">
-                Quick estimate
+                {t("quickEstimate")}
               </span>
               <div className="grid grid-cols-3 gap-2.5">
-                {PRESETS.map((p) => {
+                {presets.map((p) => {
                   const IconComponent = p.icon;
-                  const isSelected = selectedPreset === p.label;
+                  const isSelected = selectedPreset === p.id;
                   return (
                     <button
-                      key={p.label}
+                      key={p.id}
                       type="button"
                       onClick={() => handlePresetSelect(p)}
                       className={`min-h-[96px] p-2.5 rounded-2xl flex flex-col items-center justify-between text-center transition-all cursor-pointer border ${
@@ -321,7 +324,7 @@ export default function ManualReadingModal({
                 htmlFor="modal-moisture-input"
                 className="text-sm font-bold text-[#1B2D21]"
               >
-                Moisture percentage (0 to 100)
+                {t("inputLabel")}
               </label>
               <div className="relative flex items-center">
                 <input
@@ -331,7 +334,7 @@ export default function ManualReadingModal({
                   inputMode="decimal"
                   value={moistureInput}
                   onChange={(e) => handleInputChange(e.target.value)}
-                  placeholder="e.g. 45"
+                  placeholder={t("inputPlaceholder")}
                   className="w-full text-2xl sm:text-3xl font-extrabold text-[#1B2D21] bg-white border border-[#DCD6C0] rounded-2xl p-3.5 pr-12 focus:outline-none focus:ring-2 focus:ring-[#235334] focus:border-transparent transition-all placeholder:text-[#D1CAAD]"
                 />
                 <span className="absolute right-4 text-xl sm:text-2xl font-bold text-[#5F6E62] pointer-events-none">
@@ -364,9 +367,8 @@ export default function ManualReadingModal({
 
             {/* Help tip line */}
             <div className="bg-[#FAF7EE] border border-[#DCD6C0] p-3.5 rounded-2xl text-xs text-[#5F6E62] leading-relaxed">
-              <span className="font-bold text-[#235334]">Tip: </span>
-              Push a finger about 5 cm into the soil. Crumbly and dry is about
-              20, damp is about 50, wet and sticky is about 80.
+              <span className="font-bold text-[#235334]">{t("tipLabel")} </span>
+              {t("tipText")}
             </div>
 
             {/* Full-width 56px Save reading button */}
@@ -375,7 +377,7 @@ export default function ManualReadingModal({
               disabled={isSaving}
               className="w-full min-h-[56px] rounded-2xl bg-[#235334] hover:bg-[#1A3E27] active:scale-95 text-[#FAF7EE] font-bold text-base shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
             >
-              {isSaving ? "Saving..." : "Save reading"}
+              {isSaving ? t("saving") : t("saveReading")}
             </button>
           </form>
         )}

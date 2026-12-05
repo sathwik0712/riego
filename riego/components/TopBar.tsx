@@ -12,6 +12,7 @@ import { LogoutIcon } from "./icons";
 import { clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
 import { logoutFromServer } from "@/lib/api";
+import { setLocaleCookie } from "@/lib/locale";
 import { useLocale, useTranslations } from "next-intl";
 
 // Fixed language options — each language always shows its own native name
@@ -35,10 +36,6 @@ function getGreeting(hour: number): string {
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
-}
-
-function setLocaleCookie(code: string) {
-  document.cookie = `riego_locale=${code}; path=/; max-age=31536000; SameSite=Lax`;
 }
 
 interface TopBarProps {

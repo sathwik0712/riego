@@ -56,10 +56,13 @@ type ReadingField = {
 // ── Build per-field advice items from plan slots + per-field recommendation data ──
 // Order: a (water/not done) first, then c (needs_reading), then b (ok), then d (done).
 // Within each group, sort by earliest slot time.
+type HomeTranslator = (key: string, values?: Record<string, string | number>) => string;
+
 function buildAdviceItems(
   fields: BackendField[],
   activeSlots: PlanSlot[],
-  recMap: Record<number, { status: string; advice_text?: string }>
+  recMap: Record<number, { status: string; advice_text?: string }>,
+  tHome: HomeTranslator
 ): AdviceItem[] {
   const groups: {
     water: AdviceItem[];
@@ -70,7 +73,7 @@ function buildAdviceItems(
 
   for (const field of fields) {
     const fieldName =
-      field.nickname?.trim() || field.name?.trim() || `Field ${field.id}`;
+      field.nickname?.trim() || field.name?.trim() || tHome("fieldFallback", { id: field.id });
 
     // Slots for this field, sorted chronologically
     const fieldSlots = activeSlots
@@ -88,7 +91,11 @@ function buildAdviceItems(
           fieldId: field.id,
           fieldName,
           kind: "water",
-          sentence: `Water ${fieldName} at ${timeStr} for ${earliest.duration_minutes} minutes`,
+          sentence: tHome("waterSentence", {
+            fieldName,
+            time: timeStr,
+            minutes: earliest.duration_minutes,
+          }),
           slotStart: earliest.start,
           moreCount: pendingSlots.length > 1 ? pendingSlots.length - 1 : 0,
         });
@@ -98,7 +105,7 @@ function buildAdviceItems(
           fieldId: field.id,
           fieldName,
           kind: "done",
-          sentence: "Done for today",
+          sentence: tHome("doneForToday"),
           slotStart: fieldSlots[0].start,
         });
       }
@@ -113,7 +120,7 @@ function buildAdviceItems(
           fieldId: field.id,
           fieldName,
           kind: "needs_reading",
-          sentence: `We need a fresh soil reading for ${fieldName}`,
+          sentence: tHome("needsReadingSentence", { fieldName }),
           readingField: {
             id: field.id,
             name: field.name,
@@ -124,7 +131,7 @@ function buildAdviceItems(
       } else {
         const reason =
           rec?.advice_text ||
-          "No watering needed today, soil moisture is adequate";
+          tHome("noWateringNeeded");
         groups.ok.push({
           fieldId: field.id,
           fieldName,
@@ -155,6 +162,7 @@ function buildAdviceItems(
 
 export default function HomePage() {
   const t = useTranslations();
+  const tHome = useTranslations("home");
   // ── State ──
   const [fields, setFields] = useState<BackendField[]>([]);
   const [conditionsByFieldId, setConditionsByFieldId] = useState<Record<number, FieldConditions>>({});
@@ -253,7 +261,8 @@ export default function HomePage() {
       const items = buildAdviceItems(
         fieldsData,
         activeSlots,
-        recMap
+        recMap,
+        tHome
       );
       setAdviceItems(items);
 
@@ -261,7 +270,7 @@ export default function HomePage() {
       const previewItems: ScheduleItem[] = activeSlots.slice(0, 3).map((slot, idx) => ({
         id: `plan-slot-${slot.field_id}-${slot.start}-${idx}`,
         fieldId: slot.field_id,
-        fieldName: slot.field_nickname?.trim() || `Field ${slot.field_id}`,
+        fieldName: slot.field_nickname?.trim() || tHome("fieldFallback", { id: slot.field_id }),
         time: formatTimeIST(slot.start),
         durationMinutes: slot.duration_minutes,
         done: Boolean(slot.done),
@@ -315,7 +324,8 @@ export default function HomePage() {
           const items = buildAdviceItems(
             cached.fields,
             activeSlots,
-            {}
+            {},
+            tHome
           );
           setAdviceItems(items);
 
@@ -324,7 +334,7 @@ export default function HomePage() {
             .map((slot, idx) => ({
               id: `plan-slot-${slot.field_id}-${slot.start}-${idx}`,
               fieldId: slot.field_id,
-              fieldName: slot.field_nickname?.trim() || `Field ${slot.field_id}`,
+              fieldName: slot.field_nickname?.trim() || tHome("fieldFallback", { id: slot.field_id }),
               time: formatTimeIST(slot.start),
               durationMinutes: slot.duration_minutes,
               done: Boolean(slot.done),
@@ -336,13 +346,13 @@ export default function HomePage() {
         setAlertsData(cached.alertsData ?? null);
       } else {
         setError(
-          err?.message || "Could not reach the server. Check your internet and try again."
+          err?.message || tHome("loadError")
         );
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tHome]);
 
   useEffect(() => {
     loadDashboard();
@@ -382,7 +392,7 @@ export default function HomePage() {
   // ── MoistureChart data ──
   const fieldTrends = fields.map((f) => ({
     fieldId: f.id,
-    name: f.nickname?.trim() || `Field ${f.id}`,
+    name: f.nickname?.trim() || tHome("fieldFallback", { id: f.id }),
     crop: f.crop,
     dailyAverages: trendsByFieldId[f.id] ?? [],
   }));
@@ -420,13 +430,13 @@ export default function HomePage() {
       {usingCache && (
         <div className="flex items-center gap-3 bg-[#FEF3C7] border border-[#FCD34D] rounded-2xl px-4 py-3 text-sm text-[#92400E]">
           <ClockIcon className="w-5 h-5 shrink-0" />
-          <span className="flex-1">Showing last saved data</span>
+          <span className="flex-1">{tHome("showingSaved")}</span>
           <button
             type="button"
             onClick={loadDashboard}
             className="min-h-[40px] px-4 py-2 rounded-xl bg-[#235334] text-[#FAF7EE] font-semibold text-sm hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer"
           >
-            Try again
+            {tHome("tryAgain")}
           </button>
         </div>
       )}
@@ -441,7 +451,7 @@ export default function HomePage() {
 
       {/* Advice + Weather Row */}
       <section
-        aria-label="Daily irrigation recommendation and weather"
+        aria-label={tHome("adviceWeatherAria")}
         className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch"
       >
         <div className="lg:col-span-7">
@@ -464,13 +474,13 @@ export default function HomePage() {
       </section>
 
       {/* Field Cards */}
-      <section aria-label="Field moisture overview" className="flex flex-col gap-4">
+      <section aria-label={tHome("fieldsOverviewAria")} className="flex flex-col gap-4">
         <div className="flex items-center justify-between px-0.5">
           <h2 className="text-xl font-semibold text-[#1B2D21]">
             {t("fieldsHeader")}
           </h2>
           <span className="text-sm font-medium text-[#5F6E62] bg-[#EFEAD8] px-3 py-1 rounded-full border border-[#D1CAAD]">
-            {fields.length} active fields
+            {tHome("activeFieldsCount", { count: fields.length })}
           </span>
         </div>
 
@@ -493,7 +503,7 @@ export default function HomePage() {
 
       {/* Analytics + Schedule — desktop only */}
       <section
-        aria-label="Moisture analytics and schedule"
+        aria-label={tHome("analyticsScheduleAria")}
         className="hidden lg:grid lg:grid-cols-3 gap-4 items-stretch"
       >
         <div className="lg:col-span-2 h-full flex flex-col">

@@ -51,6 +51,7 @@ export default function AdviceCard({
   onOpenManualReading,
 }: AdviceCardProps) {
   const t = useTranslations();
+  const tAdvice = useTranslations("advice");
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
@@ -158,7 +159,7 @@ export default function AdviceCard({
   if (items.length === 0) {
     return (
       <section
-        aria-label="Today's Irrigation Advice"
+        aria-label={tAdvice("ariaLabel")}
         className="relative w-full h-full flex flex-col justify-center bg-[#1A3E27] text-[#FAF7EE] rounded-3xl p-5 sm:p-6 shadow-sm border border-[#2D6A4F] overflow-hidden"
         style={{ background: "linear-gradient(135deg, #1A3E27 60%, #0F2D1A 100%)", isolation: "isolate" }}
       >
@@ -171,7 +172,7 @@ export default function AdviceCard({
             </span>
           </div>
           <p className="text-xl sm:text-2xl lg:text-3xl font-bold leading-snug text-white mt-2">
-            Loading irrigation recommendations...
+            {tAdvice("loadingRecommendations")}
           </p>
         </div>
       </section>
@@ -186,7 +187,7 @@ export default function AdviceCard({
   return (
     <>
     <section
-      aria-label="Today's Irrigation Advice"
+      aria-label={tAdvice("ariaLabel")}
       className="relative w-full h-full flex flex-col bg-[#1A3E27] text-[#FAF7EE] rounded-3xl shadow-sm border border-[#2D6A4F] overflow-hidden min-w-0"
       style={{ background: "linear-gradient(135deg, #1A3E27 60%, #0F2D1A 100%)", isolation: "isolate", minHeight: "220px" }}
       onTouchStart={handleTouchStart}
@@ -210,7 +211,7 @@ export default function AdviceCard({
       {usingCache && (
         <div className="relative z-10 mx-5 mt-4 flex items-center gap-2 bg-white/10 rounded-2xl px-3 py-2 text-xs text-[#FAF7EE]/80 border border-white/15">
           <ClockIcon className="w-4 h-4 shrink-0 text-[#FAF7EE]/70" />
-          <span>Last updated {lastUpdatedLabel || "recently"}</span>
+          <span>{tAdvice("lastUpdated", { time: lastUpdatedLabel || tAdvice("recently") })}</span>
         </div>
       )}
 
@@ -230,7 +231,7 @@ export default function AdviceCard({
                   aria-atomic="true"
                   className="text-xs font-semibold text-[#FAF7EE]/60 ml-1 shrink-0"
                 >
-                  {index + 1} of {items.length}
+                  {tAdvice("counter", { current: index + 1, total: items.length })}
                 </span>
               )}
             </div>
@@ -282,9 +283,9 @@ export default function AdviceCard({
             <Link
               href="/plan"
               className="self-start inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full bg-[#A3E635] text-[#0E2818] font-bold text-xs uppercase tracking-wider hover:bg-[#8CD321] active:scale-95 transition-all shadow-sm border border-white/20"
-              aria-label={`View ${item.moreCount} more scheduled irrigation sessions`}
+              aria-label={tAdvice("moreSessionsAria", { count: item.moreCount })}
             >
-              +{item.moreCount} more
+              {tAdvice("moreBadge", { count: item.moreCount })}
             </Link>
           ) : item.kind === "needs_reading" && item.readingField && onOpenManualReading ? (
             <button
@@ -292,7 +293,7 @@ export default function AdviceCard({
               onClick={() => onOpenManualReading(item.readingField!)}
               className="self-start inline-flex items-center justify-center min-h-[56px] px-6 py-3 rounded-2xl bg-[#A3E635] hover:bg-[#8CD321] active:scale-95 text-[#0E2818] font-bold text-sm shadow-sm transition-all cursor-pointer border border-white/20 max-w-full"
             >
-              <span className="truncate">Enter soil reading</span>
+              <span className="truncate">{tAdvice("enterSoilReading")}</span>
             </button>
           ) : null}
 
@@ -305,7 +306,7 @@ export default function AdviceCard({
             className="self-start inline-flex items-center gap-2 min-h-[56px] px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-[#FAF7EE] font-semibold text-sm transition-all border border-white/15 cursor-pointer max-w-full"
           >
             <HelpCircleIcon className="w-5 h-5 shrink-0" />
-            <span>{showExplain ? "Hide" : "Why?"}</span>
+            <span>{showExplain ? tAdvice("hide") : tAdvice("why")}</span>
           </button>
 
           {/* Explanation panel */}
@@ -315,14 +316,14 @@ export default function AdviceCard({
               className="rounded-2xl bg-white/10 border border-white/15 p-4 flex flex-col gap-3 w-full min-w-0 overflow-hidden"
             >
               {explainState.status === "loading" && (
-                <p className="text-sm text-[#FAF7EE]/70 break-words">Loading explanation...</p>
+                <p className="text-sm text-[#FAF7EE]/70 break-words">{tAdvice("loadingExplanation")}</p>
               )}
               {explainState.status === "error" && (
                 <div className="flex flex-col gap-2 min-w-0">
                   <p className="text-sm text-[#FAF7EE]/80 break-words">
                     {explainState.isOffline
-                      ? "No internet. Try again when connected."
-                      : "Could not load the reason. Try again."}
+                      ? tAdvice("errorOffline")
+                      : tAdvice("errorGeneric")}
                   </p>
                   {!explainState.isOffline && (
                     <button
@@ -330,7 +331,7 @@ export default function AdviceCard({
                       onClick={() => fetchExplain(item.fieldId)}
                       className="self-start min-h-[44px] px-4 py-2 rounded-xl bg-[#235334] text-[#FAF7EE] font-semibold text-sm hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer border border-white/20"
                     >
-                      Try again
+                      {tAdvice("tryAgain")}
                     </button>
                   )}
                 </div>
@@ -348,10 +349,10 @@ export default function AdviceCard({
                     )}
                     <span className="text-sm font-bold uppercase tracking-wide text-[#FAF7EE]">
                       {explainState.data.action === "water"
-                        ? "Water"
+                        ? tAdvice("actionWater")
                         : explainState.data.action === "wait"
-                        ? "Wait"
-                        : "Check"}
+                        ? tAdvice("actionWait")
+                        : tAdvice("actionCheck")}
                     </span>
                   </div>
                   {/* Headline */}
@@ -384,7 +385,7 @@ export default function AdviceCard({
                     className="self-start inline-flex items-center gap-2 min-h-[56px] px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-[#FAF7EE] font-semibold text-sm transition-all border border-white/15 cursor-pointer max-w-full"
                   >
                     <MessageCircleIcon className="w-5 h-5 shrink-0" />
-                    <span>Ask a question</span>
+                    <span>{tAdvice("askQuestion")}</span>
                   </button>
                 </div>
               )}
@@ -400,7 +401,7 @@ export default function AdviceCard({
               type="button"
               onClick={() => goTo(index - 1)}
               disabled={!canPrev}
-              aria-label="Previous advice"
+              aria-label={tAdvice("previousAria")}
               className={`min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl border transition-all ${
                 canPrev
                   ? "bg-[#2D6A4F] text-white hover:bg-[#3D8B65] active:scale-95 border-[#459C72] cursor-pointer"
@@ -412,14 +413,14 @@ export default function AdviceCard({
 
             {/* Dot indicators — only show for 5 fields or fewer */}
             {items.length <= 5 && (
-              <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Advice items">
+              <div className="flex items-center gap-1.5 shrink-0" role="tablist" aria-label={tAdvice("itemsAria")}>
                 {items.map((_, i) => (
                   <button
                     key={i}
                     type="button"
                     role="tab"
                     aria-selected={i === index}
-                    aria-label={`Advice ${i + 1} of ${items.length}`}
+                    aria-label={tAdvice("itemAria", { current: i + 1, total: items.length })}
                     onClick={() => goTo(i)}
                     className={`rounded-full transition-all duration-150 motion-reduce:transition-none cursor-pointer ${
                       i === index
@@ -436,7 +437,7 @@ export default function AdviceCard({
               type="button"
               onClick={() => goTo(index + 1)}
               disabled={!canNext}
-              aria-label="Next advice"
+              aria-label={tAdvice("nextAria")}
               className={`min-w-[56px] min-h-[56px] w-14 h-14 shrink-0 flex items-center justify-center rounded-2xl border transition-all ${
                 canNext
                   ? "bg-[#2D6A4F] text-white hover:bg-[#3D8B65] active:scale-95 border-[#459C72] cursor-pointer"

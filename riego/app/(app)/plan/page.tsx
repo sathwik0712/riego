@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { getFields, getTodayPlan, logIrrigation } from "@/lib/api";
 import { BackendField, ScheduleItem } from "@/lib/types";
 import { ClockIcon, DropIcon } from "@/components/icons";
@@ -73,6 +74,7 @@ interface SlottedItem extends ScheduleItem {
 }
 
 export default function PlanPage() {
+  const tPlan = useTranslations("plan");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [usingCache, setUsingCache] = useState(false);
@@ -114,7 +116,7 @@ export default function PlanPage() {
           slot.field_nickname?.trim() ||
           matched?.nickname?.trim() ||
           matched?.name?.trim() ||
-          `Field ${slot.field_id}`;
+          tPlan("fieldFallback", { id: slot.field_id });
 
         const sessionKey = `${slot.field_id}-${slot.start}`;
         const localDoneTime = localDoneRef.current[sessionKey];
@@ -200,13 +202,13 @@ export default function PlanPage() {
       } else {
         setError(
           err?.message ||
-          "Could not load irrigation plan. Please check your connection and try again."
+          tPlan("loadError")
         );
       }
     } finally {
       if (!isSilent) setLoading(false);
     }
-  }, []);
+  }, [tPlan]);
 
   useEffect(() => {
     loadPlanData();
@@ -222,7 +224,7 @@ export default function PlanPage() {
     if (!matched) {
       setErrorMap((prev) => ({
         ...prev,
-        [item.id]: "This field is not registered yet",
+        [item.id]: tPlan("fieldNotRegistered"),
       }));
       return;
     }
@@ -276,7 +278,7 @@ export default function PlanPage() {
       // If the request fails, keep session not done and show plain error
       setErrorMap((prev) => ({
         ...prev,
-        [item.id]: err?.message || "Could not save irrigation. Try again.",
+        [item.id]: err?.message || tPlan("saveError"),
       }));
     } finally {
       setSavingMap((prev) => ({ ...prev, [item.id]: false }));
@@ -299,16 +301,16 @@ export default function PlanPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-2xl font-extrabold text-[#1B2D21]">
-                Irrigation plan
+                {tPlan("title")}
               </h1>
               {!loading && !error && totalCount > 0 && (
                 <span className="text-xs font-bold text-[#235334] bg-[#EAF5EB] px-2.5 py-0.5 rounded-full border border-[#A3D9A5]">
-                  {doneCount} of {totalCount} completed
+                  {tPlan("completedCount", { done: doneCount, total: totalCount })}
                 </span>
               )}
             </div>
             <p className="text-xs sm:text-sm text-[#5F6E62]">
-              Recommended watering timetable based on soil moisture and weather
+              {tPlan("subtitle")}
             </p>
           </div>
         </div>
@@ -317,7 +319,7 @@ export default function PlanPage() {
           href="/"
           className="min-h-[56px] inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base active:scale-95 transition-all self-stretch sm:self-auto cursor-pointer"
         >
-          ← Dashboard
+          {tPlan("backToDashboard")}
         </Link>
       </div>
 
@@ -326,15 +328,14 @@ export default function PlanPage() {
         <div className="flex items-center gap-3 bg-[#FEF3C7] border border-[#FCD34D] rounded-2xl px-4 py-3 text-sm text-[#92400E]">
           <ClockIcon className="w-5 h-5 shrink-0" />
           <span className="flex-1">
-            Showing last saved plan{" "}
-            {lastUpdatedTime ? `· Last updated ${lastUpdatedTime}` : ""}
+            {tPlan("showingSaved")}{lastUpdatedTime ? ` ${tPlan("lastUpdated", { time: lastUpdatedTime })}` : ""}
           </span>
           <button
             type="button"
             onClick={() => loadPlanData()}
             className="min-h-[40px] px-4 py-2 rounded-xl bg-[#235334] text-[#FAF7EE] font-semibold text-sm hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer"
           >
-            Try again
+            {tPlan("tryAgain")}
           </button>
         </div>
       )}
@@ -342,7 +343,7 @@ export default function PlanPage() {
       {/* Main Content */}
       {loading ? (
         <section
-          aria-label="Loading schedule"
+          aria-label={tPlan("loadingAria")}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6"
         >
           <LoadingCard />
@@ -350,34 +351,32 @@ export default function PlanPage() {
           <LoadingCard />
         </section>
       ) : error ? (
-        <section aria-label="Error loading schedule">
+        <section aria-label={tPlan("errorAria")}>
           <ErrorNotice message={error} onRetry={loadPlanData} />
         </section>
       ) : totalCount === 0 ? (
         <section
-          aria-label="No watering scheduled"
+          aria-label={tPlan("emptyTitle")}
           className="bg-white p-8 sm:p-12 rounded-3xl border border-[#DCD6C0] text-center flex flex-col items-center justify-center gap-3 shadow-sm"
         >
           <div className="w-16 h-16 rounded-3xl bg-[#FAF7EE] border border-[#DCD6C0] flex items-center justify-center text-[#235334] mb-2">
             <DropIcon className="w-8 h-8 text-[#235334]" />
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-[#1B2D21]">
-            No watering scheduled
+            {tPlan("emptyTitle")}
           </h2>
           <p className="text-sm sm:text-base text-[#5F6E62] max-w-md">
-            All fields currently have adequate soil moisture, or rain is forecast.
-            The timetable will update automatically when fields need water.
+            {tPlan("emptyDescription")}
           </p>
         </section>
       ) : (
         <div className="flex flex-col gap-8">
           {todayItems.length > 0 && (
-            <section aria-label="Today's irrigation schedule" className="flex flex-col gap-4">
+            <section aria-label={tPlan("todayAria")} className="flex flex-col gap-4">
               <div className="flex items-center justify-between px-0.5">
-                <h2 className="text-xl font-bold text-[#1B2D21]">Today</h2>
+                <h2 className="text-xl font-bold text-[#1B2D21]">{tPlan("today")}</h2>
                 <span className="text-xs font-semibold text-[#5F6E62] bg-[#EFEAD8] px-3 py-1 rounded-full border border-[#D1CAAD]">
-                  {todayItems.length}{" "}
-                  {todayItems.length === 1 ? "session" : "sessions"}
+                  {tPlan("sessionCount", { count: todayItems.length })}
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
@@ -411,12 +410,11 @@ export default function PlanPage() {
           )}
 
           {tomorrowItems.length > 0 && (
-            <section aria-label="Tomorrow's irrigation schedule" className="flex flex-col gap-4">
+            <section aria-label={tPlan("tomorrowAria")} className="flex flex-col gap-4">
               <div className="flex items-center justify-between px-0.5">
-                <h2 className="text-xl font-bold text-[#1B2D21]">Tomorrow</h2>
+                <h2 className="text-xl font-bold text-[#1B2D21]">{tPlan("tomorrow")}</h2>
                 <span className="text-xs font-semibold text-[#5F6E62] bg-[#EFEAD8] px-3 py-1 rounded-full border border-[#D1CAAD]">
-                  {tomorrowItems.length}{" "}
-                  {tomorrowItems.length === 1 ? "session" : "sessions"}
+                  {tPlan("sessionCount", { count: tomorrowItems.length })}
                 </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
@@ -436,11 +434,8 @@ export default function PlanPage() {
           )}
 
           <div className="p-4 rounded-2xl bg-[#FAF7EE] border border-[#DCD6C0] text-xs sm:text-sm text-[#5F6E62] flex items-center gap-3">
-            <span className="font-bold text-[#235334]">Note:</span>
-            <p>
-              Tapping &quot;Done&quot; records your irrigation to the farm log.
-              Timetable updates automatically as conditions change.
-            </p>
+            <span className="font-bold text-[#235334]">{tPlan("noteLabel")}</span>
+            <p>{tPlan("noteText")}</p>
           </div>
         </div>
       )}

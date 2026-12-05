@@ -86,7 +86,7 @@ function getSeverityPillIcon(severity: AlertSeverity) {
 
 export default function RecentAlerts({ alerts }: RecentAlertsProps) {
   const tAlerts = useTranslations("alerts");
-  const tTimeAgo = useTranslations("timeAgo");
+  const tTimeAgo = useTranslations("alerts.timeAgo");
   // Show at most 3 alerts (backend already sorts active first, newest first)
   const items = alerts.slice(0, 3);
 

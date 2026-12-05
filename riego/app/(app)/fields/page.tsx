@@ -37,6 +37,7 @@ interface FieldItem {
 
 export default function FieldsPage() {
   const t = useTranslations();
+  const tFields = useTranslations("fields");
   const [items, setItems] = useState<FieldItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +78,9 @@ export default function FieldsPage() {
         try {
           const res = await reversePlace(f.latitude, f.longitude);
           if (res && res.name) {
-            const label = res.state ? `Near ${res.name}, ${res.state}` : `Near ${res.name}`;
+            const label = res.state
+              ? tFields("nearPlaceWithState", { name: res.name, state: res.state })
+              : tFields("nearPlace", { name: res.name });
             placeNameCache[f.id] = label;
             setPlaceNames((prev) => ({ ...prev, [f.id]: label }));
           }
@@ -151,12 +154,12 @@ export default function FieldsPage() {
         }));
         setItems(fieldItems);
       } else {
-        setError(err?.message || "Could not reach the server. Check your internet and try again.");
+        setError(err?.message || tFields("loadError"));
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [tFields]);
 
   useEffect(() => {
     loadFieldsData();
@@ -227,7 +230,7 @@ export default function FieldsPage() {
   const handleSaveLocation = async () => {
     if (!selectedFieldForLocation) return;
     if (!newLocation || newLocation.latitude == null || newLocation.longitude == null) {
-      setLocationModalError("Please select or search for a location first.");
+      setLocationModalError(tFields("selectLocationFirst"));
       return;
     }
 
@@ -263,7 +266,7 @@ export default function FieldsPage() {
       await loadFieldsData();
     } catch (err: any) {
       setLocationModalError(
-        err?.message || "Could not save the location. Check your connection and try again."
+        err?.message || tFields("saveLocationError")
       );
     } finally {
       setSavingLocation(false);
@@ -277,15 +280,14 @@ export default function FieldsPage() {
         <div className="flex items-center gap-3 bg-[#FEF3C7] border border-[#FCD34D] rounded-2xl px-4 py-3 text-sm text-[#92400E]">
           <ClockIcon className="w-5 h-5 shrink-0" />
           <span className="flex-1">
-            Showing last saved data{" "}
-            {lastUpdatedTime ? `· Last updated ${lastUpdatedTime}` : ""}
+            {tFields("showingSaved")}{lastUpdatedTime ? ` ${tFields("lastUpdated", { time: lastUpdatedTime })}` : ""}
           </span>
           <button
             type="button"
             onClick={() => loadFieldsData()}
             className="min-h-[40px] px-4 py-2 rounded-xl bg-[#235334] text-[#FAF7EE] font-semibold text-sm hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer"
           >
-            Try again
+            {tFields("tryAgain")}
           </button>
         </div>
       )}
@@ -303,12 +305,12 @@ export default function FieldsPage() {
               </h1>
               {!loading && !error && (
                 <span className="text-xs font-bold text-[#235334] bg-[#EAF5EB] px-2.5 py-0.5 rounded-full border border-[#A3D9A5]">
-                  {items.length} Registered
+                  {tFields("registeredCount", { count: items.length })}
                 </span>
               )}
             </div>
             <p className="text-xs sm:text-sm text-[#5F6E62]">
-              Manage your agricultural plots and soil moisture sensors
+              {tFields("subtitle")}
             </p>
           </div>
         </div>
@@ -319,27 +321,27 @@ export default function FieldsPage() {
           className="min-h-[56px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-[#235334] text-[#FAF7EE] font-bold text-base shadow-sm hover:bg-[#1A3E27] active:scale-95 transition-all self-stretch sm:self-auto cursor-pointer"
         >
           <span className="text-xl" aria-hidden="true">+</span>
-          <span>Add Field</span>
+          <span>{tFields("addField")}</span>
         </Link>
       </div>
 
       {/* Main Content Area */}
       {loading ? (
         // Loading State: 3 skeleton cards
-        <section aria-label="Loading fields" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+        <section aria-label={tFields("loadingAria")} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
           <LoadingCard />
           <LoadingCard />
           <LoadingCard />
         </section>
       ) : error ? (
         // Error State: Farmer-friendly ErrorNotice with working "Try again"
-        <section aria-label="Error loading fields" className="w-full">
+        <section aria-label={tFields("errorAria")} className="w-full">
           <ErrorNotice message={error} onRetry={loadFieldsData} />
         </section>
       ) : items.length === 0 ? (
         // Empty State: Plain card with icon, message, and Add Field button
         <section
-          aria-label="No fields registered"
+          aria-label={tFields("emptyAria")}
           className="w-full bg-white rounded-3xl p-8 sm:p-12 border border-[#DCD6C0] shadow-sm flex flex-col items-center text-center gap-4"
         >
           <div className="w-16 h-16 rounded-3xl bg-[#FAF7EE] border border-[#DCD6C0] flex items-center justify-center text-2xl font-bold text-[#235334]">
@@ -347,10 +349,10 @@ export default function FieldsPage() {
           </div>
           <div className="max-w-md">
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#1B2D21]">
-              No fields yet
+              {tFields("emptyTitle")}
             </h2>
             <p className="text-sm text-[#5F6E62] mt-1.5">
-              Add your first agricultural plot to begin tracking soil moisture and receiving automated irrigation advice.
+              {tFields("emptyDescription")}
             </p>
           </div>
           <Link
@@ -358,12 +360,12 @@ export default function FieldsPage() {
             className="min-h-[56px] mt-2 inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl bg-[#235334] text-[#FAF7EE] font-bold text-base shadow-sm hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer"
           >
             <span className="text-xl" aria-hidden="true">+</span>
-            <span>Add Field</span>
+            <span>{tFields("addField")}</span>
           </Link>
         </section>
       ) : (
         // Normal State: Grid of registered field cards + register another card
-        <section aria-label="Registered fields list" className="flex flex-col gap-4">
+        <section aria-label={tFields("listAria")} className="flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
             {items.map(({ field, conditions, conditionsError, trendData }) => (
               <FieldCard
@@ -387,10 +389,10 @@ export default function FieldsPage() {
                 +
               </div>
               <span className="font-extrabold text-[#235334] text-base">
-                + Register Another Field
+                {tFields("registerAnother")}
               </span>
               <span className="text-xs text-[#5F6E62]">
-                Connect crop, soil, and sensor
+                {tFields("registerAnotherSubtitle")}
               </span>
             </Link>
           </div>
@@ -399,10 +401,8 @@ export default function FieldsPage() {
 
       {/* Sensor advisory note */}
       <div className="p-4 rounded-2xl bg-[#EFEAD8] border border-[#D1CAAD] text-xs sm:text-sm text-[#5F6E62] flex items-center gap-3">
-        <span className="font-bold text-[#235334]">Note:</span>
-        <p>
-          Telemetry updates automatically as fresh soil sensor readings and weather forecasts are fetched.
-        </p>
+        <span className="font-bold text-[#235334]">{tFields("noteLabel")}</span>
+        <p>{tFields("noteText")}</p>
       </div>
 
       {/* Manual soil moisture reading pop-up modal */}
@@ -427,14 +427,17 @@ export default function FieldsPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="location-modal-title" className="text-xl font-extrabold text-[#1B2D21]">
-                  Change field location
+                  {tFields("locationModalTitle")}
                 </h2>
                 <p className="text-sm text-[#5F6E62] mt-1">
-                  Updating coordinates updates weather forecasts and irrigation advice for{" "}
-                  <span className="font-semibold text-[#1B2D21]">
-                    {selectedFieldForLocation.nickname || `Field ${selectedFieldForLocation.id}`}
-                  </span>
-                  .
+                  {tFields.rich("locationModalSubtitle", {
+                    fieldName:
+                      selectedFieldForLocation.nickname ||
+                      tFields("fieldFallback", { id: selectedFieldForLocation.id }),
+                    bold: (chunks) => (
+                      <span className="font-semibold text-[#1B2D21]">{chunks}</span>
+                    ),
+                  })}
                 </p>
               </div>
               <button
@@ -442,7 +445,7 @@ export default function FieldsPage() {
                 onClick={handleCloseLocationModal}
                 disabled={savingLocation}
                 className="w-10 h-10 rounded-xl bg-[#FAF7EE] border border-[#DCD6C0] flex items-center justify-center text-[#5F6E62] hover:text-[#1B2D21] hover:bg-[#F2EDDC] transition-all cursor-pointer shrink-0"
-                aria-label="Close dialog"
+                aria-label={tFields("closeDialogAria")}
               >
                 <CloseIcon className="w-5 h-5" />
               </button>
@@ -467,9 +470,9 @@ export default function FieldsPage() {
                 className="min-h-[56px] w-full rounded-2xl bg-[#235334] text-[#FAF7EE] font-bold text-base hover:bg-[#1A3E27] active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 {savingLocation ? (
-                  <span>Saving location...</span>
+                  <span>{tFields("savingLocation")}</span>
                 ) : (
-                  <span>Save location</span>
+                  <span>{tFields("saveLocation")}</span>
                 )}
               </button>
 
@@ -479,7 +482,7 @@ export default function FieldsPage() {
                 disabled={savingLocation}
                 className="min-h-[56px] w-full sm:w-auto sm:px-6 rounded-2xl bg-[#FAF7EE] text-[#1B2D21] font-bold text-base border border-[#DCD6C0] hover:bg-[#F2EDDC] active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center cursor-pointer"
               >
-                Cancel
+                {tFields("cancel")}
               </button>
             </div>
           </div>

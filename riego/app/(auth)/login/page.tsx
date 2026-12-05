@@ -7,12 +7,14 @@
 import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import Logo from "@/components/Logo";
 import { AlertIcon } from "@/components/icons";
 import OtpInput from "@/components/OtpInput";
 import { requestOtp, verifyOtp, ApiError } from "@/lib/api";
 import { saveSession, clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
+import { hasLocaleCookie, isSupportedLocale, setLocaleCookie } from "@/lib/locale";
 
 export default function LoginPage() {
   return (
@@ -25,6 +27,7 @@ export default function LoginPage() {
 function LoginInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useTranslations("login");
 
   // Screen 1 = Phone number, Screen 2 = OTP
   const [step, setStep] = useState<1 | 2>(1);
@@ -59,7 +62,7 @@ function LoginInner() {
   const validatePhone = (): boolean => {
     if (!/^[6-9]\d{9}$/.test(phone)) {
       setPhoneNotFound(false);
-      setPhoneError("Phone must be 10 digits starting with 6, 7, 8 or 9");
+      setPhoneError(t("phoneValidation"));
       return false;
     }
     setPhoneError("");
@@ -84,14 +87,14 @@ function LoginInner() {
       if (err instanceof ApiError) {
         if (err.status === 404) {
           setPhoneNotFound(true);
-          setPhoneError("No account found for this number. Sign up first.");
+          setPhoneError(t("phoneNotFoundFallback"));
         } else if (err.status === 0) {
-          setPhoneError("Could not reach the server. Check your internet and try again.");
+          setPhoneError(t("networkError"));
         } else {
-          setPhoneError(err.message || "Something went wrong. Please try again.");
+          setPhoneError(err.message || t("genericError"));
         }
       } else {
-        setPhoneError("Something went wrong. Please try again.");
+        setPhoneError(t("genericError"));
       }
     } finally {
       setSending(false);
@@ -116,6 +119,9 @@ function LoginInner() {
         village: res.farmer.village,
         preferred_language: res.farmer.preferred_language,
       });
+      if (!hasLocaleCookie() && isSupportedLocale(res.farmer.preferred_language)) {
+        setLocaleCookie(res.farmer.preferred_language);
+      }
       router.replace("/");
     } catch (err) {
       if (err instanceof ApiError) {
@@ -123,19 +129,19 @@ function LoginInner() {
           // Wrong code or expired OTP
           const msg = err.message.toLowerCase();
           if (msg.includes("incorrect") || msg.includes("wrong") || msg.includes("otp")) {
-            setOtpError("That code is not correct. Try again.");
+            setOtpError(t("otpIncorrect"));
           } else if (msg.includes("expired")) {
-            setOtpError("That code has expired. Request a new one.");
+            setOtpError(t("otpExpired"));
           } else {
             setOtpError(err.message);
           }
         } else if (err.status === 0) {
-          setOtpError("Could not reach the server. Check your internet and try again.");
+          setOtpError(t("networkError"));
         } else {
-          setOtpError(err.message || "Something went wrong. Please try again.");
+          setOtpError(err.message || t("genericError"));
         }
       } else {
-        setOtpError("Something went wrong. Please try again.");
+        setOtpError(t("genericError"));
       }
       setOtp(""); // Clear boxes on incorrect attempt
     } finally {
@@ -152,13 +158,13 @@ function LoginInner() {
       setResendTimer(30);
       setOtp("");
       setOtpError("");
-      setResendFeedback("OTP sent again");
+      setResendFeedback(t("otpResent"));
       setTimeout(() => setResendFeedback(""), 3500);
     } catch (err) {
       if (err instanceof ApiError && err.status === 0) {
-        setOtpError("Could not reach the server. Check your internet and try again.");
+        setOtpError(t("networkError"));
       } else {
-        setOtpError("Could not resend the code. Please try again.");
+        setOtpError(t("resendError"));
       }
     } finally {
       setSending(false);
@@ -186,7 +192,7 @@ function LoginInner() {
               className="min-h-[56px] min-w-[56px] inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-[#235334] hover:text-[#1A3E27] py-2 px-1 rounded-xl transition-colors"
             >
               <span aria-hidden="true">←</span>
-              <span>Back</span>
+              <span>{t("back")}</span>
             </Link>
           ) : (
             <button
@@ -199,7 +205,7 @@ function LoginInner() {
               className="min-h-[56px] min-w-[56px] inline-flex items-center gap-1.5 text-sm sm:text-base font-bold text-[#235334] hover:text-[#1A3E27] py-2 px-1 rounded-xl transition-colors cursor-pointer"
             >
               <span aria-hidden="true">←</span>
-              <span>Back</span>
+              <span>{t("back")}</span>
             </button>
           )}
         </div>
@@ -209,7 +215,7 @@ function LoginInner() {
       {sessionReason === "session_expired" && step === 1 && (
         <div className="w-full px-4 py-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] flex items-center gap-2">
           <AlertIcon className="w-4 h-4 text-[#DC2626] shrink-0" />
-          <span className="text-sm text-[#DC2626] font-medium">Please log in again to continue.</span>
+          <span className="text-sm text-[#DC2626] font-medium">{t("sessionExpired")}</span>
         </div>
       )}
 
@@ -223,17 +229,17 @@ function LoginInner() {
             {/* Screen 1 title & subtitle */}
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1B2D21]">
-                Welcome back
+                {t("title")}
               </h1>
               <p className="text-sm sm:text-base text-[#5F6E62]">
-                Enter your phone number to log in.
+                {t("subtitle")}
               </p>
             </div>
 
             {/* Field: Phone Number */}
             <div className="flex flex-col gap-1.5">
               <label htmlFor="login-phone-input" className="text-xs sm:text-sm font-semibold text-[#5F6E62]">
-                Phone number
+                {t("phoneLabel")}
               </label>
               <div className="flex items-center gap-2">
                 {/* Fixed +91 prefix box */}
@@ -251,7 +257,7 @@ function LoginInner() {
                   pattern="[0-9]*"
                   maxLength={10}
                   required
-                  placeholder="10-digit mobile number"
+                  placeholder={t("phonePlaceholder")}
                   value={phone}
                   onChange={(e) => {
                     const digitsOnly = e.target.value.replace(/\D/g, "").slice(0, 10);
@@ -271,9 +277,9 @@ function LoginInner() {
                   <AlertIcon className="w-4 h-4 text-[#DC2626] shrink-0" />
                   {phoneNotFound ? (
                     <span>
-                      No account found for this number.{" "}
+                      {t("phoneNotFoundPrefix")}{" "}
                       <Link href="/signup" className="font-bold underline hover:text-[#991B1B]">
-                        Sign up first.
+                        {t("signUpFirst")}
                       </Link>
                     </span>
                   ) : (
@@ -293,14 +299,14 @@ function LoginInner() {
                   : "bg-[#235334] hover:bg-[#1A3E27] text-[#FAF7EE] cursor-pointer"
               }`}
             >
-              {sending ? "Sending…" : "Send OTP"}
+              {sending ? t("sending") : t("sendOtp")}
             </button>
 
             {/* Signup redirect link */}
             <p className="text-sm text-[#5F6E62] text-center mt-1">
-              New here?{" "}
+              {t("newHere")}{" "}
               <Link href="/signup" className="font-bold text-[#235334] hover:underline">
-                Sign up
+                {t("signUp")}
               </Link>
             </p>
           </form>
@@ -314,17 +320,17 @@ function LoginInner() {
             {/* Screen 2 header */}
             <div className="flex flex-col gap-1.5">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#1B2D21]">
-                Enter the OTP
+                {t("otpTitle")}
               </h1>
               <p className="text-sm sm:text-base text-[#5F6E62]">
-                We sent a 6-digit code to {formattedPhone}.
+                {t("otpSubtitle", { phone: formattedPhone })}
               </p>
             </div>
 
             {/* Demo mode badge */}
             <div className="self-start">
               <span className="text-xs sm:text-sm font-semibold text-[#5F6E62] bg-[#EFEAD8] px-3 py-1.5 rounded-xl border border-[#D1CAAD] inline-block">
-                Demo mode: use 123456
+                {t("demoMode")}
               </span>
             </div>
 
@@ -356,7 +362,7 @@ function LoginInner() {
                   : "bg-[#EFEAD8] text-[#8C9A8F] cursor-not-allowed border border-[#D1CAAD]"
               }`}
             >
-              {verifying ? "Logging in…" : "Log in"}
+              {verifying ? t("loggingIn") : t("logIn")}
             </button>
 
             {/* Secondary actions: Change phone number & Resend OTP */}
@@ -371,12 +377,12 @@ function LoginInner() {
                   }}
                   className="font-bold text-[#235334] hover:underline py-1 cursor-pointer"
                 >
-                  Change phone number
+                  {t("changePhone")}
                 </button>
 
                 {resendTimer > 0 ? (
                   <span className="text-[#5F6E62] font-medium">
-                    Resend in {resendTimer}s
+                    {t("resendIn", { seconds: resendTimer })}
                   </span>
                 ) : (
                   <button
@@ -385,7 +391,7 @@ function LoginInner() {
                     disabled={sending}
                     className="font-bold text-[#235334] hover:underline py-1 cursor-pointer disabled:opacity-50"
                   >
-                    {sending ? "Sending…" : "Resend OTP"}
+                    {sending ? t("sending") : t("resendOtp")}
                   </button>
                 )}
               </div>
