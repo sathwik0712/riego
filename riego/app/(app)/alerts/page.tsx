@@ -6,9 +6,10 @@
 // explicit Mark as read / Mark all as read actions.
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getAlerts, markAlertRead, markAllAlertsRead } from "@/lib/api";
 import { formatAlertTimeAgo } from "@/lib/alertHelpers";
+import { getAlertAction, getAlertMessage } from "@/lib/alertText";
 import { loadDashboardCache, saveDashboardCache } from "@/lib/cache";
 import { AlertSeverity, AlertType, BackendAlert } from "@/lib/types";
 import LoadingCard from "@/components/LoadingCard";
@@ -25,7 +26,7 @@ import {
 const SEVERITY_STYLE: Record<
   AlertSeverity,
   {
-    labelKey: "critical" | "warning" | "info";
+    severityKey: "critical" | "warning" | "info";
     boxBg: string;
     boxBorder: string;
     iconColor: string;
@@ -40,7 +41,7 @@ const SEVERITY_STYLE: Record<
   }
 > = {
   critical: {
-    labelKey: "critical",
+    severityKey: "critical",
     boxBg: "bg-[#FEE2E2]",
     boxBorder: "border-[#FCA5A5]",
     iconColor: "text-[#991B1B]",
@@ -54,7 +55,7 @@ const SEVERITY_STYLE: Record<
     actionText: "text-[#7F1D1D]",
   },
   warning: {
-    labelKey: "warning",
+    severityKey: "warning",
     boxBg: "bg-[#FEF3C7]",
     boxBorder: "border-[#FCD34D]",
     iconColor: "text-[#92400E]",
@@ -68,7 +69,7 @@ const SEVERITY_STYLE: Record<
     actionText: "text-[#78350F]",
   },
   info: {
-    labelKey: "info",
+    severityKey: "info",
     boxBg: "bg-[#EFF6FF]",
     boxBorder: "border-[#BAE6FD]",
     iconColor: "text-[#0369A1]",
@@ -106,7 +107,9 @@ function getSeverityIcon(severity: AlertSeverity) {
 }
 
 export default function AlertsPage() {
+  const locale = useLocale();
   const tAlerts = useTranslations("alerts");
+  const tAlertText = useTranslations("alerts.text");
   const tTimeAgo = useTranslations("alerts.timeAgo");
   const [alerts, setAlerts] = useState<BackendAlert[]>([]);
   const [activeCount, setActiveCount] = useState(0);
@@ -332,14 +335,14 @@ export default function AlertsPage() {
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border ${style.badgeBg} ${style.badgeBorder} ${style.badgeText} text-sm font-semibold`}
               >
                 {getSeverityIcon(alert.severity)}
-                <span>{tAlerts(`severity.${style.labelKey}`)}</span>
+                <span>{tAlerts(`severity.${style.severityKey}`)}</span>
               </span>
             </div>
           </div>
 
           {/* Message */}
           <p className="text-base font-semibold text-[#1B2D21] leading-relaxed break-words">
-            {alert.message}
+            {getAlertMessage(alert, tAlertText, locale)}
           </p>
 
           {/* Action */}
@@ -347,7 +350,7 @@ export default function AlertsPage() {
             className={`p-4 rounded-2xl border ${style.actionBg} ${style.actionBorder}`}
           >
             <p className={`text-sm font-semibold leading-snug break-words ${style.actionText}`}>
-              {alert.action}
+              {getAlertAction(alert, tAlertText, locale)}
             </p>
           </div>
         </div>

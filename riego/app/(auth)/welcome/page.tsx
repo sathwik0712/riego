@@ -6,6 +6,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import Logo from "@/components/Logo";
 import { DropIcon, CloudRainIcon, SpeakerIcon } from "@/components/icons";
 
@@ -16,34 +17,34 @@ const LANGUAGES = [
   { code: "kn", label: "ಕ" },
 ];
 
-// Core benefits highlight rows
-const BENEFITS = [
-  {
-    Icon: DropIcon,
-    title: "Know when to water",
-    description: "Clear advice for each field",
-  },
-  {
-    Icon: CloudRainIcon,
-    title: "Use the weather",
-    description: "Rain and heat are checked for you",
-  },
-  {
-    Icon: SpeakerIcon,
-    title: "Hear it aloud",
-    description: "Listen in Hindi, Kannada or English",
-  },
-];
-
 export default function WelcomePage() {
+  const t = useTranslations("welcome");
   const [activeLang, setActiveLang] = useState("en");
+
+  const benefits = [
+    {
+      Icon: DropIcon,
+      title: t("benefit1Title"),
+      description: t("benefit1Desc"),
+    },
+    {
+      Icon: CloudRainIcon,
+      title: t("benefit2Title"),
+      description: t("benefit2Desc"),
+    },
+    {
+      Icon: SpeakerIcon,
+      title: t("benefit3Title"),
+      description: t("benefit3Desc"),
+    },
+  ];
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden flex flex-col justify-between p-4 sm:p-6 lg:p-8">
       {/* 1. Full-screen background photo */}
       <Image
         src="/welcome-field.jpeg"
-        alt="Irrigation sprinkler watering a green field at sunset"
+        alt={t("bgAlt")}
         fill
         priority
         className="object-cover"
@@ -67,7 +68,7 @@ export default function WelcomePage() {
           <div
             className="flex items-center h-11 bg-white/15 backdrop-blur-md border border-white/25 rounded-xl p-1 shadow-sm"
             role="group"
-            aria-label="Language selection"
+            aria-label={t("languageAria")}
           >
             {LANGUAGES.map((lang) => {
               const isActive = activeLang === lang.code;
@@ -96,10 +97,10 @@ export default function WelcomePage() {
             <div className="lg:col-span-7 flex flex-col items-start gap-6 sm:gap-8">
               <div className="flex flex-col gap-3 sm:gap-4">
                 <h1 className="text-4xl sm:text-5xl lg:text-5xl font-extrabold text-white tracking-tight leading-[1.15] drop-shadow-md">
-                  Water your fields at the right time
+                  {t("heroTitle")}
                 </h1>
                 <p className="text-base sm:text-lg text-white/90 leading-relaxed max-w-xl drop-shadow-sm">
-                  Simple advice for every field, in your own language.
+                  {t("heroSubtitle")}
                 </p>
               </div>
 
@@ -109,13 +110,13 @@ export default function WelcomePage() {
                   href="/signup"
                   className="min-h-[56px] w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white text-[#1B2D21] font-bold text-base sm:text-lg shadow-lg hover:bg-white/90 active:scale-95 transition-all flex items-center justify-center text-center"
                 >
-                  Sign up
+                  {t("signUp")}
                 </Link>
                 <Link
                   href="/login"
                   className="min-h-[56px] w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border-2 border-white text-white font-bold text-base sm:text-lg shadow-lg active:scale-95 transition-all flex items-center justify-center text-center"
                 >
-                  Log in
+                  {t("logIn")}
                 </Link>
               </div>
             </div>
@@ -123,7 +124,7 @@ export default function WelcomePage() {
             {/* Right Column: Three benefit rows in glass card */}
             <div className="lg:col-span-5 w-full">
               <div className="bg-white/15 backdrop-blur-md border border-white/25 rounded-3xl p-6 sm:p-7 shadow-xl flex flex-col gap-5 sm:gap-6">
-                {BENEFITS.map((benefit) => {
+                {benefits.map((benefit) => {
                   const IconComponent = benefit.Icon;
                   return (
                     <div key={benefit.title} className="flex items-center gap-4">
@@ -150,7 +151,7 @@ export default function WelcomePage() {
         {/* Footer */}
         <footer className="w-full py-2 text-center shrink-0">
           <p className="text-xs sm:text-sm text-white/80 drop-shadow-xs">
-            Built for farmers. Free to use.
+            {t("footer")}
           </p>
         </footer>
       </div>

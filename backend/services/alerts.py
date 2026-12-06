@@ -47,14 +47,18 @@ def _format_clock_time(dt: datetime) -> str:
     return f"{hour_12}:{dt.minute:02d} {ampm}"
 
 
-def _format_age(hours: float) -> str:
-    """Format elapsed hours as whole hours (< 48 h) or whole days (>= 48 h)."""
+def _age_parts(hours: float) -> tuple[int, str]:
+    """Return (age_value, age_unit) using whole hours (< 48 h) or whole days (>= 48 h)."""
     h = float(hours)
     if h < 48.0:
-        h_int = max(1, int(round(h)))
-        return "1 hour" if h_int == 1 else f"{h_int} hours"
-    days = max(1, int(round(h / 24.0)))
-    return "1 day" if days == 1 else f"{days} days"
+        return max(1, int(round(h))), "hour"
+    return max(1, int(round(h / 24.0))), "day"
+
+
+def _format_age(hours: float) -> str:
+    """Format elapsed hours as whole hours (< 48 h) or whole days (>= 48 h)."""
+    val, unit = _age_parts(hours)
+    return f"1 {unit}" if val == 1 else f"{val} {unit}s"
 
 
 def _format_rain_day(rain_in_next_hours: Optional[int]) -> Optional[str]:
@@ -75,14 +79,14 @@ def _format_rain_day(rain_in_next_hours: Optional[int]) -> Optional[str]:
 def evaluate_alert_rules(
     facts: Dict[str, Any],
     now: Optional[datetime] = None,
-) -> List[Dict[str, str]]:
+) -> List[Dict[str, Any]]:
     """Pure function: evaluate alert rules from a get_field_facts dict.
 
     Returns a list of wanted alert dicts:
-      [{"alert_type": ..., "severity": ..., "message": ..., "action": ...}, ...]
+      [{"alert_type": ..., "severity": ..., "message": ..., "action": ..., "params": ...}, ...]
     Never touches the database or network.
     """
-    wanted: List[Dict[str, str]] = []
+    wanted: List[Dict[str, Any]] = []
     now_ist = _to_ist(now)
 
     irr_type = facts.get("irrigation_type")
@@ -119,14 +123,20 @@ def evaluate_alert_rules(
             dry_limit = facts.get("dry_limit_percent")
             if dry_limit is not None:
                 tmpl = ALERT_SENTENCES["very_dry"]
+                moisture_int = int(round(float(soil_moisture)))
+                dry_limit_int = int(round(float(dry_limit)))
                 wanted.append({
                     "alert_type": "very_dry",
                     "severity": "critical",
                     "message": tmpl["message"].format(
-                        moisture=int(round(float(soil_moisture))),
-                        dry_limit=int(round(float(dry_limit))),
+                        moisture=moisture_int,
+                        dry_limit=dry_limit_int,
                     ),
                     "action": tmpl["action"],
+                    "params": {
+                        "moisture": moisture_int,
+                        "dry_limit": dry_limit_int,
+                    },
                 })
 
     # 2. sensor_offline (warning): sensor field with stale reading or never reported
@@ -138,9 +148,11 @@ def evaluate_alert_rules(
                 "severity": "warning",
                 "message": tmpl["message"],
                 "action": tmpl["action"],
+                "params": {},
             })
         elif float(reading_age_hours) > STALE_READING_HOURS:
             tmpl = ALERT_SENTENCES["sensor_offline_stale"]
+            age_value, age_unit = _age_parts(float(reading_age_hours))
             wanted.append({
                 "alert_type": "sensor_offline",
                 "severity": "warning",
@@ -148,6 +160,10 @@ def evaluate_alert_rules(
                     time_ago=_format_age(float(reading_age_hours)),
                 ),
                 "action": tmpl["action"],
+                "params": {
+                    "age_value": age_value,
+                    "age_unit": age_unit,
+                },
             })
 
     # 3. heavy_rain (info): non-rain-fed field with >= HEAVY_RAIN_MM in next 48 hours
@@ -158,23 +174,28 @@ def evaluate_alert_rules(
         except (TypeError, ValueError):
             rain_val = 0.0
         if rain_val >= HEAVY_RAIN_MM:
+            rain_mm_int = int(round(rain_val))
             day = _format_rain_day(facts.get("rain_in_next_hours"))
             if day:
                 tmpl = ALERT_SENTENCES["heavy_rain_with_day"]
                 msg = tmpl["message"].format(
-                    rain_mm=int(round(rain_val)),
+                    rain_mm=rain_mm_int,
                     day=day,
                 )
                 act = tmpl["action"]
             else:
                 tmpl = ALERT_SENTENCES["heavy_rain_no_day"]
-                msg = tmpl["message"].format(rain_mm=int(round(rain_val)))
+                msg = tmpl["message"].format(rain_mm=rain_mm_int)
                 act = tmpl["action"]
             wanted.append({
                 "alert_type": "heavy_rain",
                 "severity": "info",
                 "message": msg,
                 "action": act,
+                "params": {
+                    "rain_mm": rain_mm_int,
+                    "day": day,
+                },
             })
 
     # 4. session_due (info): pumped field, no pause, not blocked, undone session starts within SESSION_DUE_MINUTES
@@ -208,7 +229,8 @@ def evaluate_alert_rules(
 
         if due_session is not None and due_start_ist is not None:
             tmpl = ALERT_SENTENCES["session_due"]
-            field_name = facts.get("field_name") or "your field"
+            raw_field_name = facts.get("field_name")
+            field_name = raw_field_name or "your field"
             wanted.append({
                 "alert_type": "session_due",
                 "severity": "info",
@@ -217,6 +239,11 @@ def evaluate_alert_rules(
                     time=_format_clock_time(due_start_ist),
                     minutes=due_minutes,
                 ),
+                "params": {
+                    "field_name": raw_field_name if raw_field_name else None,
+                    "time": due_start_ist.strftime("%H:%M"),
+                    "minutes": due_minutes,
+                },
             })
 
     return wanted
@@ -332,6 +359,7 @@ def sync_alerts_for_field(
                     severity=alert_data["severity"],
                     message=alert_data["message"],
                     action=alert_data["action"],
+                    params=alert_data.get("params"),
                     status="active",
                 )
                 db.add(new_alert)

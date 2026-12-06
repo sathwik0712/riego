@@ -4,7 +4,9 @@
 // Displays an upcoming irrigation event, its matched field details, and a real "Done" action button
 // Follows design system: 4-tier type scale, rounded-3xl p-6 cards, line icons, >=56px touch target
 
+import { useTranslations } from "next-intl";
 import { BackendField, ScheduleItem } from "../lib/types";
+import { translateOptionValue } from "../lib/optionLabels";
 import { AlertIcon, CheckIcon, ClockIcon, DropIcon } from "./icons";
 
 interface ScheduleCardProps {
@@ -24,16 +26,18 @@ export default function ScheduleCard({
   canMarkDone = true,
   onDone,
 }: ScheduleCardProps) {
+  const tRoot = useTranslations();
+  const t = useTranslations("scheduleCard");
   // Field display title
   const displayName = matchedField
-    ? matchedField.nickname?.trim() || matchedField.name?.trim() || `Field ${matchedField.id}`
+    ? matchedField.nickname?.trim() || matchedField.name?.trim() || t("fieldFallback", { id: matchedField.id })
     : item.fieldName;
 
   const crop = matchedField?.crop;
 
   return (
     <article
-      aria-label={`Irrigation schedule for ${displayName}`}
+      aria-label={t("ariaLabel", { name: displayName })}
       className={`rounded-3xl p-5 sm:p-6 border transition-all shadow-sm flex flex-col justify-between gap-5 ${
         item.done
           ? "bg-[#FAF7EE]/70 border-[#DCD6C0]"
@@ -59,7 +63,7 @@ export default function ScheduleCard({
               {item.time}
             </h2>
             <p className="text-xs sm:text-sm font-medium text-[#5F6E62]">
-              Scheduled start
+              {t("scheduledStart")}
             </p>
           </div>
         </div>
@@ -79,16 +83,21 @@ export default function ScheduleCard({
           </span>
           {crop && (
             <span className="text-xs font-bold text-[#235334] bg-[#EAF5EB] px-2.5 py-0.5 rounded-full border border-[#A3D9A5]">
-              {crop}
+              {translateOptionValue(crop, tRoot)}
             </span>
           )}
         </div>
         <p className="text-xs sm:text-sm text-[#5F6E62]">
           {matchedField
-            ? `Plot #${matchedField.id} · ${matchedField.irrigation_method || "Irrigation"}`
+            ? t("plotWithMethod", {
+                id: matchedField.id,
+                method: matchedField.irrigation_method
+                  ? translateOptionValue(matchedField.irrigation_method, tRoot)
+                  : t("irrigationFallback"),
+              })
             : item.fieldId
-            ? `Plot #${item.fieldId}`
-            : "Scheduled irrigation"}
+            ? t("plotOnly", { id: item.fieldId })
+            : t("scheduledIrrigation")}
         </p>
       </div>
 
@@ -113,7 +122,7 @@ export default function ScheduleCard({
                 <CheckIcon className="w-4 h-4" />
               </span>
               <span className="font-extrabold text-base text-[#1E5128]">
-                Done
+                {t("done")}
               </span>
             </div>
             {item.doneAt && (
@@ -135,11 +144,11 @@ export default function ScheduleCard({
             className="w-full min-h-[56px] rounded-2xl bg-[#235334] hover:bg-[#1A3E27] active:scale-95 text-[#FAF7EE] font-bold text-base shadow-sm transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {isSaving ? (
-              <span>Saving...</span>
+              <span>{t("saving")}</span>
             ) : (
               <>
                 <CheckIcon className="w-5 h-5 text-[#FAF7EE]" />
-                <span>Done</span>
+                <span>{t("done")}</span>
               </>
             )}
           </button>
@@ -148,7 +157,7 @@ export default function ScheduleCard({
           <div className="min-h-[56px] w-full rounded-2xl bg-[#FAF7EE] border border-[#DCD6C0] text-[#5F6E62] px-4 py-3 flex items-center justify-center gap-2">
             <ClockIcon className="w-4 h-4 text-[#5F6E62] shrink-0" />
             <span className="font-semibold text-sm sm:text-base">
-              Scheduled
+              {t("scheduled")}
             </span>
           </div>
         )}

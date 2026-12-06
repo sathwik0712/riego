@@ -1,1 +1,719 @@
-{}
+{
+  "appName": "Riego",
+  "helpButtonAria": "मदद",
+  "helpLabel": "मदद",
+  "helpModal": {
+    "title": "Riego आपकी कैसे मदद करता है",
+    "tips": {
+      "tip1": "आज की सलाह बताती है कि हर खेत में पानी कब देना है।",
+      "tip2": "सलाह का कारण जानने के लिए क्यों? बटन दबाएँ।",
+      "tip3": "सलाह के बारे में पूछने के लिए सवाल पूछें बटन दबाएँ।",
+      "tip4": "अगर मिट्टी की रीडिंग पुरानी है, तो खेत के कार्ड से नई रीडिंग डालें।",
+      "tip5": "पानी देने के बाद योजना पेज पर हो गया दबाएँ।"
+    },
+    "close": "बंद करें"
+  },
+  "profileAria": "किसान की प्रोफ़ाइल",
+  "adviceHeader": "आज की सलाह",
+  "speakerAria": "सलाह को बोलकर सुनाएँ",
+  "weather": {
+    "temperatureUnit": "°C",
+    "temperatureLabel": "तापमान",
+    "forecastLabel": "पूर्वानुमान",
+    "rainLabel": "बारिश",
+    "rainYes": "हाँ",
+    "rainNo": "नहीं",
+    "humidityLabel": "हवा की नमी",
+    "next2DaysLabel": "अगले 2 दिन",
+    "todayLabel": "आज",
+    "tomorrowLabel": "कल",
+    "noRain": "बारिश नहीं",
+    "notAvailable": "उपलब्ध नहीं",
+    "ariaLabel": "अभी का मौसम",
+    "unavailable": "अभी मौसम की जानकारी उपलब्ध नहीं है",
+    "nearFields": "आपके खेतों के पास",
+    "rainForecastLabel": "बारिश का पूर्वानुमान"
+  },
+  "fieldsHeader": "मेरे खेत",
+  "moistureLabel": "नमी",
+  "statusGood": "अच्छा",
+  "statusOkay": "ठीक",
+  "statusDry": "सूखा",
+  "nav": {
+    "home": "होम",
+    "plan": "योजना",
+    "fields": "खेत",
+    "alerts": "अलर्ट"
+  },
+  "alerts": {
+    "title": "अलर्ट",
+    "subtitle": "आपके खेतों की ज़रूरी जानकारी।",
+    "loading": "अलर्ट लोड हो रहे हैं...",
+    "loadError": "अभी अलर्ट लोड नहीं हो सके। इंटरनेट जाँचें और फिर कोशिश करें।",
+    "tryAgain": "फिर कोशिश करें",
+    "showingSaved": "सहेजे हुए अलर्ट दिख रहे हैं",
+    "empty": "अभी कोई अलर्ट नहीं है। आपके खेत ठीक हैं।",
+    "recentlyResolved": "हाल में निपटाए गए",
+    "newBadge": "नया",
+    "markAsRead": "पढ़ा हुआ करें",
+    "markingRead": "सहेज रहे हैं...",
+    "markAllAsRead": "सब पढ़ा हुआ करें",
+    "markingAllRead": "सहेज रहे हैं...",
+    "markReadError": "अलर्ट को पढ़ा हुआ नहीं कर सके। फिर कोशिश करें।",
+    "markAllReadError": "सभी अलर्ट पढ़ा हुआ नहीं कर सके। फिर कोशिश करें।",
+    "activeCountSuffix": "चालू",
+    "unreadCountSuffix": "नए",
+    "severity": {
+      "critical": "ज़रूरी",
+      "warning": "चेतावनी",
+      "info": "जानकारी"
+    },
+    "recentTitle": "हाल के अलर्ट",
+    "recentSubtitle": "आपके खेतों की ताज़ा जानकारी",
+    "seeAll": "सभी देखें",
+    "tileTitle": "चालू अलर्ट",
+    "tileAllClear": "सब ठीक है",
+    "tileUrgent": "ज़रूरी",
+    "tileWarning": "चेतावनी",
+    "tileInfo": "जानकारी",
+    "timeAgo": {
+      "justNow": "अभी-अभी",
+      "minuteOne": "1 मिनट पहले",
+      "minutesSuffix": "मिनट पहले",
+      "hourOne": "1 घंटा पहले",
+      "hoursSuffix": "घंटे पहले",
+      "dayOne": "1 दिन पहले",
+      "daysSuffix": "दिन पहले"
+    },
+    "text": {
+      "veryDry": {
+        "message": "मिट्टी की नमी {moisture}% है, कम से कम {dry_limit}% होनी चाहिए।",
+        "action": "फसल स्वस्थ रखने के लिए इस खेत में जल्दी पानी दें।"
+      },
+      "sensorOffline": {
+        "staleHours": "खेत के सेंसर से {count, plural, one {# घंटे} other {# घंटे}} से कोई अपडेट नहीं आया।",
+        "staleDays": "खेत के सेंसर से {count, plural, one {# दिन} other {# दिन}} से कोई अपडेट नहीं आया।",
+        "neverMessage": "खेत के सेंसर से अभी तक कोई अपडेट नहीं आया।",
+        "action": "सेंसर जाँचें और मिट्टी की नमी खुद दर्ज करें।"
+      },
+      "heavyRain": {
+        "messageToday": "आज {rain_mm} मिमी बारिश होने की उम्मीद है।",
+        "messageTomorrow": "कल {rain_mm} मिमी बारिश होने की उम्मीद है।",
+        "messageSoon": "जल्द ही {rain_mm} मिमी बारिश होने की उम्मीद है।",
+        "action": "अगले 2 दिनों में तेज़ बारिश की उम्मीद है।"
+      },
+      "sessionDue": {
+        "message": "{fieldName} में पानी देने का समय पास है।",
+        "yourField": "आपके खेत",
+        "action": "{time} पर शुरू करें और {minutes} मिनट पानी दें।"
+      }
+    }
+  },
+  "comingSoon": {
+    "title": "जल्द आ रहा है",
+    "planDescription": "आपकी रोज़ की सिंचाई योजना और पानी की समय-सारणी सप्ताह 2 में यहाँ दिखेगी।",
+    "fieldsDescription": "सेंसर की समय-रेखा, मिट्टी की सेहत और हफ़्ते भर की सिंचाई का इतिहास यहाँ दिखेगा।",
+    "alertsDescription": "सूखे की चेतावनी, सेंसर की सूचनाएँ और पंप के अलर्ट यहाँ दिखेंगे।",
+    "backHome": "होम पर जाएँ"
+  },
+  "offline": {
+    "title": "आप ऑफ़लाइन हैं",
+    "description": "पहले देखा हुआ कोई पेज खोलें, या सिग्नल आने पर फिर कोशिश करें।",
+    "tryAgain": "फिर कोशिश करें"
+  },
+  "home": {
+    "fieldFallback": "खेत {id}",
+    "waterSentence": "{time} पर {fieldName} में {minutes} मिनट पानी दें",
+    "doneForToday": "आज का काम पूरा",
+    "needsReadingSentence": "{fieldName} के लिए मिट्टी की नई रीडिंग चाहिए",
+    "noWateringNeeded": "आज पानी देने की ज़रूरत नहीं, मिट्टी में नमी ठीक है",
+    "loadError": "सर्वर से जुड़ नहीं सके। इंटरनेट जाँचें और फिर कोशिश करें।",
+    "showingSaved": "आखिरी सहेजा हुआ डेटा दिख रहा है",
+    "tryAgain": "फिर कोशिश करें",
+    "adviceWeatherAria": "रोज़ की सिंचाई सलाह और मौसम",
+    "fieldsOverviewAria": "खेतों की नमी का सार",
+    "activeFieldsCount": "{count} चालू खेत",
+    "analyticsScheduleAria": "नमी का विश्लेषण और समय-सारणी"
+  },
+  "plan": {
+    "fieldFallback": "खेत {id}",
+    "loadError": "सिंचाई योजना लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर कोशिश करें।",
+    "fieldNotRegistered": "यह खेत अभी दर्ज नहीं है",
+    "saveError": "सिंचाई सहेज नहीं सके। फिर कोशिश करें।",
+    "title": "सिंचाई योजना",
+    "completedCount": "{total} में से {done} पूरे",
+    "subtitle": "मिट्टी की नमी और मौसम के हिसाब से पानी देने का सुझाया गया समय",
+    "backToDashboard": "← होम",
+    "showingSaved": "आखिरी सहेजी हुई योजना दिख रही है",
+    "lastUpdated": "· आखिरी अपडेट {time}",
+    "tryAgain": "फिर कोशिश करें",
+    "loadingAria": "समय-सारणी लोड हो रही है",
+    "errorAria": "समय-सारणी लोड करने में गड़बड़",
+    "emptyTitle": "पानी देने का कोई समय तय नहीं",
+    "emptyDescription": "सभी खेतों में अभी मिट्टी की नमी ठीक है, या बारिश का अनुमान है। जब खेतों को पानी चाहिए होगा, समय-सारणी अपने-आप बदल जाएगी।",
+    "todayAria": "आज की सिंचाई समय-सारणी",
+    "today": "आज",
+    "sessionCount": "{count, plural, one {# बार} other {# बार}}",
+    "tomorrowAria": "कल की सिंचाई समय-सारणी",
+    "tomorrow": "कल",
+    "noteLabel": "ध्यान दें:",
+    "noteText": "हो गया दबाने पर आपकी सिंचाई खेत के रिकॉर्ड में दर्ज हो जाती है। हालात बदलने पर समय-सारणी अपने-आप बदलती है।"
+  },
+  "advice": {
+    "ariaLabel": "आज की सिंचाई सलाह",
+    "loadingRecommendations": "सिंचाई सलाह लोड हो रही है...",
+    "lastUpdated": "आखिरी अपडेट {time}",
+    "recently": "अभी हाल ही में",
+    "counter": "{total} में से {current}",
+    "moreSessionsAria": "{count} और तय सिंचाई समय देखें",
+    "moreBadge": "+{count} और",
+    "enterSoilReading": "मिट्टी की रीडिंग डालें",
+    "hide": "छिपाएँ",
+    "why": "क्यों?",
+    "loadingExplanation": "कारण लोड हो रहा है...",
+    "errorOffline": "इंटरनेट नहीं है। जुड़ने पर फिर कोशिश करें।",
+    "errorGeneric": "कारण लोड नहीं हो सका। फिर कोशिश करें।",
+    "tryAgain": "फिर कोशिश करें",
+    "actionWater": "पानी दें",
+    "actionWait": "रुकें",
+    "actionCheck": "जाँचें",
+    "askQuestion": "सवाल पूछें",
+    "previousAria": "पिछली सलाह",
+    "itemsAria": "सलाह की सूची",
+    "itemAria": "सलाह {total} में से {current}",
+    "nextAria": "अगली सलाह"
+  },
+  "ask": {
+    "askButton": "सवाल पूछें",
+    "title": "{fieldName} के बारे में पूछें",
+    "minimiseAria": "छोटा करें",
+    "closeAria": "बंद करें",
+    "emptyPrompt": "आज की सलाह के बारे में पूछें।",
+    "findingAnswer": "जवाब ढूँढ रहे हैं...",
+    "errorOffline": "इंटरनेट नहीं है। जुड़ने पर फिर कोशिश करें।",
+    "errorGeneric": "जवाब नहीं मिल सका। फिर कोशिश करें।",
+    "inputPlaceholder": "इस सलाह के बारे में सवाल पूछें",
+    "sendAria": "सवाल भेजें"
+  },
+  "fieldStatus": {
+    "noData": "कोई डेटा नहीं",
+    "justNow": "अभी-अभी",
+    "minutesAgo": "{count, plural, one {# मिनट पहले} other {# मिनट पहले}}",
+    "hoursAgo": "{count, plural, one {# घंटा पहले} other {# घंटे पहले}}",
+    "daysAgo": "{count, plural, one {# दिन पहले} other {# दिन पहले}}",
+    "couldNotLoad": "लोड नहीं हो सका",
+    "noReadingYet": "अभी कोई रीडिंग नहीं",
+    "dry": "सूखा",
+    "okay": "ठीक",
+    "good": "अच्छा",
+    "oldReading": "पुरानी रीडिंग"
+  },
+  "fields": {
+    "nearPlaceWithState": "{name}, {state} के पास",
+    "nearPlace": "{name} के पास",
+    "loadError": "सर्वर से जुड़ नहीं सके। इंटरनेट जाँचें और फिर कोशिश करें।",
+    "selectLocationFirst": "पहले कोई जगह चुनें या खोजें।",
+    "saveLocationError": "जगह सहेज नहीं सके। कनेक्शन जाँचें और फिर कोशिश करें।",
+    "showingSaved": "आखिरी सहेजा हुआ डेटा दिख रहा है",
+    "lastUpdated": "· आखिरी अपडेट {time}",
+    "tryAgain": "फिर कोशिश करें",
+    "registeredCount": "{count} दर्ज",
+    "subtitle": "अपने खेत और मिट्टी की नमी वाले सेंसर संभालें",
+    "addField": "खेत जोड़ें",
+    "loadingAria": "खेत लोड हो रहे हैं",
+    "errorAria": "खेत लोड करने में गड़बड़",
+    "emptyAria": "कोई खेत दर्ज नहीं",
+    "emptyTitle": "अभी कोई खेत नहीं",
+    "emptyDescription": "मिट्टी की नमी देखने और अपने-आप सिंचाई की सलाह पाने के लिए अपना पहला खेत जोड़ें।",
+    "listAria": "दर्ज खेतों की सूची",
+    "registerAnother": "+ एक और खेत दर्ज करें",
+    "registerAnotherSubtitle": "फसल, मिट्टी और सेंसर जोड़ें",
+    "noteLabel": "ध्यान दें:",
+    "noteText": "मिट्टी के सेंसर की नई रीडिंग और मौसम का पूर्वानुमान आते ही जानकारी अपने-आप बदल जाती है।",
+    "locationModalTitle": "खेत की जगह बदलें",
+    "locationModalSubtitle": "जगह बदलने से <bold>{fieldName}</bold> के लिए मौसम का पूर्वानुमान और सिंचाई सलाह भी बदल जाएगी।",
+    "fieldFallback": "खेत {id}",
+    "closeDialogAria": "विंडो बंद करें",
+    "savingLocation": "जगह सहेज रहे हैं...",
+    "saveLocation": "जगह सहेजें",
+    "cancel": "रद्द करें"
+  },
+  "fieldCard": {
+    "notSownYet": "अभी बोया नहीं",
+    "keyError": "चाबी नहीं बन सकी। फिर कोशिश करें।",
+    "fieldFallback": "खेत {id}",
+    "defaultArea": "2.5 एकड़",
+    "planningStage": "योजना का चरण",
+    "vegetative": "बढ़वार",
+    "locationNotSet": "जगह तय नहीं",
+    "progressAriaPercent": "{fieldName} की मिट्टी की नमी {percent}%",
+    "progressAriaUnavailable": "{fieldName} की मिट्टी की नमी उपलब्ध नहीं",
+    "trendLabel": "7 दिन का रुझान",
+    "notEnoughData": "अभी पर्याप्त डेटा नहीं",
+    "sensorLabel": "सेंसर",
+    "sensorManual": "हाथ से",
+    "sensorNone": "कोई नहीं",
+    "sensorStale": "पुराना",
+    "sensorOnline": "चालू",
+    "lastReadingLabel": "आखिरी रीडिंग",
+    "sownLabel": "बुवाई",
+    "stageLabel": "चरण",
+    "areaLabel": "क्षेत्रफल",
+    "deviceLabel": "डिवाइस",
+    "newSensorKey": "नई सेंसर चाबी",
+    "changeLocation": "जगह बदलें",
+    "enterReading": "रीडिंग डालें",
+    "confirmKeyTitle": "पुरानी चाबी काम करना बंद कर देगी। नई चाबी बनाएँ?",
+    "cancel": "रद्द करें",
+    "makingKey": "चाबी बन रही है...",
+    "confirmYes": "हाँ"
+  },
+  "manualReading": {
+    "presetDryLabel": "सूखी",
+    "presetDryHint": "भुरभुरी",
+    "presetOkayLabel": "ठीक",
+    "presetOkayHint": "नम",
+    "presetWetLabel": "गीली",
+    "presetWetHint": "चिपचिपी",
+    "fieldFallback": "खेत {id}",
+    "validationRange": "0 से 100 के बीच कोई संख्या डालें",
+    "saveError": "रीडिंग सहेज नहीं सके। फिर कोशिश करें।",
+    "title": "मिट्टी की नमी डालें",
+    "closeAria": "बंद करें",
+    "readingSaved": "रीडिंग सहेज ली गई",
+    "moistureRecorded": "दर्ज की गई नमी:",
+    "done": "हो गया",
+    "enterAnother": "एक और डालें",
+    "quickEstimate": "जल्दी अंदाज़ा",
+    "inputLabel": "नमी का प्रतिशत (0 से 100)",
+    "inputPlaceholder": "जैसे 45",
+    "tipLabel": "सुझाव:",
+    "tipText": "उँगली को मिट्टी में लगभग 5 सेमी अंदर डालें। भुरभुरी और सूखी मिट्टी लगभग 20, नम लगभग 50, और गीली-चिपचिपी लगभग 80 है।",
+    "saving": "सहेज रहे हैं...",
+    "saveReading": "रीडिंग सहेजें"
+  },
+  "login": {
+    "phoneValidation": "फ़ोन नंबर 10 अंकों का हो और 6, 7, 8 या 9 से शुरू हो",
+    "phoneNotFoundFallback": "इस नंबर पर कोई खाता नहीं मिला। पहले साइन अप करें।",
+    "networkError": "सर्वर से जुड़ नहीं सके। इंटरनेट जाँचें और फिर कोशिश करें।",
+    "genericError": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
+    "otpIncorrect": "यह कोड सही नहीं है। फिर कोशिश करें।",
+    "otpExpired": "यह कोड खत्म हो गया है। नया कोड मँगाएँ।",
+    "otpResent": "OTP फिर से भेजा गया",
+    "resendError": "कोड फिर से नहीं भेज सके। फिर कोशिश करें।",
+    "back": "वापस",
+    "sessionExpired": "आगे बढ़ने के लिए फिर से लॉग इन करें।",
+    "title": "वापसी पर स्वागत है",
+    "subtitle": "लॉग इन करने के लिए अपना फ़ोन नंबर डालें।",
+    "phoneLabel": "फ़ोन नंबर",
+    "phonePlaceholder": "10 अंकों का मोबाइल नंबर",
+    "phoneNotFoundPrefix": "इस नंबर पर कोई खाता नहीं मिला।",
+    "signUpFirst": "पहले साइन अप करें।",
+    "sending": "भेज रहे हैं…",
+    "sendOtp": "OTP भेजें",
+    "newHere": "नए हैं?",
+    "signUp": "साइन अप",
+    "otpTitle": "OTP डालें",
+    "otpSubtitle": "हमने {phone} पर 6 अंकों का कोड भेजा है।",
+    "demoMode": "डेमो मोड: 123456 डालें",
+    "loggingIn": "लॉग इन हो रहा है…",
+    "logIn": "लॉग इन",
+    "changePhone": "फ़ोन नंबर बदलें",
+    "resendIn": "{seconds} सेकंड में फिर भेजें",
+    "resendOtp": "OTP फिर भेजें"
+  },
+  "signup": {
+    "nameValidation": "नाम 2 से 60 अक्षरों के बीच होना चाहिए",
+    "phoneValidation": "फ़ोन नंबर 10 अंकों का हो और 6, 7, 8 या 9 से शुरू हो",
+    "villageValidation": "गाँव 2 से 60 अक्षरों के बीच होना चाहिए",
+    "otpIncorrect": "यह कोड सही नहीं है। फिर कोशिश करें।",
+    "phoneExists": "इस फ़ोन नंबर पर पहले से खाता है।",
+    "networkError": "सर्वर से जुड़ नहीं सके। इंटरनेट जाँचें और फिर कोशिश करें।",
+    "genericError": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
+    "otpResent": "OTP फिर से भेजा गया",
+    "back": "वापस",
+    "stepBadge": "चरण {step} / 2",
+    "title": "अपना खाता बनाएँ",
+    "subtitle": "हमें अपने बारे में थोड़ा बताएँ।",
+    "nameLabel": "पूरा नाम",
+    "namePlaceholder": "आपका पूरा नाम",
+    "phoneLabel": "फ़ोन नंबर",
+    "phonePlaceholder": "10 अंकों का मोबाइल नंबर",
+    "logInInstead": "इसके बजाय लॉग इन करें।",
+    "villageLabel": "गाँव या ज़िला",
+    "villagePlaceholder": "आपका गाँव या ज़िला",
+    "languageLabel": "पसंदीदा भाषा",
+    "sendOtp": "OTP भेजें",
+    "alreadyHaveAccount": "पहले से खाता है?",
+    "logIn": "लॉग इन",
+    "otpTitle": "OTP डालें",
+    "otpSubtitle": "हमने {phone} पर 6 अंकों का कोड भेजा है।",
+    "demoMode": "डेमो मोड: 123456 डालें",
+    "creatingAccount": "खाता बन रहा है…",
+    "verify": "सत्यापित करें",
+    "changePhone": "फ़ोन नंबर बदलें",
+    "resendIn": "{seconds} सेकंड में फिर भेजें",
+    "resendOtp": "OTP फिर भेजें",
+    "successTitle": "खाता बन गया",
+    "welcomeName": "स्वागत है, {name}",
+    "goToFarm": "मेरे खेत पर जाएँ"
+  },
+  "fieldForm": {
+    "steps": {
+      "step1": "खेत की बुनियादी जानकारी",
+      "step1Short": "खेत",
+      "step2": "फसल",
+      "step2Short": "फसल",
+      "step3": "मिट्टी और पानी",
+      "step3Short": "मिट्टी",
+      "step4": "सेंसर डिवाइस",
+      "step4Short": "सेंसर",
+      "step5": "जाँचें और सहेजें",
+      "step5Short": "जाँच",
+      "stepOf": "चरण {current} / 5",
+      "percentComplete": "{percent}% पूरा",
+      "next": "आगे: {title}"
+    },
+    "errors": {
+      "locationRequired": "आगे बढ़ने के लिए जगह चुनें (GPS इस्तेमाल करें या जगह खोजें)।",
+      "areaRequired": "खेत का सही क्षेत्रफल डालें (0 से ज़्यादा)।",
+      "cropRequired": "नीचे दिए विकल्पों में से फसल चुनें।",
+      "sowingDateRequired": "बुवाई की तारीख चुनें या अभी बोया नहीं चुनें।",
+      "soilTypeRequired": "अपने खेत की मिट्टी का प्रकार चुनें।",
+      "waterSourceRequired": "पानी का मुख्य स्रोत चुनें।",
+      "irrigationMethodRequired": "सिंचाई का तरीका चुनें।",
+      "pumpFlowInvalid": "पंप का बहाव 0 से ज़्यादा होना चाहिए।",
+      "pumpHpInvalid": "पंप की हॉर्सपावर 0 से ज़्यादा और अधिकतम 50 होनी चाहिए।",
+      "hasSensorRequired": "बताएँ कि सेंसर डिवाइस लगा है या नहीं।",
+      "deviceIdRequired": "लगे हुए सेंसर का डिवाइस आईडी डालें।",
+      "saveGeneric": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
+      "checkStep": "कृपया इस चरण को जाँचें:"
+    },
+    "common": {
+      "optional": "वैकल्पिक",
+      "required": "* ज़रूरी",
+      "selected": "✓ चुना गया",
+      "edit": "बदलें",
+      "cancel": "रद्द करें",
+      "back": "वापस",
+      "saving": "सहेज रहे हैं...",
+      "saveField": "खेत सहेजें"
+    },
+    "success": {
+      "fieldFallback": "खेत {id}",
+      "badge": "✓ पंजीकरण पूरा",
+      "title": "खेत सफलतापूर्वक सहेजा गया!",
+      "subtitle": "<bold>{name}</bold> आपकी खेती की प्रोफ़ाइल में सहेज लिया गया है। मौसम और नमी की निगरानी अब चालू है।",
+      "fieldId": "खेत आईडी",
+      "cropAndStage": "फसल और चरण",
+      "totalArea": "कुल क्षेत्रफल",
+      "sensorDevice": "सेंसर डिवाइस",
+      "noSensor": "⏳ कोई नहीं (बाद में जोड़ सकते हैं)",
+      "backToFields": "मेरे खेतों पर वापस",
+      "registerAnother": "एक और दर्ज करें"
+    },
+    "step1": {
+      "title": "खेत की बुनियादी जानकारी",
+      "subtitle": "अपने नए खेत की पहचान, जगह और क्षेत्रफल की जानकारी दें।",
+      "fieldIdLabel": "खेत आईडी",
+      "autoGenerated": "🔒 अपने-आप बना",
+      "assignedWhenSaved": "सहेजने पर मिलेगा",
+      "notEditable": "बदला नहीं जा सकता",
+      "nicknameLabel": "खेत का नाम",
+      "nicknamePlaceholder": "जैसे बोरवेल के पास का उत्तर वाला खेत",
+      "locationLabel": "खेत की जगह",
+      "areaLabel": "खेत का क्षेत्रफल",
+      "areaPlaceholder": "जैसे 2.5"
+    },
+    "step2": {
+      "title": "फसल चुनें",
+      "subtitle": "मुख्य फसल चुनें और बुवाई की तारीख डालें ताकि पानी की ज़रूरत का हिसाब लग सके।",
+      "selectCropLabel": "फसल चुनें",
+      "selectCropHint": "आम इलाकाई फसलों में से चुनें:",
+      "sowingDateLabel": "बुवाई की तारीख",
+      "sowingDateHint": "अंदाज़े से तारीख डालें, या बताएँ कि फसल अभी बोई नहीं है:",
+      "notSownYet": "अभी बोया नहीं",
+      "calculatedStageLabel": "गणना किया गया चरण:"
+    },
+    "step3": {
+      "title": "मिट्टी और पानी की जानकारी",
+      "subtitle": "इससे Riego पानी रुकने, सोखने की रफ़्तार और सिंचाई की अवधि का अंदाज़ा लगाता है।",
+      "soilTypeLabel": "मिट्टी का प्रकार",
+      "waterSourceLabel": "पानी का स्रोत",
+      "irrigationMethodLabel": "सिंचाई का तरीका",
+      "pumpFlowLabel": "पंप का बहाव (लीटर प्रति घंटा)",
+      "pumpFlowPlaceholder": "जैसे 9000",
+      "dontKnow": "मुझे नहीं पता",
+      "pumpHpLabel": "पंप की हॉर्सपावर",
+      "pumpHpHint": "अगर बहाव नहीं पता, तो अपने पंप की हॉर्सपावर चुनें, हम अंदाज़ा लगा लेंगे।"
+    },
+    "step4": {
+      "title": "सेंसर डिवाइस की जानकारी",
+      "subtitle": "मिट्टी की नमी वाला IoT सेंसर जोड़ें, या अभी दर्ज करें और डिवाइस बाद में जोड़ें।",
+      "sensorInstalledLabel": "सेंसर डिवाइस लगा है?",
+      "yesInstalled": "हाँ, लगा है",
+      "yesInstalledHint": "इस खेत में मेरा सेंसर लगा है",
+      "notYet": "अभी नहीं",
+      "notYetHint": "अभी सहेजें, सेंसर बाद में जोड़ें",
+      "deviceIdLabel": "डिवाइस आईडी / सीरियल नंबर",
+      "deviceIdPlaceholder": "जैसे SN-8842-A",
+      "scanQr": "QR कोड स्कैन करें",
+      "deviceIdHint": "सेंसर के डिब्बे पर छपा सीरियल नंबर डालें, या QR कोड स्कैन करें दबाएँ (दिखावटी)।",
+      "addLaterTitle": "आप डिवाइस बाद में जोड़ सकते हैं।",
+      "addLaterBody": "आपका खेत सहेज लिया जाएगा और आपको रोज़ मौसम का पूर्वानुमान और इलाके की मिट्टी के अंदाज़े पर आधारित फसल सलाह मिलती रहेगी।"
+    },
+    "review": {
+      "title": "जाँचें और खेत सहेजें",
+      "subtitle": "सहेजने से पहले सारी जानकारी जाँच लें। नीचे किसी भी हिस्से को बदल सकते हैं।",
+      "farmerIdLabel": "किसान आईडी:",
+      "yourAccount": "आपका खाता",
+      "dateLabel": "तारीख:",
+      "stageLabel": "चरण:",
+      "group1Title": "1. खेत की बुनियादी जानकारी",
+      "fieldIdLabel": "खेत आईडी:",
+      "nicknameLabel": "नाम:",
+      "none": "कोई नहीं",
+      "locationLabel": "जगह:",
+      "notChosen": "चुनी नहीं",
+      "areaSizeLabel": "क्षेत्रफल:",
+      "group2Title": "2. फसल की जानकारी",
+      "cropNameLabel": "फसल का नाम:",
+      "sowingDateLabel": "बुवाई की तारीख:",
+      "calculatedStageLabel": "गणना किया गया चरण:",
+      "group3Title": "3. मिट्टी और पानी",
+      "soilTypeLabel": "मिट्टी का प्रकार:",
+      "waterSourceLabel": "पानी का स्रोत:",
+      "irrigationMethodLabel": "सिंचाई का तरीका:",
+      "pumpLabel": "पंप:",
+      "pumpFlowValue": "{flow} लीटर प्रति घंटा",
+      "pumpHpValue": "{hp} HP (बहाव का अंदाज़ा लगाया जाएगा)",
+      "pumpDefault": "नहीं दिया (डिफ़ॉल्ट इस्तेमाल होगा)",
+      "group4Title": "4. सेंसर डिवाइस",
+      "deviceStatusLabel": "डिवाइस की स्थिति:",
+      "installed": "लगा है",
+      "notYetAddLater": "अभी नहीं (बाद में जोड़ सकते हैं)",
+      "deviceIdLabel": "डिवाइस आईडी:"
+    }
+  },
+  "options": {
+    "crop": {
+      "wheat": {
+        "label": "गेहूँ",
+        "hint": "रबी की अनाज फसल"
+      },
+      "rice": {
+        "label": "धान (चावल)",
+        "hint": "पानी की ज़्यादा ज़रूरत"
+      },
+      "tomato": {
+        "label": "टमाटर",
+        "hint": "नमी के प्रति संवेदनशील"
+      },
+      "maize": {
+        "label": "मक्का",
+        "hint": "पानी की मध्यम ज़रूरत"
+      },
+      "cotton": {
+        "label": "कपास",
+        "hint": "गहरी जड़ें, सूखा मौसम"
+      },
+      "mustard": {
+        "label": "सरसों",
+        "hint": "पानी की कम ज़रूरत"
+      },
+      "sugarcane": {
+        "label": "गन्ना",
+        "hint": "लंबी अवधि की फसल"
+      },
+      "potato": {
+        "label": "आलू",
+        "hint": "उथली जड़ें"
+      }
+    },
+    "soil": {
+      "sandy": {
+        "label": "रेतीली",
+        "hint": "हल्की बनावट, पानी जल्दी निकल जाता है"
+      },
+      "loamy": {
+        "label": "दोमट",
+        "hint": "संतुलित मिश्रण, नमी अच्छी रखती है"
+      },
+      "clay": {
+        "label": "चिकनी",
+        "hint": "भारी बनावट, पानी देर तक रोकती है"
+      }
+    },
+    "waterSource": {
+      "borewell": {
+        "label": "बोरवेल",
+        "hint": "भूजल का ट्यूबवेल / बोरवेल"
+      },
+      "canal": {
+        "label": "नहर",
+        "hint": "सरकारी या गाँव की नहर का पानी"
+      },
+      "tank": {
+        "label": "तालाब / टंकी",
+        "hint": "खेत का तालाब, झील या खुली टंकी"
+      },
+      "rainFed": {
+        "label": "सिर्फ़ बारिश पर",
+        "hint": "पूरी तरह मानसून की बारिश पर निर्भर"
+      },
+      "rainFedShort": "बारिश पर निर्भर"
+    },
+    "irrigation": {
+      "drip": {
+        "label": "ड्रिप",
+        "hint": "जड़ों के पास पाइप से बूँद-बूँद पानी"
+      },
+      "sprinkler": {
+        "label": "स्प्रिंकलर",
+        "hint": "ऊपर से फुहार"
+      },
+      "flood": {
+        "label": "बाढ़ विधि",
+        "hint": "नहर या कूड़ों से खेत में पानी भरना"
+      }
+    },
+    "areaUnit": {
+      "acres": {
+        "label": "एकड़",
+        "hint": "मानक एकड़ (43,560 वर्ग फ़ुट)"
+      },
+      "guntas": {
+        "label": "गुंटा",
+        "hint": "1 गुंटा = एकड़ का 1/40 हिस्सा"
+      }
+    },
+    "growthStage": {
+      "planning": "अभी बोया नहीं (योजना का चरण)",
+      "future": "आगे बुवाई के लिए तय",
+      "initial": "शुरुआती चरण (अंकुरण और पौध)",
+      "vegetativeStage": "बढ़वार का चरण (हरी पत्तियाँ बढ़ना)",
+      "midSeason": "मध्य मौसम / फूल आने का चरण",
+      "notSownYet": "अभी बोया नहीं",
+      "germination": "अंकुरण",
+      "vegetative": "बढ़वार",
+      "flowering": "फूल आना",
+      "maturity": "पकना"
+    }
+  },
+  "apiErrors": {
+    "pleaseLogInAgain": "फिर से लॉग इन करें",
+    "generic": "कुछ गड़बड़ हो गई। फिर कोशिश करें।",
+    "notFound": "चीज़ नहीं मिली।",
+    "network": "सर्वर से जुड़ नहीं सके। इंटरनेट जाँचें और फिर कोशिश करें।"
+  },
+  "newField": {
+    "backToFields": "मेरे खेतों पर वापस",
+    "title": "नया खेत दर्ज करें",
+    "subtitle": "AI सिंचाई सलाह पाने के लिए अपने खेत और सेंसर की जानकारी भरें।"
+  },
+  "welcome": {
+    "benefit1Title": "जानें कब पानी देना है",
+    "benefit1Desc": "हर खेत के लिए साफ़ सलाह",
+    "benefit2Title": "मौसम का इस्तेमाल",
+    "benefit2Desc": "बारिश और गर्मी आपके लिए जाँची जाती है",
+    "benefit3Title": "बोलकर सुनें",
+    "benefit3Desc": "हिन्दी, कन्नड़ या अंग्रेज़ी में सुनें",
+    "bgAlt": "सूर्यास्त के समय हरे खेत में पानी देता स्प्रिंकलर",
+    "languageAria": "भाषा चुनें",
+    "heroTitle": "अपने खेतों को सही समय पर पानी दें",
+    "heroSubtitle": "हर खेत के लिए आसान सलाह, आपकी अपनी भाषा में।",
+    "signUp": "साइन अप",
+    "logIn": "लॉग इन",
+    "footer": "किसानों के लिए बनाया गया। इस्तेमाल मुफ़्त है।"
+  },
+  "common": {
+    "tryAgain": "फिर कोशिश करें",
+    "loadingAria": "लोड हो रहा है...",
+    "languageSelectionAria": "भाषा चुनें",
+    "logOut": "लॉग आउट"
+  },
+  "locationPicker": {
+    "searchError": "जगह की खोज अभी उपलब्ध नहीं है। अपनी मौजूदा जगह आज़माएँ।",
+    "unsupported": "इस डिवाइस पर जगह की सुविधा नहीं है। कृपया नीचे अपनी जगह खोजें।",
+    "nearCoords": "{lat}°, {lon}° के पास",
+    "nearPlace": "{place} के पास",
+    "permissionDenied": "जगह की अनुमति नहीं दी गई। कृपया जगह की अनुमति दें या नीचे खोजें।",
+    "unavailable": "जगह की जानकारी अभी उपलब्ध नहीं है। कृपया नीचे अपनी जगह खोजें।",
+    "timeout": "जगह का अनुरोध समय पर पूरा नहीं हुआ। फिर कोशिश करें या नीचे खोजें।",
+    "genericError": "आपकी जगह नहीं मिल सकी। कृपया नीचे अपनी जगह खोजें।",
+    "locationChosen": "जगह चुनी गई",
+    "change": "बदलें",
+    "finding": "आपकी जगह ढूँढ रहे हैं…",
+    "useCurrent": "मेरी मौजूदा जगह इस्तेमाल करें",
+    "orSearch": "या खोजें",
+    "searchLabel": "जगह का नाम खोजें",
+    "searchPlaceholder": "गाँव, कस्बे या शहर का नाम",
+    "searching": "खोज रहे हैं…",
+    "noPlacesFound": "{query} के लिए कोई जगह नहीं मिली। पास का कस्बा या ज़िला आज़माएँ।",
+    "matchingPlaces": "मिलती-जुलती जगहें (चुनने के लिए दबाएँ):"
+  },
+  "otpInput": {
+    "groupAria": "6 अंकों का सत्यापन कोड",
+    "digitAria": "6 में से अंक {index}"
+  },
+  "schedulePreview": {
+    "title": "आज की समय-सारणी",
+    "subtitle": "सिंचाई का समय",
+    "seeFullPlan": "पूरी योजना देखें",
+    "emptyTitle": "पानी देने का कोई समय तय नहीं",
+    "emptySubtitle": "आज सभी खेतों में पानी पर्याप्त है।",
+    "done": "हो गया"
+  },
+  "sensorKey": {
+    "title": "आपकी सेंसर चाबी",
+    "instruction": "यह चाबी अभी सहेज लें। यह सिर्फ़ एक बार दिखती है। इसे अपने सेंसर में डालें।",
+    "copied": "कॉपी हो गई",
+    "copyKey": "चाबी कॉपी करें",
+    "savedButton": "मैंने सहेज ली"
+  },
+  "scheduleCard": {
+    "fieldFallback": "खेत {id}",
+    "ariaLabel": "{name} की सिंचाई समय-सारणी",
+    "scheduledStart": "तय शुरुआत",
+    "plotWithMethod": "खेत #{id} · {method}",
+    "irrigationFallback": "सिंचाई",
+    "plotOnly": "खेत #{id}",
+    "scheduledIrrigation": "तय सिंचाई",
+    "done": "हो गया",
+    "saving": "सहेज रहे हैं...",
+    "scheduled": "तय"
+  },
+  "summaryTiles": {
+    "rainExpected": "बारिश की उम्मीद",
+    "rainSafe": "बारिश से सुरक्षित",
+    "ariaLabel": "खेती का सार",
+    "low": "कम",
+    "averageMoisture": "औसत नमी",
+    "targetRange": "लक्ष्य 40-70%",
+    "rainForecast": "बारिश का पूर्वानुमान",
+    "next2Days": "अगले 2 दिन",
+    "check": "जाँचें",
+    "offlineCount": "{count} बंद",
+    "allOnline": "सब चालू",
+    "sensorsOnline": "चालू सेंसर"
+  },
+  "moistureChart": {
+    "styleSolid": "ठोस रेखा",
+    "styleDashed": "टूटी रेखा",
+    "styleDotted": "बिंदीदार रेखा",
+    "notEnoughData": "नमी का रुझान दिखाने के लिए अभी पर्याप्त डेटा नहीं",
+    "title": "नमी का रुझान",
+    "subtitle": "पिछले 7 दिन",
+    "targetRange": "लक्ष्य {min}-{max}%",
+    "loading": "नमी का रुझान लोड हो रहा है..."
+  },
+  "topBar": {
+    "goodMorning": "सुप्रभात",
+    "goodAfternoon": "नमस्कार",
+    "goodEvening": "शुभ संध्या"
+  },
+  "sidebar": {
+    "navAria": "डेस्कटॉप साइडबार मेन्यू",
+    "farmerRole": "किसान"
+  }
+}

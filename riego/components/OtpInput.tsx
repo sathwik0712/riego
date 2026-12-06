@@ -4,6 +4,7 @@
 // Supports auto-focus, auto-advance, backspace navigation, and full 6-digit paste
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 
 interface OtpInputProps {
   value: string;
@@ -18,6 +19,7 @@ export default function OtpInput({
   disabled = false,
   hasError = false,
 }: OtpInputProps) {
+  const t = useTranslations("otpInput");
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   // Auto-focus the first input box on mount
@@ -84,7 +86,7 @@ export default function OtpInput({
     <div
       className="flex items-center justify-center gap-1.5 sm:gap-2.5 w-full"
       role="group"
-      aria-label="6-digit verification code"
+      aria-label={t("groupAria")}
     >
       {digits.map((digit, index) => (
         <input
@@ -103,7 +105,7 @@ export default function OtpInput({
           onKeyDown={(e) => handleKeyDown(index, e)}
           onPaste={handlePaste}
           onFocus={(e) => e.target.select()}
-          aria-label={`Digit ${index + 1} of 6`}
+          aria-label={t("digitAria", { index: index + 1 })}
           className={`w-11 sm:w-12 h-14 min-h-[56px] min-w-[42px] sm:min-w-[48px] text-2xl font-bold text-center rounded-2xl border-2 transition-all outline-none ${
             hasError
               ? "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B] focus:ring-2 focus:ring-[#DC2626]/20"

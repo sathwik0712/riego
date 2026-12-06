@@ -3,6 +3,7 @@
 // Every call to a protected endpoint sends "Authorization: Bearer <token>".
 // A 401 response clears the session and redirects to /login.
 
+import { tClient } from "./clientMessages";
 import {
   sampleAdvice,
   sampleFarmer,
@@ -76,7 +77,7 @@ function handle401(): never {
     window.location.href = url.toString();
   }
   // TypeScript needs a never return; throw to satisfy it
-  throw new ApiError(401, "Please log in again");
+  throw new ApiError(401, tClient("apiErrors.pleaseLogInAgain"));
 }
 
 // Core request helper: sends JSON, aborts after 10 seconds, parses responses
@@ -130,7 +131,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     if (!res.ok) {
       // Server error (500 and above)
       if (res.status >= 500) {
-        throw new ApiError(res.status, "Something went wrong. Please try again.");
+        throw new ApiError(res.status, tClient("apiErrors.generic"));
       }
 
       // Client error (400, 404, etc.): use server's message when available
@@ -146,7 +147,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       }
 
       if (!message) {
-        message = res.status === 404 ? "Item not found." : "Something went wrong. Please try again.";
+        message = res.status === 404 ? tClient("apiErrors.notFound") : tClient("apiErrors.generic");
       }
 
       throw new ApiError(res.status, message);
@@ -159,7 +160,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     }
 
     // Network disconnection, DNS failure, or 10s timeout
-    throw new ApiError(0, "Could not reach the server. Check your internet and try again.");
+    throw new ApiError(0, tClient("apiErrors.network"));
   } finally {
     clearTimeout(timeoutId);
   }

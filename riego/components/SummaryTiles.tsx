@@ -25,6 +25,7 @@ export default function SummaryTiles({
   alertsData,
 }: SummaryTilesProps) {
   const tAlerts = useTranslations("alerts");
+  const t = useTranslations("summaryTiles");
   // ── Tile 1: Average Moisture — computed from real conditions ──
   const fieldsWithMoisture = fields
     .map((f) => conditionsByFieldId[f.id]?.soil_moisture?.moisture_percent)
@@ -44,7 +45,7 @@ export default function SummaryTiles({
   const rainExpectedSoon = firstConditions?.weather?.rain_expected_soon ?? false;
   const rainTotalMm = firstConditions?.weather?.rain_total_mm_next_2_days ?? 0;
   // Show "Rain expected" or "Rain-safe" based on actual forecast
-  const rainStatusText = rainExpectedSoon ? "Rain expected" : "Rain-safe";
+  const rainStatusText = rainExpectedSoon ? t("rainExpected") : t("rainSafe");
   const rainStatusColor = rainExpectedSoon
     ? "bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]"
     : "bg-[#EFF6FF] text-[#0369A1] border-[#BAE6FD]";
@@ -81,7 +82,7 @@ export default function SummaryTiles({
   return (
     // Hidden on phone & tablet; 4-column grid on desktop only with gap-4
     <section
-      aria-label="Farm summary statistics"
+      aria-label={t("ariaLabel")}
       className="hidden lg:grid lg:grid-cols-4 gap-4"
     >
       {/* ── Tile 1: Average Moisture (blue-green accent) ───────────────── */}
@@ -110,15 +111,15 @@ export default function SummaryTiles({
           </span>
           {moistureLow && (
             <span className="text-sm font-semibold text-[#DC2626] bg-[#FEE2E2] px-2.5 py-0.5 rounded-full border border-[#FCA5A5]">
-              Low
+              {t("low")}
             </span>
           )}
         </div>
 
         {/* Label & helper line */}
         <div className="mt-1.5">
-          <p className="text-base font-semibold text-[#1B2D21]">Average moisture</p>
-          <p className="text-sm text-[#5F6E62] mt-0.5">Target 40-70%</p>
+          <p className="text-base font-semibold text-[#1B2D21]">{t("averageMoisture")}</p>
+          <p className="text-sm text-[#5F6E62] mt-0.5">{t("targetRange")}</p>
         </div>
       </div>
 
@@ -140,8 +141,8 @@ export default function SummaryTiles({
         </div>
 
         <div className="mt-1.5">
-          <p className="text-base font-semibold text-[#1B2D21]">Rain forecast</p>
-          <p className="text-sm text-[#5F6E62] mt-0.5">Next 2 days</p>
+          <p className="text-base font-semibold text-[#1B2D21]">{t("rainForecast")}</p>
+          <p className="text-sm text-[#5F6E62] mt-0.5">{t("next2Days")}</p>
         </div>
       </div>
 
@@ -153,7 +154,7 @@ export default function SummaryTiles({
           </div>
           {hasAlerts && (
             <span className="text-sm font-semibold text-[#92400E] bg-[#FEF3C7] px-3 py-1 rounded-full border border-[#FCD34D]">
-              Check
+              {t("check")}
             </span>
           )}
         </div>
@@ -181,7 +182,7 @@ export default function SummaryTiles({
                 : "bg-[#EAF5EB] text-[#1E5128] border-[#A3D9A5]"
             }`}
           >
-            {sensorsOffline > 0 ? `${sensorsOffline} offline` : "All online"}
+            {sensorsOffline > 0 ? t("offlineCount", { count: sensorsOffline }) : t("allOnline")}
           </span>
         </div>
 
@@ -192,9 +193,9 @@ export default function SummaryTiles({
         </div>
 
         <div className="mt-1.5">
-          <p className="text-base font-semibold text-[#1B2D21]">Sensors online</p>
+          <p className="text-base font-semibold text-[#1B2D21]">{t("sensorsOnline")}</p>
           <p className="text-sm text-[#5F6E62] mt-0.5">
-            {sensorsOffline > 0 ? `${sensorsOffline} offline` : "All online"}
+            {sensorsOffline > 0 ? t("offlineCount", { count: sensorsOffline }) : t("allOnline")}
           </p>
         </div>
       </div>

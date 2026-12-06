@@ -238,6 +238,7 @@ class Alert(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     resolved_at = Column(DateTime(timezone=True), nullable=True)
     read_at = Column(DateTime(timezone=True), nullable=True)
+    params = Column(JSON, nullable=True)
 
     __table_args__ = (
         Index("ix_alerts_farmer_field_status", farmer_id, field_id, status),

@@ -1,1 +1,719 @@
-{}
+{
+  "appName": "Riego",
+  "helpButtonAria": "ಸಹಾಯ",
+  "helpLabel": "ಸಹಾಯ",
+  "helpModal": {
+    "title": "Riego ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡುತ್ತದೆ",
+    "tips": {
+      "tip1": "ಇಂದಿನ ಸಲಹೆ ಪ್ರತಿ ಹೊಲಕ್ಕೆ ಯಾವಾಗ ನೀರು ಕೊಡಬೇಕು ಎಂದು ತೋರಿಸುತ್ತದೆ.",
+      "tip2": "ಸಲಹೆಯ ಕಾರಣ ನೋಡಲು ಏಕೆ? ಬಟನ್ ಒತ್ತಿ.",
+      "tip3": "ಸಲಹೆಯ ಬಗ್ಗೆ ಕೇಳಲು ಪ್ರಶ್ನೆ ಕೇಳಿ ಬಟನ್ ಒತ್ತಿ.",
+      "tip4": "ಮಣ್ಣಿನ ರೀಡಿಂಗ್ ಹಳೆಯದಾಗಿದ್ದರೆ, ಹೊಲದ ಕಾರ್ಡ್‌ನಿಂದ ಹೊಸ ರೀಡಿಂಗ್ ಸೇರಿಸಿ.",
+      "tip5": "ನೀರು ಕೊಟ್ಟ ನಂತರ ಯೋಜನೆ ಪುಟದಲ್ಲಿ ಆಯಿತು ಒತ್ತಿ."
+    },
+    "close": "ಮುಚ್ಚಿ"
+  },
+  "profileAria": "ರೈತರ ಪ್ರೊಫೈಲ್",
+  "adviceHeader": "ಇಂದಿನ ಸಲಹೆ",
+  "speakerAria": "ಸಲಹೆಯನ್ನು ಜೋರಾಗಿ ಓದಿ",
+  "weather": {
+    "temperatureUnit": "°C",
+    "temperatureLabel": "ತಾಪಮಾನ",
+    "forecastLabel": "ಮುನ್ಸೂಚನೆ",
+    "rainLabel": "ಮಳೆ",
+    "rainYes": "ಹೌದು",
+    "rainNo": "ಇಲ್ಲ",
+    "humidityLabel": "ಗಾಳಿಯ ತೇವಾಂಶ",
+    "next2DaysLabel": "ಮುಂದಿನ 2 ದಿನ",
+    "todayLabel": "ಇಂದು",
+    "tomorrowLabel": "ನಾಳೆ",
+    "noRain": "ಮಳೆ ಇಲ್ಲ",
+    "notAvailable": "ಲಭ್ಯವಿಲ್ಲ",
+    "ariaLabel": "ಈಗಿನ ಹವಾಮಾನ",
+    "unavailable": "ಈಗ ಹವಾಮಾನ ಮಾಹಿತಿ ಲಭ್ಯವಿಲ್ಲ",
+    "nearFields": "ನಿಮ್ಮ ಹೊಲಗಳ ಹತ್ತಿರ",
+    "rainForecastLabel": "ಮಳೆ ಮುನ್ಸೂಚನೆ"
+  },
+  "fieldsHeader": "ನನ್ನ ಹೊಲಗಳು",
+  "moistureLabel": "ತೇವಾಂಶ",
+  "statusGood": "ಒಳ್ಳೆಯದು",
+  "statusOkay": "ಸರಿ",
+  "statusDry": "ಒಣ",
+  "nav": {
+    "home": "ಮುಖಪುಟ",
+    "plan": "ಯೋಜನೆ",
+    "fields": "ಹೊಲಗಳು",
+    "alerts": "ಸೂಚನೆಗಳು"
+  },
+  "alerts": {
+    "title": "ಸೂಚನೆಗಳು",
+    "subtitle": "ನಿಮ್ಮ ಹೊಲಗಳ ಮುಖ್ಯ ಮಾಹಿತಿ.",
+    "loading": "ಸೂಚನೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",
+    "loadError": "ಈಗ ಸೂಚನೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "showingSaved": "ಉಳಿಸಿದ ಸೂಚನೆಗಳನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ",
+    "empty": "ಈಗ ಯಾವ ಸೂಚನೆಯೂ ಇಲ್ಲ. ನಿಮ್ಮ ಹೊಲಗಳು ಚೆನ್ನಾಗಿವೆ.",
+    "recentlyResolved": "ಇತ್ತೀಚೆಗೆ ಬಗೆಹರಿದವು",
+    "newBadge": "ಹೊಸದು",
+    "markAsRead": "ಓದಿದೆ ಎಂದು ಗುರುತಿಸಿ",
+    "markingRead": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+    "markAllAsRead": "ಎಲ್ಲವನ್ನೂ ಓದಿದೆ ಎಂದು ಗುರುತಿಸಿ",
+    "markingAllRead": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+    "markReadError": "ಸೂಚನೆಯನ್ನು ಓದಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "markAllReadError": "ಎಲ್ಲಾ ಸೂಚನೆಗಳನ್ನು ಓದಿದೆ ಎಂದು ಗುರುತಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "activeCountSuffix": "ಸಕ್ರಿಯ",
+    "unreadCountSuffix": "ಹೊಸ",
+    "severity": {
+      "critical": "ತುರ್ತು",
+      "warning": "ಎಚ್ಚರಿಕೆ",
+      "info": "ಮಾಹಿತಿ"
+    },
+    "recentTitle": "ಇತ್ತೀಚಿನ ಸೂಚನೆಗಳು",
+    "recentSubtitle": "ನಿಮ್ಮ ಹೊಲಗಳ ಹೊಸ ಮಾಹಿತಿ",
+    "seeAll": "ಎಲ್ಲವನ್ನೂ ನೋಡಿ",
+    "tileTitle": "ಸಕ್ರಿಯ ಸೂಚನೆಗಳು",
+    "tileAllClear": "ಎಲ್ಲವೂ ಸರಿಯಾಗಿದೆ",
+    "tileUrgent": "ತುರ್ತು",
+    "tileWarning": "ಎಚ್ಚರಿಕೆ",
+    "tileInfo": "ಮಾಹಿತಿ",
+    "timeAgo": {
+      "justNow": "ಈಗಷ್ಟೇ",
+      "minuteOne": "1 ನಿಮಿಷದ ಹಿಂದೆ",
+      "minutesSuffix": "ನಿಮಿಷಗಳ ಹಿಂದೆ",
+      "hourOne": "1 ಗಂಟೆಯ ಹಿಂದೆ",
+      "hoursSuffix": "ಗಂಟೆಗಳ ಹಿಂದೆ",
+      "dayOne": "1 ದಿನದ ಹಿಂದೆ",
+      "daysSuffix": "ದಿನಗಳ ಹಿಂದೆ"
+    },
+    "text": {
+      "veryDry": {
+        "message": "ಮಣ್ಣಿನ ತೇವಾಂಶ {moisture}% ಇದೆ, ಕನಿಷ್ಠ {dry_limit}% ಇರಬೇಕು.",
+        "action": "ಬೆಳೆ ಆರೋಗ್ಯವಾಗಿರಲು ಈ ಹೊಲಕ್ಕೆ ಬೇಗ ನೀರು ಕೊಡಿ."
+      },
+      "sensorOffline": {
+        "staleHours": "ಹೊಲದ ಸೆನ್ಸರ್‌ನಿಂದ {count, plural, one {# ಗಂಟೆಯಿಂದ} other {# ಗಂಟೆಗಳಿಂದ}} ಯಾವ ಅಪ್‌ಡೇಟ್ ಬಂದಿಲ್ಲ.",
+        "staleDays": "ಹೊಲದ ಸೆನ್ಸರ್‌ನಿಂದ {count, plural, one {# ದಿನದಿಂದ} other {# ದಿನಗಳಿಂದ}} ಯಾವ ಅಪ್‌ಡೇಟ್ ಬಂದಿಲ್ಲ.",
+        "neverMessage": "ಹೊಲದ ಸೆನ್ಸರ್‌ನಿಂದ ಇನ್ನೂ ಯಾವ ಅಪ್‌ಡೇಟ್ ಬಂದಿಲ್ಲ.",
+        "action": "ಸೆನ್ಸರ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮಣ್ಣಿನ ರೀಡಿಂಗ್ ನೀವೇ ಸೇರಿಸಿ."
+      },
+      "heavyRain": {
+        "messageToday": "ಇಂದು {rain_mm} ಮಿ.ಮೀ ಮಳೆ ಬರುವ ನಿರೀಕ್ಷೆ ಇದೆ.",
+        "messageTomorrow": "ನಾಳೆ {rain_mm} ಮಿ.ಮೀ ಮಳೆ ಬರುವ ನಿರೀಕ್ಷೆ ಇದೆ.",
+        "messageSoon": "ಶೀಘ್ರದಲ್ಲೇ {rain_mm} ಮಿ.ಮೀ ಮಳೆ ಬರುವ ನಿರೀಕ್ಷೆ ಇದೆ.",
+        "action": "ಮುಂದಿನ 2 ದಿನಗಳಲ್ಲಿ ಭಾರಿ ಮಳೆ ಬರುವ ನಿರೀಕ್ಷೆ ಇದೆ."
+      },
+      "sessionDue": {
+        "message": "{fieldName} ಗೆ ನೀರು ಕೊಡುವ ಸಮಯ ಹತ್ತಿರ ಬಂದಿದೆ.",
+        "yourField": "ನಿಮ್ಮ ಹೊಲ",
+        "action": "{time} ಕ್ಕೆ ಶುರು ಮಾಡಿ ಮತ್ತು {minutes} ನಿಮಿಷ ನೀರು ಕೊಡಿ."
+      }
+    }
+  },
+  "comingSoon": {
+    "title": "ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ",
+    "planDescription": "ನಿಮ್ಮ ದಿನದ ನೀರಾವರಿ ಯೋಜನೆ ಮತ್ತು ನೀರಿನ ವೇಳಾಪಟ್ಟಿ 2ನೇ ವಾರದಲ್ಲಿ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+    "fieldsDescription": "ಸೆನ್ಸರ್ ಇತಿಹಾಸ, ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಮತ್ತು ವಾರದ ನೀರಾವರಿ ಇತಿಹಾಸ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
+    "alertsDescription": "ಬರಗಾಲದ ಎಚ್ಚರಿಕೆ, ಸೆನ್ಸರ್ ಸೂಚನೆಗಳು ಮತ್ತು ಪಂಪ್ ಸೂಚನೆಗಳು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.",
+    "backHome": "ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ"
+  },
+  "offline": {
+    "title": "ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಇದ್ದೀರಿ",
+    "description": "ಮೊದಲು ನೋಡಿದ ಪುಟವನ್ನು ತೆರೆಯಿರಿ, ಅಥವಾ ಸಿಗ್ನಲ್ ಬಂದಾಗ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ"
+  },
+  "home": {
+    "fieldFallback": "ಹೊಲ {id}",
+    "waterSentence": "{time} ಕ್ಕೆ {fieldName} ಗೆ {minutes} ನಿಮಿಷ ನೀರು ಕೊಡಿ",
+    "doneForToday": "ಇಂದಿನ ಕೆಲಸ ಮುಗಿದಿದೆ",
+    "needsReadingSentence": "{fieldName} ಗೆ ಹೊಸ ಮಣ್ಣಿನ ರೀಡಿಂಗ್ ಬೇಕು",
+    "noWateringNeeded": "ಇಂದು ನೀರು ಕೊಡುವ ಅಗತ್ಯವಿಲ್ಲ, ಮಣ್ಣಿನಲ್ಲಿ ತೇವಾಂಶ ಸಾಕಷ್ಟಿದೆ",
+    "loadError": "ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "showingSaved": "ಕೊನೆಯ ಉಳಿಸಿದ ಮಾಹಿತಿಯನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ",
+    "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "adviceWeatherAria": "ದಿನದ ನೀರಾವರಿ ಸಲಹೆ ಮತ್ತು ಹವಾಮಾನ",
+    "fieldsOverviewAria": "ಹೊಲಗಳ ತೇವಾಂಶದ ಸಾರಾಂಶ",
+    "activeFieldsCount": "{count} ಸಕ್ರಿಯ ಹೊಲಗಳು",
+    "analyticsScheduleAria": "ತೇವಾಂಶ ವಿಶ್ಲೇಷಣೆ ಮತ್ತು ವೇಳಾಪಟ್ಟಿ"
+  },
+  "plan": {
+    "fieldFallback": "ಹೊಲ {id}",
+    "loadError": "ನೀರಾವರಿ ಯೋಜನೆ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "fieldNotRegistered": "ಈ ಹೊಲ ಇನ್ನೂ ನೋಂದಣಿಯಾಗಿಲ್ಲ",
+    "saveError": "ನೀರಾವರಿಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "title": "ನೀರಾವರಿ ಯೋಜನೆ",
+    "completedCount": "{total} ರಲ್ಲಿ {done} ಮುಗಿದಿವೆ",
+    "subtitle": "ಮಣ್ಣಿನ ತೇವಾಂಶ ಮತ್ತು ಹವಾಮಾನದ ಆಧಾರದ ಮೇಲೆ ನೀರು ಕೊಡಲು ಸೂಚಿಸಿದ ವೇಳಾಪಟ್ಟಿ",
+    "backToDashboard": "← ಮುಖಪುಟ",
+    "showingSaved": "ಕೊನೆಯ ಉಳಿಸಿದ ಯೋಜನೆಯನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ",
+    "lastUpdated": "· ಕೊನೆಯ ನವೀಕರಣ {time}",
+    "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "loadingAria": "ವೇಳಾಪಟ್ಟಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ",
+    "errorAria": "ವೇಳಾಪಟ್ಟಿ ಲೋಡ್ ಮಾಡುವಲ್ಲಿ ತೊಂದರೆ",
+    "emptyTitle": "ನೀರು ಕೊಡುವ ವೇಳಾಪಟ್ಟಿ ಇಲ್ಲ",
+    "emptyDescription": "ಎಲ್ಲಾ ಹೊಲಗಳಲ್ಲಿ ಈಗ ಮಣ್ಣಿನ ತೇವಾಂಶ ಸಾಕಷ್ಟಿದೆ, ಅಥವಾ ಮಳೆಯ ಮುನ್ಸೂಚನೆ ಇದೆ. ಹೊಲಗಳಿಗೆ ನೀರು ಬೇಕಾದಾಗ ವೇಳಾಪಟ್ಟಿ ತಾನಾಗಿಯೇ ಬದಲಾಗುತ್ತದೆ.",
+    "todayAria": "ಇಂದಿನ ನೀರಾವರಿ ವೇಳಾಪಟ್ಟಿ",
+    "today": "ಇಂದು",
+    "sessionCount": "{count, plural, one {# ಬಾರಿ} other {# ಬಾರಿ}}",
+    "tomorrowAria": "ನಾಳೆಯ ನೀರಾವರಿ ವೇಳಾಪಟ್ಟಿ",
+    "tomorrow": "ನಾಳೆ",
+    "noteLabel": "ಗಮನಿಸಿ:",
+    "noteText": "ಆಯಿತು ಒತ್ತಿದರೆ ನಿಮ್ಮ ನೀರಾವರಿ ಹೊಲದ ದಾಖಲೆಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ. ಪರಿಸ್ಥಿತಿ ಬದಲಾದಂತೆ ವೇಳಾಪಟ್ಟಿ ತಾನಾಗಿಯೇ ಬದಲಾಗುತ್ತದೆ."
+  },
+  "advice": {
+    "ariaLabel": "ಇಂದಿನ ನೀರಾವರಿ ಸಲಹೆ",
+    "loadingRecommendations": "ನೀರಾವರಿ ಸಲಹೆಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...",
+    "lastUpdated": "ಕೊನೆಯ ನವೀಕರಣ {time}",
+    "recently": "ಇತ್ತೀಚೆಗೆ",
+    "counter": "{total} ರಲ್ಲಿ {current}",
+    "moreSessionsAria": "ಇನ್ನೂ {count} ನೀರಾವರಿ ಸಮಯಗಳನ್ನು ನೋಡಿ",
+    "moreBadge": "+{count} ಇನ್ನೂ",
+    "enterSoilReading": "ಮಣ್ಣಿನ ರೀಡಿಂಗ್ ನಮೂದಿಸಿ",
+    "hide": "ಮರೆಮಾಡಿ",
+    "why": "ಏಕೆ?",
+    "loadingExplanation": "ಕಾರಣ ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+    "errorOffline": "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಸಂಪರ್ಕ ಸಿಕ್ಕಾಗ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "errorGeneric": "ಕಾರಣ ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "actionWater": "ನೀರು ಕೊಡಿ",
+    "actionWait": "ಕಾಯಿರಿ",
+    "actionCheck": "ಪರಿಶೀಲಿಸಿ",
+    "askQuestion": "ಪ್ರಶ್ನೆ ಕೇಳಿ",
+    "previousAria": "ಹಿಂದಿನ ಸಲಹೆ",
+    "itemsAria": "ಸಲಹೆಗಳ ಪಟ್ಟಿ",
+    "itemAria": "{total} ರಲ್ಲಿ {current}ನೇ ಸಲಹೆ",
+    "nextAria": "ಮುಂದಿನ ಸಲಹೆ"
+  },
+  "ask": {
+    "askButton": "ಪ್ರಶ್ನೆ ಕೇಳಿ",
+    "title": "{fieldName} ಬಗ್ಗೆ ಕೇಳಿ",
+    "minimiseAria": "ಚಿಕ್ಕದು ಮಾಡಿ",
+    "closeAria": "ಮುಚ್ಚಿ",
+    "emptyPrompt": "ಇಂದಿನ ಸಲಹೆಯ ಬಗ್ಗೆ ಕೇಳಿ.",
+    "findingAnswer": "ಉತ್ತರ ಹುಡುಕಲಾಗುತ್ತಿದೆ...",
+    "errorOffline": "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಸಂಪರ್ಕ ಸಿಕ್ಕಾಗ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "errorGeneric": "ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "inputPlaceholder": "ಈ ಸಲಹೆಯ ಬಗ್ಗೆ ಪ್ರಶ್ನೆ ಕೇಳಿ",
+    "sendAria": "ಪ್ರಶ್ನೆ ಕಳುಹಿಸಿ"
+  },
+  "fieldStatus": {
+    "noData": "ಮಾಹಿತಿ ಇಲ್ಲ",
+    "justNow": "ಈಗಷ್ಟೇ",
+    "minutesAgo": "{count, plural, one {# ನಿಮಿಷದ ಹಿಂದೆ} other {# ನಿಮಿಷಗಳ ಹಿಂದೆ}}",
+    "hoursAgo": "{count, plural, one {# ಗಂಟೆಯ ಹಿಂದೆ} other {# ಗಂಟೆಗಳ ಹಿಂದೆ}}",
+    "daysAgo": "{count, plural, one {# ದಿನದ ಹಿಂದೆ} other {# ದಿನಗಳ ಹಿಂದೆ}}",
+    "couldNotLoad": "ಲೋಡ್ ಆಗಲಿಲ್ಲ",
+    "noReadingYet": "ಇನ್ನೂ ರೀಡಿಂಗ್ ಇಲ್ಲ",
+    "dry": "ಒಣ",
+    "okay": "ಸರಿ",
+    "good": "ಒಳ್ಳೆಯದು",
+    "oldReading": "ಹಳೆಯ ರೀಡಿಂಗ್"
+  },
+  "fields": {
+    "nearPlaceWithState": "{name}, {state} ಹತ್ತಿರ",
+    "nearPlace": "{name} ಹತ್ತಿರ",
+    "loadError": "ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "selectLocationFirst": "ಮೊದಲು ಒಂದು ಸ್ಥಳವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ ಅಥವಾ ಹುಡುಕಿ.",
+    "saveLocationError": "ಸ್ಥಳವನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "showingSaved": "ಕೊನೆಯ ಉಳಿಸಿದ ಮಾಹಿತಿಯನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ",
+    "lastUpdated": "· ಕೊನೆಯ ನವೀಕರಣ {time}",
+    "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "registeredCount": "{count} ನೋಂದಣಿಯಾಗಿವೆ",
+    "subtitle": "ನಿಮ್ಮ ಹೊಲಗಳು ಮತ್ತು ಮಣ್ಣಿನ ತೇವಾಂಶ ಸೆನ್ಸರ್‌ಗಳನ್ನು ನಿರ್ವಹಿಸಿ",
+    "addField": "ಹೊಲ ಸೇರಿಸಿ",
+    "loadingAria": "ಹೊಲಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ",
+    "errorAria": "ಹೊಲಗಳನ್ನು ಲೋಡ್ ಮಾಡುವಲ್ಲಿ ತೊಂದರೆ",
+    "emptyAria": "ಯಾವ ಹೊಲವೂ ನೋಂದಣಿಯಾಗಿಲ್ಲ",
+    "emptyTitle": "ಇನ್ನೂ ಹೊಲಗಳಿಲ್ಲ",
+    "emptyDescription": "ಮಣ್ಣಿನ ತೇವಾಂಶ ನೋಡಲು ಮತ್ತು ತಾನಾಗಿಯೇ ನೀರಾವರಿ ಸಲಹೆ ಪಡೆಯಲು ನಿಮ್ಮ ಮೊದಲ ಹೊಲವನ್ನು ಸೇರಿಸಿ.",
+    "listAria": "ನೋಂದಣಿಯಾದ ಹೊಲಗಳ ಪಟ್ಟಿ",
+    "registerAnother": "+ ಇನ್ನೊಂದು ಹೊಲ ನೋಂದಾಯಿಸಿ",
+    "registerAnotherSubtitle": "ಬೆಳೆ, ಮಣ್ಣು ಮತ್ತು ಸೆನ್ಸರ್ ಜೋಡಿಸಿ",
+    "noteLabel": "ಗಮನಿಸಿ:",
+    "noteText": "ಮಣ್ಣಿನ ಸೆನ್ಸರ್‌ನ ಹೊಸ ರೀಡಿಂಗ್ ಮತ್ತು ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ ಬಂದಂತೆ ಮಾಹಿತಿ ತಾನಾಗಿಯೇ ಬದಲಾಗುತ್ತದೆ.",
+    "locationModalTitle": "ಹೊಲದ ಸ್ಥಳ ಬದಲಿಸಿ",
+    "locationModalSubtitle": "ಸ್ಥಳ ಬದಲಿಸಿದರೆ <bold>{fieldName}</bold> ಗಾಗಿ ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ ಮತ್ತು ನೀರಾವರಿ ಸಲಹೆಯೂ ಬದಲಾಗುತ್ತದೆ.",
+    "fieldFallback": "ಹೊಲ {id}",
+    "closeDialogAria": "ವಿಂಡೋ ಮುಚ್ಚಿ",
+    "savingLocation": "ಸ್ಥಳ ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+    "saveLocation": "ಸ್ಥಳ ಉಳಿಸಿ",
+    "cancel": "ರದ್ದು ಮಾಡಿ"
+  },
+  "fieldCard": {
+    "notSownYet": "ಇನ್ನೂ ಬಿತ್ತಿಲ್ಲ",
+    "keyError": "ಕೀ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "fieldFallback": "ಹೊಲ {id}",
+    "defaultArea": "2.5 ಎಕರೆ",
+    "planningStage": "ಯೋಜನೆಯ ಹಂತ",
+    "vegetative": "ಬೆಳವಣಿಗೆ",
+    "locationNotSet": "ಸ್ಥಳ ಹೊಂದಿಸಿಲ್ಲ",
+    "progressAriaPercent": "{fieldName} ಮಣ್ಣಿನ ತೇವಾಂಶ {percent}%",
+    "progressAriaUnavailable": "{fieldName} ಮಣ್ಣಿನ ತೇವಾಂಶ ಲಭ್ಯವಿಲ್ಲ",
+    "trendLabel": "7 ದಿನಗಳ ಪ್ರವೃತ್ತಿ",
+    "notEnoughData": "ಇನ್ನೂ ಸಾಕಷ್ಟು ಮಾಹಿತಿ ಇಲ್ಲ",
+    "sensorLabel": "ಸೆನ್ಸರ್",
+    "sensorManual": "ಕೈಯಿಂದ",
+    "sensorNone": "ಇಲ್ಲ",
+    "sensorStale": "ಹಳೆಯದು",
+    "sensorOnline": "ಚಾಲೂ",
+    "lastReadingLabel": "ಕೊನೆಯ ರೀಡಿಂಗ್",
+    "sownLabel": "ಬಿತ್ತನೆ",
+    "stageLabel": "ಹಂತ",
+    "areaLabel": "ವಿಸ್ತೀರ್ಣ",
+    "deviceLabel": "ಸಾಧನ",
+    "newSensorKey": "ಹೊಸ ಸೆನ್ಸರ್ ಕೀ",
+    "changeLocation": "ಸ್ಥಳ ಬದಲಿಸಿ",
+    "enterReading": "ರೀಡಿಂಗ್ ನಮೂದಿಸಿ",
+    "confirmKeyTitle": "ಹಳೆಯ ಕೀ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ. ಹೊಸ ಕೀ ಮಾಡಬೇಕೇ?",
+    "cancel": "ರದ್ದು ಮಾಡಿ",
+    "makingKey": "ಕೀ ಮಾಡಲಾಗುತ್ತಿದೆ...",
+    "confirmYes": "ಹೌದು"
+  },
+  "manualReading": {
+    "presetDryLabel": "ಒಣ",
+    "presetDryHint": "ಪುಡಿಯಾಗುತ್ತದೆ",
+    "presetOkayLabel": "ಸರಿ",
+    "presetOkayHint": "ತೇವ",
+    "presetWetLabel": "ಒದ್ದೆ",
+    "presetWetHint": "ಅಂಟುತ್ತದೆ",
+    "fieldFallback": "ಹೊಲ {id}",
+    "validationRange": "0 ರಿಂದ 100ರ ನಡುವಿನ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ",
+    "saveError": "ರೀಡಿಂಗ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "title": "ಮಣ್ಣಿನ ತೇವಾಂಶ ನಮೂದಿಸಿ",
+    "closeAria": "ಮುಚ್ಚಿ",
+    "readingSaved": "ರೀಡಿಂಗ್ ಉಳಿಸಲಾಗಿದೆ",
+    "moistureRecorded": "ದಾಖಲಾದ ತೇವಾಂಶ:",
+    "done": "ಆಯಿತು",
+    "enterAnother": "ಇನ್ನೊಂದು ನಮೂದಿಸಿ",
+    "quickEstimate": "ತ್ವರಿತ ಅಂದಾಜು",
+    "inputLabel": "ತೇವಾಂಶ ಶೇಕಡಾ (0 ರಿಂದ 100)",
+    "inputPlaceholder": "ಉದಾ. 45",
+    "tipLabel": "ಸಲಹೆ:",
+    "tipText": "ಬೆರಳನ್ನು ಸುಮಾರು 5 ಸೆಂ.ಮೀ ಮಣ್ಣಿನೊಳಗೆ ಇಡಿ. ಪುಡಿಯಾಗುವ ಒಣ ಮಣ್ಣು ಸುಮಾರು 20, ತೇವ ಸುಮಾರು 50, ಒದ್ದೆ ಮತ್ತು ಅಂಟುವ ಮಣ್ಣು ಸುಮಾರು 80.",
+    "saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+    "saveReading": "ರೀಡಿಂಗ್ ಉಳಿಸಿ"
+  },
+  "login": {
+    "phoneValidation": "ಫೋನ್ ಸಂಖ್ಯೆ 10 ಅಂಕಿಗಳದ್ದಾಗಿರಬೇಕು ಮತ್ತು 6, 7, 8 ಅಥವಾ 9 ರಿಂದ ಶುರುವಾಗಬೇಕು",
+    "phoneNotFoundFallback": "ಈ ಸಂಖ್ಯೆಗೆ ಖಾತೆ ಸಿಗಲಿಲ್ಲ. ಮೊದಲು ನೋಂದಣಿ ಮಾಡಿ.",
+    "networkError": "ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "genericError": "ಏನೋ ತೊಂದರೆ ಆಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "otpIncorrect": "ಈ ಕೋಡ್ ಸರಿಯಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "otpExpired": "ಈ ಕೋಡ್‌ನ ಸಮಯ ಮುಗಿದಿದೆ. ಹೊಸ ಕೋಡ್ ಕೇಳಿ.",
+    "otpResent": "OTP ಮತ್ತೆ ಕಳುಹಿಸಲಾಗಿದೆ",
+    "resendError": "ಕೋಡ್ ಮತ್ತೆ ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "back": "ಹಿಂದೆ",
+    "sessionExpired": "ಮುಂದುವರಿಯಲು ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ.",
+    "title": "ಮತ್ತೆ ಸ್ವಾಗತ",
+    "subtitle": "ಲಾಗಿನ್ ಮಾಡಲು ನಿಮ್ಮ ಫೋನ್ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ.",
+    "phoneLabel": "ಫೋನ್ ಸಂಖ್ಯೆ",
+    "phonePlaceholder": "10 ಅಂಕಿಗಳ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+    "phoneNotFoundPrefix": "ಈ ಸಂಖ್ಯೆಗೆ ಖಾತೆ ಸಿಗಲಿಲ್ಲ.",
+    "signUpFirst": "ಮೊದಲು ನೋಂದಣಿ ಮಾಡಿ.",
+    "sending": "ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…",
+    "sendOtp": "OTP ಕಳುಹಿಸಿ",
+    "newHere": "ಹೊಸಬರೇ?",
+    "signUp": "ನೋಂದಣಿ",
+    "otpTitle": "OTP ನಮೂದಿಸಿ",
+    "otpSubtitle": "ನಾವು {phone} ಗೆ 6 ಅಂಕಿಗಳ ಕೋಡ್ ಕಳುಹಿಸಿದ್ದೇವೆ.",
+    "demoMode": "ಡೆಮೊ ಮೋಡ್: 123456 ಬಳಸಿ",
+    "loggingIn": "ಲಾಗಿನ್ ಆಗುತ್ತಿದೆ…",
+    "logIn": "ಲಾಗಿನ್",
+    "changePhone": "ಫೋನ್ ಸಂಖ್ಯೆ ಬದಲಿಸಿ",
+    "resendIn": "{seconds} ಸೆಕೆಂಡಿನಲ್ಲಿ ಮತ್ತೆ ಕಳುಹಿಸಿ",
+    "resendOtp": "OTP ಮತ್ತೆ ಕಳುಹಿಸಿ"
+  },
+  "signup": {
+    "nameValidation": "ಹೆಸರು 2 ರಿಂದ 60 ಅಕ್ಷರಗಳ ನಡುವೆ ಇರಬೇಕು",
+    "phoneValidation": "ಫೋನ್ ಸಂಖ್ಯೆ 10 ಅಂಕಿಗಳದ್ದಾಗಿರಬೇಕು ಮತ್ತು 6, 7, 8 ಅಥವಾ 9 ರಿಂದ ಶುರುವಾಗಬೇಕು",
+    "villageValidation": "ಊರು 2 ರಿಂದ 60 ಅಕ್ಷರಗಳ ನಡುವೆ ಇರಬೇಕು",
+    "otpIncorrect": "ಈ ಕೋಡ್ ಸರಿಯಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "phoneExists": "ಈ ಫೋನ್ ಸಂಖ್ಯೆಗೆ ಈಗಾಗಲೇ ಖಾತೆ ಇದೆ.",
+    "networkError": "ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "genericError": "ಏನೋ ತೊಂದರೆ ಆಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "otpResent": "OTP ಮತ್ತೆ ಕಳುಹಿಸಲಾಗಿದೆ",
+    "back": "ಹಿಂದೆ",
+    "stepBadge": "ಹಂತ {step} / 2",
+    "title": "ನಿಮ್ಮ ಖಾತೆ ರಚಿಸಿ",
+    "subtitle": "ನಿಮ್ಮ ಬಗ್ಗೆ ಸ್ವಲ್ಪ ತಿಳಿಸಿ.",
+    "nameLabel": "ಪೂರ್ಣ ಹೆಸರು",
+    "namePlaceholder": "ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು",
+    "phoneLabel": "ಫೋನ್ ಸಂಖ್ಯೆ",
+    "phonePlaceholder": "10 ಅಂಕಿಗಳ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+    "logInInstead": "ಬದಲಿಗೆ ಲಾಗಿನ್ ಮಾಡಿ.",
+    "villageLabel": "ಊರು ಅಥವಾ ಜಿಲ್ಲೆ",
+    "villagePlaceholder": "ನಿಮ್ಮ ಊರು ಅಥವಾ ಜಿಲ್ಲೆ",
+    "languageLabel": "ಇಷ್ಟದ ಭಾಷೆ",
+    "sendOtp": "OTP ಕಳುಹಿಸಿ",
+    "alreadyHaveAccount": "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?",
+    "logIn": "ಲಾಗಿನ್",
+    "otpTitle": "OTP ನಮೂದಿಸಿ",
+    "otpSubtitle": "ನಾವು {phone} ಗೆ 6 ಅಂಕಿಗಳ ಕೋಡ್ ಕಳುಹಿಸಿದ್ದೇವೆ.",
+    "demoMode": "ಡೆಮೊ ಮೋಡ್: 123456 ಬಳಸಿ",
+    "creatingAccount": "ಖಾತೆ ರಚಿಸಲಾಗುತ್ತಿದೆ…",
+    "verify": "ದೃಢೀಕರಿಸಿ",
+    "changePhone": "ಫೋನ್ ಸಂಖ್ಯೆ ಬದಲಿಸಿ",
+    "resendIn": "{seconds} ಸೆಕೆಂಡಿನಲ್ಲಿ ಮತ್ತೆ ಕಳುಹಿಸಿ",
+    "resendOtp": "OTP ಮತ್ತೆ ಕಳುಹಿಸಿ",
+    "successTitle": "ಖಾತೆ ರಚಿಸಲಾಗಿದೆ",
+    "welcomeName": "ಸ್ವಾಗತ, {name}",
+    "goToFarm": "ನನ್ನ ಹೊಲಕ್ಕೆ ಹೋಗಿ"
+  },
+  "fieldForm": {
+    "steps": {
+      "step1": "ಹೊಲದ ಮೂಲ ಮಾಹಿತಿ",
+      "step1Short": "ಹೊಲ",
+      "step2": "ಬೆಳೆ",
+      "step2Short": "ಬೆಳೆ",
+      "step3": "ಮಣ್ಣು ಮತ್ತು ನೀರು",
+      "step3Short": "ಮಣ್ಣು",
+      "step4": "ಸೆನ್ಸರ್ ಸಾಧನ",
+      "step4Short": "ಸೆನ್ಸರ್",
+      "step5": "ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಉಳಿಸಿ",
+      "step5Short": "ಪರಿಶೀಲನೆ",
+      "stepOf": "ಹಂತ {current} / 5",
+      "percentComplete": "{percent}% ಮುಗಿದಿದೆ",
+      "next": "ಮುಂದೆ: {title}"
+    },
+    "errors": {
+      "locationRequired": "ಮುಂದುವರಿಯಲು ಸ್ಥಳ ಆಯ್ಕೆ ಮಾಡಿ (GPS ಬಳಸಿ ಅಥವಾ ಸ್ಥಳ ಹುಡುಕಿ).",
+      "areaRequired": "ಹೊಲದ ಸರಿಯಾದ ವಿಸ್ತೀರ್ಣ ನಮೂದಿಸಿ (0 ಕ್ಕಿಂತ ಹೆಚ್ಚು).",
+      "cropRequired": "ಕೆಳಗಿನ ಆಯ್ಕೆಗಳಿಂದ ಬೆಳೆ ಆಯ್ಕೆ ಮಾಡಿ.",
+      "sowingDateRequired": "ಬಿತ್ತನೆ ದಿನಾಂಕ ಆಯ್ಕೆ ಮಾಡಿ ಅಥವಾ ಇನ್ನೂ ಬಿತ್ತಿಲ್ಲ ಆಯ್ಕೆ ಮಾಡಿ.",
+      "soilTypeRequired": "ನಿಮ್ಮ ಹೊಲದ ಮಣ್ಣಿನ ಪ್ರಕಾರ ಆಯ್ಕೆ ಮಾಡಿ.",
+      "waterSourceRequired": "ನೀರಿನ ಮುಖ್ಯ ಮೂಲ ಆಯ್ಕೆ ಮಾಡಿ.",
+      "irrigationMethodRequired": "ನೀರಾವರಿ ವಿಧಾನ ಆಯ್ಕೆ ಮಾಡಿ.",
+      "pumpFlowInvalid": "ಪಂಪ್‌ನ ಹರಿವು 0 ಕ್ಕಿಂತ ಹೆಚ್ಚಿರಬೇಕು.",
+      "pumpHpInvalid": "ಪಂಪ್‌ನ ಹಾರ್ಸ್‌ಪವರ್ 0 ಕ್ಕಿಂತ ಹೆಚ್ಚು ಮತ್ತು ಗರಿಷ್ಠ 50 ಇರಬೇಕು.",
+      "hasSensorRequired": "ಸೆನ್ಸರ್ ಸಾಧನ ಅಳವಡಿಸಿದೆಯೇ ಎಂದು ತಿಳಿಸಿ.",
+      "deviceIdRequired": "ಅಳವಡಿಸಿದ ಸೆನ್ಸರ್‌ನ ಸಾಧನ ಐಡಿ ನಮೂದಿಸಿ.",
+      "saveGeneric": "ಏನೋ ತೊಂದರೆ ಆಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+      "checkStep": "ದಯವಿಟ್ಟು ಈ ಹಂತವನ್ನು ಪರಿಶೀಲಿಸಿ:"
+    },
+    "common": {
+      "optional": "ಐಚ್ಛಿಕ",
+      "required": "* ಅಗತ್ಯ",
+      "selected": "✓ ಆಯ್ಕೆಯಾಗಿದೆ",
+      "edit": "ಬದಲಿಸಿ",
+      "cancel": "ರದ್ದು ಮಾಡಿ",
+      "back": "ಹಿಂದೆ",
+      "saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+      "saveField": "ಹೊಲ ಉಳಿಸಿ"
+    },
+    "success": {
+      "fieldFallback": "ಹೊಲ {id}",
+      "badge": "✓ ನೋಂದಣಿ ಪೂರ್ಣ",
+      "title": "ಹೊಲ ಯಶಸ್ವಿಯಾಗಿ ಉಳಿಸಲಾಗಿದೆ!",
+      "subtitle": "<bold>{name}</bold> ನಿಮ್ಮ ಕೃಷಿ ಪ್ರೊಫೈಲ್‌ನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ. ಹವಾಮಾನ ಮತ್ತು ತೇವಾಂಶ ಮೇಲ್ವಿಚಾರಣೆ ಈಗ ಚಾಲೂ ಆಗಿದೆ.",
+      "fieldId": "ಹೊಲದ ಐಡಿ",
+      "cropAndStage": "ಬೆಳೆ ಮತ್ತು ಹಂತ",
+      "totalArea": "ಒಟ್ಟು ವಿಸ್ತೀರ್ಣ",
+      "sensorDevice": "ಸೆನ್ಸರ್ ಸಾಧನ",
+      "noSensor": "⏳ ಇಲ್ಲ (ನಂತರ ಸೇರಿಸಬಹುದು)",
+      "backToFields": "ನನ್ನ ಹೊಲಗಳಿಗೆ ಹಿಂತಿರುಗಿ",
+      "registerAnother": "ಇನ್ನೊಂದು ನೋಂದಾಯಿಸಿ"
+    },
+    "step1": {
+      "title": "ಹೊಲದ ಮೂಲ ಮಾಹಿತಿ",
+      "subtitle": "ನಿಮ್ಮ ಹೊಸ ಹೊಲದ ಗುರುತು, ಸ್ಥಳ ಮತ್ತು ವಿಸ್ತೀರ್ಣದ ವಿವರ ನೀಡಿ.",
+      "fieldIdLabel": "ಹೊಲದ ಐಡಿ",
+      "autoGenerated": "🔒 ತಾನಾಗಿ ಆಗುತ್ತದೆ",
+      "assignedWhenSaved": "ಉಳಿಸಿದಾಗ ಸಿಗುತ್ತದೆ",
+      "notEditable": "ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ",
+      "nicknameLabel": "ಹೊಲದ ಹೆಸರು",
+      "nicknamePlaceholder": "ಉದಾ. ಬೋರ್‌ವೆಲ್ ಹತ್ತಿರದ ಉತ್ತರ ಹೊಲ",
+      "locationLabel": "ಹೊಲದ ಸ್ಥಳ",
+      "areaLabel": "ಹೊಲದ ವಿಸ್ತೀರ್ಣ",
+      "areaPlaceholder": "ಉದಾ. 2.5"
+    },
+    "step2": {
+      "title": "ಬೆಳೆ ಆಯ್ಕೆ",
+      "subtitle": "ಮುಖ್ಯ ಬೆಳೆ ಆಯ್ಕೆ ಮಾಡಿ ಮತ್ತು ಬಿತ್ತನೆ ದಿನಾಂಕ ನೀಡಿ, ಆಗ ನೀರಿನ ಅಗತ್ಯ ಲೆಕ್ಕ ಹಾಕಬಹುದು.",
+      "selectCropLabel": "ಬೆಳೆ ಆಯ್ಕೆ ಮಾಡಿ",
+      "selectCropHint": "ಸಾಮಾನ್ಯ ಪ್ರಾದೇಶಿಕ ಬೆಳೆಗಳಿಂದ ಆಯ್ಕೆ ಮಾಡಿ:",
+      "sowingDateLabel": "ಬಿತ್ತನೆ ದಿನಾಂಕ",
+      "sowingDateHint": "ಅಂದಾಜು ದಿನಾಂಕ ನೀಡಿ, ಅಥವಾ ಬೆಳೆ ಇನ್ನೂ ಬಿತ್ತಿಲ್ಲ ಎಂದು ತಿಳಿಸಿ:",
+      "notSownYet": "ಇನ್ನೂ ಬಿತ್ತಿಲ್ಲ",
+      "calculatedStageLabel": "ಲೆಕ್ಕ ಹಾಕಿದ ಹಂತ:"
+    },
+    "step3": {
+      "title": "ಮಣ್ಣು ಮತ್ತು ನೀರಿನ ವಿವರ",
+      "subtitle": "ಇದರಿಂದ Riego ನೀರು ಉಳಿಯುವ ಪ್ರಮಾಣ, ಹೀರುವ ವೇಗ ಮತ್ತು ನೀರಾವರಿ ಅವಧಿ ಅಂದಾಜು ಮಾಡುತ್ತದೆ.",
+      "soilTypeLabel": "ಮಣ್ಣಿನ ಪ್ರಕಾರ",
+      "waterSourceLabel": "ನೀರಿನ ಮೂಲ",
+      "irrigationMethodLabel": "ನೀರಾವರಿ ವಿಧಾನ",
+      "pumpFlowLabel": "ಪಂಪ್‌ನ ಹರಿವು (ಗಂಟೆಗೆ ಲೀಟರ್)",
+      "pumpFlowPlaceholder": "ಉದಾ. 9000",
+      "dontKnow": "ನನಗೆ ಗೊತ್ತಿಲ್ಲ",
+      "pumpHpLabel": "ಪಂಪ್ ಹಾರ್ಸ್‌ಪವರ್",
+      "pumpHpHint": "ಹರಿವು ಗೊತ್ತಿಲ್ಲದಿದ್ದರೆ, ನಿಮ್ಮ ಪಂಪ್‌ನ ಹಾರ್ಸ್‌ಪವರ್ ಆಯ್ಕೆ ಮಾಡಿ, ನಾವು ಅಂದಾಜು ಮಾಡುತ್ತೇವೆ."
+    },
+    "step4": {
+      "title": "ಸೆನ್ಸರ್ ಸಾಧನ ಸೆಟಪ್",
+      "subtitle": "ಮಣ್ಣಿನ ತೇವಾಂಶದ IoT ಸೆನ್ಸರ್ ಜೋಡಿಸಿ, ಅಥವಾ ಈಗ ನೋಂದಾಯಿಸಿ ಸಾಧನವನ್ನು ನಂತರ ಸೇರಿಸಿ.",
+      "sensorInstalledLabel": "ಸೆನ್ಸರ್ ಸಾಧನ ಅಳವಡಿಸಿದೆಯೇ?",
+      "yesInstalled": "ಹೌದು, ಅಳವಡಿಸಿದೆ",
+      "yesInstalledHint": "ಈ ಹೊಲದಲ್ಲಿ ನನ್ನ ಸೆನ್ಸರ್ ಇದೆ",
+      "notYet": "ಇನ್ನೂ ಇಲ್ಲ",
+      "notYetHint": "ಈಗ ಉಳಿಸಿ, ಸೆನ್ಸರ್ ನಂತರ ಜೋಡಿಸಿ",
+      "deviceIdLabel": "ಸಾಧನ ಐಡಿ / ಸರಣಿ ಸಂಖ್ಯೆ",
+      "deviceIdPlaceholder": "ಉದಾ. SN-8842-A",
+      "scanQr": "QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
+      "deviceIdHint": "ಸೆನ್ಸರ್ ಬಾಕ್ಸ್ ಮೇಲೆ ಮುದ್ರಿಸಿದ ಸರಣಿ ಸಂಖ್ಯೆ ನಮೂದಿಸಿ, ಅಥವಾ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಒತ್ತಿ (ತೋರಿಕೆಗಾಗಿ ಮಾತ್ರ).",
+      "addLaterTitle": "ನೀವು ಸಾಧನವನ್ನು ನಂತರ ಸೇರಿಸಬಹುದು.",
+      "addLaterBody": "ನಿಮ್ಮ ಹೊಲ ಉಳಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ನಿಮಗೆ ದಿನದ ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ ಹಾಗೂ ಪ್ರದೇಶದ ಮಣ್ಣಿನ ಅಂದಾಜಿನ ಆಧಾರದ ಬೆಳೆ ಸಲಹೆ ಸಿಗುತ್ತಲೇ ಇರುತ್ತದೆ."
+    },
+    "review": {
+      "title": "ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಹೊಲ ಉಳಿಸಿ",
+      "subtitle": "ಉಳಿಸುವ ಮೊದಲು ಎಲ್ಲ ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಿ. ಕೆಳಗಿನ ಯಾವುದೇ ಭಾಗವನ್ನು ಬದಲಿಸಬಹುದು.",
+      "farmerIdLabel": "ರೈತರ ಐಡಿ:",
+      "yourAccount": "ನಿಮ್ಮ ಖಾತೆ",
+      "dateLabel": "ದಿನಾಂಕ:",
+      "stageLabel": "ಹಂತ:",
+      "group1Title": "1. ಹೊಲದ ಮೂಲ ಮಾಹಿತಿ",
+      "fieldIdLabel": "ಹೊಲದ ಐಡಿ:",
+      "nicknameLabel": "ಹೆಸರು:",
+      "none": "ಇಲ್ಲ",
+      "locationLabel": "ಸ್ಥಳ:",
+      "notChosen": "ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ",
+      "areaSizeLabel": "ವಿಸ್ತೀರ್ಣ:",
+      "group2Title": "2. ಬೆಳೆಯ ವಿವರ",
+      "cropNameLabel": "ಬೆಳೆಯ ಹೆಸರು:",
+      "sowingDateLabel": "ಬಿತ್ತನೆ ದಿನಾಂಕ:",
+      "calculatedStageLabel": "ಲೆಕ್ಕ ಹಾಕಿದ ಹಂತ:",
+      "group3Title": "3. ಮಣ್ಣು ಮತ್ತು ನೀರು",
+      "soilTypeLabel": "ಮಣ್ಣಿನ ಪ್ರಕಾರ:",
+      "waterSourceLabel": "ನೀರಿನ ಮೂಲ:",
+      "irrigationMethodLabel": "ನೀರಾವರಿ ವಿಧಾನ:",
+      "pumpLabel": "ಪಂಪ್:",
+      "pumpFlowValue": "ಗಂಟೆಗೆ {flow} ಲೀಟರ್",
+      "pumpHpValue": "{hp} HP (ಹರಿವನ್ನು ಅಂದಾಜು ಮಾಡಲಾಗುತ್ತದೆ)",
+      "pumpDefault": "ನೀಡಿಲ್ಲ (ಡೀಫಾಲ್ಟ್ ಬಳಸಲಾಗುತ್ತದೆ)",
+      "group4Title": "4. ಸೆನ್ಸರ್ ಸಾಧನ",
+      "deviceStatusLabel": "ಸಾಧನದ ಸ್ಥಿತಿ:",
+      "installed": "ಅಳವಡಿಸಲಾಗಿದೆ",
+      "notYetAddLater": "ಇನ್ನೂ ಇಲ್ಲ (ನಂತರ ಸೇರಿಸಬಹುದು)",
+      "deviceIdLabel": "ಸಾಧನ ಐಡಿ:"
+    }
+  },
+  "options": {
+    "crop": {
+      "wheat": {
+        "label": "ಗೋಧಿ",
+        "hint": "ಹಿಂಗಾರು ಧಾನ್ಯ ಬೆಳೆ"
+      },
+      "rice": {
+        "label": "ಭತ್ತ (ಅಕ್ಕಿ)",
+        "hint": "ಹೆಚ್ಚು ನೀರಿನ ಅಗತ್ಯ"
+      },
+      "tomato": {
+        "label": "ಟೊಮೆಟೊ",
+        "hint": "ತೇವಾಂಶಕ್ಕೆ ಸೂಕ್ಷ್ಮ"
+      },
+      "maize": {
+        "label": "ಮೆಕ್ಕೆಜೋಳ",
+        "hint": "ಮಧ್ಯಮ ನೀರಿನ ಅಗತ್ಯ"
+      },
+      "cotton": {
+        "label": "ಹತ್ತಿ",
+        "hint": "ಆಳವಾದ ಬೇರುಗಳು, ಒಣ ಹವಾಮಾನ"
+      },
+      "mustard": {
+        "label": "ಸಾಸಿವೆ",
+        "hint": "ಕಡಿಮೆ ನೀರಿನ ಅಗತ್ಯ"
+      },
+      "sugarcane": {
+        "label": "ಕಬ್ಬು",
+        "hint": "ದೀರ್ಘಾವಧಿಯ ಬೆಳೆ"
+      },
+      "potato": {
+        "label": "ಆಲೂಗಡ್ಡೆ",
+        "hint": "ಆಳವಿಲ್ಲದ ಬೇರುಗಳು"
+      }
+    },
+    "soil": {
+      "sandy": {
+        "label": "ಮರಳು",
+        "hint": "ಹಗುರ ಮಣ್ಣು, ನೀರು ಬೇಗ ಇಳಿಯುತ್ತದೆ"
+      },
+      "loamy": {
+        "label": "ಗೋಡು",
+        "hint": "ಸಮತೋಲನದ ಮಿಶ್ರಣ, ತೇವಾಂಶ ಚೆನ್ನಾಗಿ ಹಿಡಿಯುತ್ತದೆ"
+      },
+      "clay": {
+        "label": "ಜೇಡಿ",
+        "hint": "ಭಾರವಾದ ಮಣ್ಣು, ನೀರನ್ನು ಬಹಳ ಕಾಲ ಹಿಡಿದಿಡುತ್ತದೆ"
+      }
+    },
+    "waterSource": {
+      "borewell": {
+        "label": "ಬೋರ್‌ವೆಲ್",
+        "hint": "ಅಂತರ್ಜಲದ ಕೊಳವೆ ಬಾವಿ / ಬೋರ್‌ವೆಲ್"
+      },
+      "canal": {
+        "label": "ಕಾಲುವೆ",
+        "hint": "ಸರ್ಕಾರಿ ಅಥವಾ ಊರಿನ ಕಾಲುವೆ ನೀರು"
+      },
+      "tank": {
+        "label": "ಕೆರೆ / ಹೊಂಡ",
+        "hint": "ಹೊಲದ ಹೊಂಡ, ಕೆರೆ ಅಥವಾ ತೆರೆದ ಸಂಗ್ರಹ"
+      },
+      "rainFed": {
+        "label": "ಮಳೆ ಆಧಾರಿತ ಮಾತ್ರ",
+        "hint": "ಸಂಪೂರ್ಣವಾಗಿ ಮುಂಗಾರು ಮಳೆಯ ಮೇಲೆ ಅವಲಂಬನೆ"
+      },
+      "rainFedShort": "ಮಳೆ ಆಧಾರಿತ"
+    },
+    "irrigation": {
+      "drip": {
+        "label": "ಹನಿ ನೀರಾವರಿ",
+        "hint": "ಬೇರುಗಳ ಹತ್ತಿರ ಪೈಪ್‌ನಿಂದ ಹನಿ ಹನಿ ನೀರು"
+      },
+      "sprinkler": {
+        "label": "ತುಂತುರು ನೀರಾವರಿ",
+        "hint": "ಮೇಲಿನಿಂದ ನೀರು ಚಿಮುಕಿಸುವುದು"
+      },
+      "flood": {
+        "label": "ಹರಿವು ನೀರಾವರಿ",
+        "hint": "ಕಾಲುವೆ ಅಥವಾ ಸಾಲುಗಳಲ್ಲಿ ಹೊಲಕ್ಕೆ ನೀರು ತುಂಬಿಸುವುದು"
+      }
+    },
+    "areaUnit": {
+      "acres": {
+        "label": "ಎಕರೆ",
+        "hint": "ಸಾಮಾನ್ಯ ಎಕರೆ (43,560 ಚದರ ಅಡಿ)"
+      },
+      "guntas": {
+        "label": "ಗುಂಟೆ",
+        "hint": "1 ಗುಂಟೆ = ಎಕರೆಯ 1/40 ಭಾಗ"
+      }
+    },
+    "growthStage": {
+      "planning": "ಇನ್ನೂ ಬಿತ್ತಿಲ್ಲ (ಯೋಜನೆಯ ಹಂತ)",
+      "future": "ಮುಂದೆ ಬಿತ್ತನೆಗೆ ನಿಗದಿ",
+      "initial": "ಆರಂಭಿಕ ಹಂತ (ಮೊಳಕೆ ಮತ್ತು ಸಸಿ)",
+      "vegetativeStage": "ಬೆಳವಣಿಗೆಯ ಹಂತ (ಎಲೆಗಳು ಬೆಳೆಯುವುದು)",
+      "midSeason": "ಮಧ್ಯ ಋತು / ಹೂ ಬಿಡುವ ಹಂತ",
+      "notSownYet": "ಇನ್ನೂ ಬಿತ್ತಿಲ್ಲ",
+      "germination": "ಮೊಳಕೆ ಒಡೆಯುವುದು",
+      "vegetative": "ಬೆಳವಣಿಗೆ",
+      "flowering": "ಹೂ ಬಿಡುವುದು",
+      "maturity": "ಪಕ್ವತೆ"
+    }
+  },
+  "apiErrors": {
+    "pleaseLogInAgain": "ಮತ್ತೆ ಲಾಗಿನ್ ಮಾಡಿ",
+    "generic": "ಏನೋ ತೊಂದರೆ ಆಯಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    "notFound": "ವಸ್ತು ಸಿಗಲಿಲ್ಲ.",
+    "network": "ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  },
+  "newField": {
+    "backToFields": "ನನ್ನ ಹೊಲಗಳಿಗೆ ಹಿಂತಿರುಗಿ",
+    "title": "ಹೊಸ ಹೊಲ ನೋಂದಾಯಿಸಿ",
+    "subtitle": "AI ನೀರಾವರಿ ಸಲಹೆ ಪಡೆಯಲು ನಿಮ್ಮ ಹೊಲ ಮತ್ತು ಸೆನ್ಸರ್ ವಿವರ ತುಂಬಿ."
+  },
+  "welcome": {
+    "benefit1Title": "ಯಾವಾಗ ನೀರು ಕೊಡಬೇಕು ಎಂದು ತಿಳಿಯಿರಿ",
+    "benefit1Desc": "ಪ್ರತಿ ಹೊಲಕ್ಕೆ ಸ್ಪಷ್ಟ ಸಲಹೆ",
+    "benefit2Title": "ಹವಾಮಾನ ಬಳಕೆ",
+    "benefit2Desc": "ಮಳೆ ಮತ್ತು ಬಿಸಿಲನ್ನು ನಿಮಗಾಗಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ",
+    "benefit3Title": "ಜೋರಾಗಿ ಕೇಳಿ",
+    "benefit3Desc": "ಹಿಂದಿ, ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಕೇಳಿ",
+    "bgAlt": "ಸೂರ್ಯಾಸ್ತದ ಸಮಯದಲ್ಲಿ ಹಸಿರು ಹೊಲಕ್ಕೆ ನೀರು ಹಾಯಿಸುತ್ತಿರುವ ತುಂತುರು ಯಂತ್ರ",
+    "languageAria": "ಭಾಷೆ ಆಯ್ಕೆ",
+    "heroTitle": "ನಿಮ್ಮ ಹೊಲಗಳಿಗೆ ಸರಿಯಾದ ಸಮಯದಲ್ಲಿ ನೀರು ಕೊಡಿ",
+    "heroSubtitle": "ಪ್ರತಿ ಹೊಲಕ್ಕೂ ಸರಳ ಸಲಹೆ, ನಿಮ್ಮದೇ ಭಾಷೆಯಲ್ಲಿ.",
+    "signUp": "ನೋಂದಣಿ",
+    "logIn": "ಲಾಗಿನ್",
+    "footer": "ರೈತರಿಗಾಗಿ ತಯಾರಿಸಲಾಗಿದೆ. ಬಳಕೆ ಉಚಿತ."
+  },
+  "common": {
+    "tryAgain": "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "loadingAria": "ಲೋಡ್ ಆಗುತ್ತಿದೆ...",
+    "languageSelectionAria": "ಭಾಷೆ ಆಯ್ಕೆ",
+    "logOut": "ಲಾಗ್ ಔಟ್"
+  },
+  "locationPicker": {
+    "searchError": "ಸ್ಥಳ ಹುಡುಕಾಟ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಬಳಸಿ ನೋಡಿ.",
+    "unsupported": "ಈ ಸಾಧನದಲ್ಲಿ ಸ್ಥಳ ಸೌಲಭ್ಯ ಇಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಿ.",
+    "nearCoords": "{lat}°, {lon}° ಹತ್ತಿರ",
+    "nearPlace": "{place} ಹತ್ತಿರ",
+    "permissionDenied": "ಸ್ಥಳದ ಅನುಮತಿ ನೀಡಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ಥಳದ ಅನುಮತಿ ನೀಡಿ ಅಥವಾ ಕೆಳಗೆ ಹುಡುಕಿ.",
+    "unavailable": "ಸ್ಥಳದ ಮಾಹಿತಿ ಈಗ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಿ.",
+    "timeout": "ಸ್ಥಳದ ವಿನಂತಿಗೆ ಸಮಯ ಮೀರಿತು. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಕೆಳಗೆ ಹುಡುಕಿ.",
+    "genericError": "ನಿಮ್ಮ ಸ್ಥಳ ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಕೆಳಗೆ ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಿ.",
+    "locationChosen": "ಸ್ಥಳ ಆಯ್ಕೆಯಾಗಿದೆ",
+    "change": "ಬದಲಿಸಿ",
+    "finding": "ನಿಮ್ಮ ಸ್ಥಳ ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
+    "useCurrent": "ನನ್ನ ಪ್ರಸ್ತುತ ಸ್ಥಳ ಬಳಸಿ",
+    "orSearch": "ಅಥವಾ ಹುಡುಕಿ",
+    "searchLabel": "ಸ್ಥಳದ ಹೆಸರು ಹುಡುಕಿ",
+    "searchPlaceholder": "ಊರು, ಪಟ್ಟಣ ಅಥವಾ ನಗರದ ಹೆಸರು",
+    "searching": "ಹುಡುಕಲಾಗುತ್ತಿದೆ…",
+    "noPlacesFound": "{query} ಗೆ ಯಾವ ಸ್ಥಳವೂ ಸಿಗಲಿಲ್ಲ. ಹತ್ತಿರದ ಪಟ್ಟಣ ಅಥವಾ ಜಿಲ್ಲೆ ಬಳಸಿ ನೋಡಿ.",
+    "matchingPlaces": "ಹೊಂದುವ ಸ್ಥಳಗಳು (ಆಯ್ಕೆ ಮಾಡಲು ಒತ್ತಿ):"
+  },
+  "otpInput": {
+    "groupAria": "6 ಅಂಕಿಗಳ ದೃಢೀಕರಣ ಕೋಡ್",
+    "digitAria": "6 ರಲ್ಲಿ ಅಂಕಿ {index}"
+  },
+  "schedulePreview": {
+    "title": "ಇಂದಿನ ವೇಳಾಪಟ್ಟಿ",
+    "subtitle": "ನೀರಾವರಿ ಸಮಯ",
+    "seeFullPlan": "ಪೂರ್ಣ ಯೋಜನೆ ನೋಡಿ",
+    "emptyTitle": "ನೀರು ಕೊಡುವ ವೇಳಾಪಟ್ಟಿ ಇಲ್ಲ",
+    "emptySubtitle": "ಇಂದು ಎಲ್ಲ ಹೊಲಗಳಿಗೆ ಸಾಕಷ್ಟು ನೀರಿದೆ.",
+    "done": "ಆಯಿತು"
+  },
+  "sensorKey": {
+    "title": "ನಿಮ್ಮ ಸೆನ್ಸರ್ ಕೀ",
+    "instruction": "ಈ ಕೀಯನ್ನು ಈಗಲೇ ಉಳಿಸಿ. ಇದು ಒಮ್ಮೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ. ಇದನ್ನು ನಿಮ್ಮ ಸೆನ್ಸರ್‌ನಲ್ಲಿ ಹಾಕಿ.",
+    "copied": "ನಕಲಾಗಿದೆ",
+    "copyKey": "ಕೀ ನಕಲಿಸಿ",
+    "savedButton": "ನಾನು ಉಳಿಸಿದ್ದೇನೆ"
+  },
+  "scheduleCard": {
+    "fieldFallback": "ಹೊಲ {id}",
+    "ariaLabel": "{name} ನೀರಾವರಿ ವೇಳಾಪಟ್ಟಿ",
+    "scheduledStart": "ನಿಗದಿತ ಪ್ರಾರಂಭ",
+    "plotWithMethod": "ಹೊಲ #{id} · {method}",
+    "irrigationFallback": "ನೀರಾವರಿ",
+    "plotOnly": "ಹೊಲ #{id}",
+    "scheduledIrrigation": "ನಿಗದಿತ ನೀರಾವರಿ",
+    "done": "ಆಯಿತು",
+    "saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+    "scheduled": "ನಿಗದಿಯಾಗಿದೆ"
+  },
+  "summaryTiles": {
+    "rainExpected": "ಮಳೆ ನಿರೀಕ್ಷೆ",
+    "rainSafe": "ಮಳೆಯಿಂದ ಸುರಕ್ಷಿತ",
+    "ariaLabel": "ಕೃಷಿ ಸಾರಾಂಶ",
+    "low": "ಕಡಿಮೆ",
+    "averageMoisture": "ಸರಾಸರಿ ತೇವಾಂಶ",
+    "targetRange": "ಗುರಿ 40-70%",
+    "rainForecast": "ಮಳೆ ಮುನ್ಸೂಚನೆ",
+    "next2Days": "ಮುಂದಿನ 2 ದಿನ",
+    "check": "ಪರಿಶೀಲಿಸಿ",
+    "offlineCount": "{count} ಆಫ್‌ಲೈನ್",
+    "allOnline": "ಎಲ್ಲವೂ ಚಾಲೂ",
+    "sensorsOnline": "ಚಾಲೂ ಸೆನ್ಸರ್‌ಗಳು"
+  },
+  "moistureChart": {
+    "styleSolid": "ಘನ ರೇಖೆ",
+    "styleDashed": "ಚುಕ್ಕೆ ಗೆರೆ",
+    "styleDotted": "ಬಿಂದು ರೇಖೆ",
+    "notEnoughData": "ತೇವಾಂಶ ಪ್ರವೃತ್ತಿ ಚಾರ್ಟ್‌ಗೆ ಇನ್ನೂ ಸಾಕಷ್ಟು ಮಾಹಿತಿ ಇಲ್ಲ",
+    "title": "ತೇವಾಂಶ ಪ್ರವೃತ್ತಿ",
+    "subtitle": "ಕಳೆದ 7 ದಿನ",
+    "targetRange": "ಗುರಿ {min}-{max}%",
+    "loading": "ತೇವಾಂಶ ಪ್ರವೃತ್ತಿ ಲೋಡ್ ಆಗುತ್ತಿದೆ..."
+  },
+  "topBar": {
+    "goodMorning": "ಶುಭೋದಯ",
+    "goodAfternoon": "ನಮಸ್ಕಾರ",
+    "goodEvening": "ಶುಭ ಸಂಜೆ"
+  },
+  "sidebar": {
+    "navAria": "ಡೆಸ್ಕ್‌ಟಾಪ್ ಸೈಡ್‌ಬಾರ್ ಮೆನು",
+    "farmerRole": "ರೈತ"
+  }
+}

@@ -147,42 +147,42 @@ export const sampleFields: Field[] = [
 
 // Crop selection list for Screen 2
 export const cropOptions: FormOption[] = [
-  { id: "wheat", label: "Wheat", icon: "🌾", hint: "Rabi cereal crop" },
-  { id: "rice", label: "Rice (Paddy)", icon: "🌾", hint: "High water requirement" },
-  { id: "tomato", label: "Tomato", icon: "🍅", hint: "Sensitive to moisture" },
-  { id: "maize", label: "Maize (Corn)", icon: "🌽", hint: "Moderate water need" },
-  { id: "cotton", label: "Cotton", icon: "🌱", hint: "Deep roots, dry climate" },
-  { id: "mustard", label: "Mustard", icon: "🌼", hint: "Low water need" },
-  { id: "sugarcane", label: "Sugarcane", icon: "🎋", hint: "Long duration crop" },
-  { id: "potato", label: "Potato", icon: "🥔", hint: "Shallow root system" },
+  { id: "wheat", label: "Wheat", icon: "🌾", hint: "Rabi cereal crop", labelKey: "options.crop.wheat.label", hintKey: "options.crop.wheat.hint" },
+  { id: "rice", label: "Rice (Paddy)", icon: "🌾", hint: "High water requirement", labelKey: "options.crop.rice.label", hintKey: "options.crop.rice.hint" },
+  { id: "tomato", label: "Tomato", icon: "🍅", hint: "Sensitive to moisture", labelKey: "options.crop.tomato.label", hintKey: "options.crop.tomato.hint" },
+  { id: "maize", label: "Maize (Corn)", icon: "🌽", hint: "Moderate water need", labelKey: "options.crop.maize.label", hintKey: "options.crop.maize.hint" },
+  { id: "cotton", label: "Cotton", icon: "🌱", hint: "Deep roots, dry climate", labelKey: "options.crop.cotton.label", hintKey: "options.crop.cotton.hint" },
+  { id: "mustard", label: "Mustard", icon: "🌼", hint: "Low water need", labelKey: "options.crop.mustard.label", hintKey: "options.crop.mustard.hint" },
+  { id: "sugarcane", label: "Sugarcane", icon: "🎋", hint: "Long duration crop", labelKey: "options.crop.sugarcane.label", hintKey: "options.crop.sugarcane.hint" },
+  { id: "potato", label: "Potato", icon: "🥔", hint: "Shallow root system", labelKey: "options.crop.potato.label", hintKey: "options.crop.potato.hint" },
 ];
 
 // Soil type options for Screen 3
 export const soilTypeOptions: FormOption[] = [
-  { id: "Sandy", label: "Sandy", icon: "🏖️", hint: "Light texture, drains water fast" },
-  { id: "Loamy", label: "Loamy", icon: "🌱", hint: "Balanced mix, retains moisture well" },
-  { id: "Clay", label: "Clay", icon: "🧱", hint: "Heavy texture, holds water for long" },
+  { id: "Sandy", label: "Sandy", icon: "🏖️", hint: "Light texture, drains water fast", labelKey: "options.soil.sandy.label", hintKey: "options.soil.sandy.hint" },
+  { id: "Loamy", label: "Loamy", icon: "🌱", hint: "Balanced mix, retains moisture well", labelKey: "options.soil.loamy.label", hintKey: "options.soil.loamy.hint" },
+  { id: "Clay", label: "Clay", icon: "🧱", hint: "Heavy texture, holds water for long", labelKey: "options.soil.clay.label", hintKey: "options.soil.clay.hint" },
 ];
 
 // Water source options for Screen 3
 export const waterSourceOptions: FormOption[] = [
-  { id: "Borewell", label: "Borewell", icon: "🚰", hint: "Groundwater tube well / borewell" },
-  { id: "Canal", label: "Canal", icon: "🌊", hint: "Government or village canal supply" },
-  { id: "Tank", label: "Tank / Pond", icon: "💧", hint: "Farm pond, lake, or open storage" },
-  { id: "Rain-fed only", label: "Rain-fed only", icon: "🌧️", hint: "Dependent entirely on monsoon rains" },
+  { id: "Borewell", label: "Borewell", icon: "🚰", hint: "Groundwater tube well / borewell", labelKey: "options.waterSource.borewell.label", hintKey: "options.waterSource.borewell.hint" },
+  { id: "Canal", label: "Canal", icon: "🌊", hint: "Government or village canal supply", labelKey: "options.waterSource.canal.label", hintKey: "options.waterSource.canal.hint" },
+  { id: "Tank", label: "Tank / Pond", icon: "💧", hint: "Farm pond, lake, or open storage", labelKey: "options.waterSource.tank.label", hintKey: "options.waterSource.tank.hint" },
+  { id: "Rain-fed only", label: "Rain-fed only", icon: "🌧️", hint: "Dependent entirely on monsoon rains", labelKey: "options.waterSource.rainFed.label", hintKey: "options.waterSource.rainFed.hint" },
 ];
 
 // Irrigation method options for Screen 3
 export const irrigationMethodOptions: FormOption[] = [
-  { id: "Drip", label: "Drip", icon: "💧", hint: "Efficient pipe drippers near roots" },
-  { id: "Sprinkler", label: "Sprinkler", icon: "🚿", hint: "Overhead spray coverage" },
-  { id: "Flood", label: "Flood", icon: "🌊", hint: "Surface canal / furrow flooding" },
+  { id: "Drip", label: "Drip", icon: "💧", hint: "Efficient pipe drippers near roots", labelKey: "options.irrigation.drip.label", hintKey: "options.irrigation.drip.hint" },
+  { id: "Sprinkler", label: "Sprinkler", icon: "🚿", hint: "Overhead spray coverage", labelKey: "options.irrigation.sprinkler.label", hintKey: "options.irrigation.sprinkler.hint" },
+  { id: "Flood", label: "Flood", icon: "🌊", hint: "Surface canal / furrow flooding", labelKey: "options.irrigation.flood.label", hintKey: "options.irrigation.flood.hint" },
 ];
 
 // Land area unit options for Screen 1
 export const areaUnitOptions: FormOption[] = [
-  { id: "acres", label: "Acres", icon: "🌾", hint: "Standard acre (43,560 sq ft)" },
-  { id: "guntas", label: "Guntas", icon: "📐", hint: "1 Gunta = 1/40th of an Acre" },
+  { id: "acres", label: "Acres", icon: "🌾", hint: "Standard acre (43,560 sq ft)", labelKey: "options.areaUnit.acres.label", hintKey: "options.areaUnit.acres.hint" },
+  { id: "guntas", label: "Guntas", icon: "📐", hint: "1 Gunta = 1/40th of an Acre", labelKey: "options.areaUnit.guntas.label", hintKey: "options.areaUnit.guntas.hint" },
 ];
 
 // Pump horsepower options for Screen 3

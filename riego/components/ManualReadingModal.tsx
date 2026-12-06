@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { addManualReading } from "@/lib/api";
+import { translateOptionValue } from "@/lib/optionLabels";
 import { AlertIcon, CheckIcon, CloseIcon, CloudRainIcon, DropIcon, SunIcon } from "./icons";
 
 interface ManualReadingModalProps {
@@ -37,6 +38,7 @@ export default function ManualReadingModal({
   onSaved,
 }: ManualReadingModalProps) {
   const t = useTranslations("manualReading");
+  const tRoot = useTranslations();
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -216,7 +218,7 @@ export default function ManualReadingModal({
               {t("title")}
             </h2>
             <p className="text-sm font-medium text-[#5F6E62] truncate">
-              {fieldName} · {field.crop}
+              {fieldName} · {translateOptionValue(field.crop, tRoot)}
             </p>
           </div>
 

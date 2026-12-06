@@ -1,10 +1,15 @@
 // LoadingCard component: Placeholder card shown while data is loading
 // Displays soft pulsing placeholder bars matching the standard rounded-3xl p-6 card style
 
+"use client";
+
+import { useTranslations } from "next-intl";
+
 export default function LoadingCard() {
+  const tCommon = useTranslations("common");
   return (
     <div
-      aria-label="Loading..."
+      aria-label={tCommon("loadingAria")}
       className="w-full bg-white rounded-3xl p-6 shadow-sm border border-[#DCD6C0] animate-pulse flex flex-col gap-4"
     >
       {/* Top row placeholder */}

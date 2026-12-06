@@ -6,6 +6,8 @@
 // Chart area fills remaining height with legend pinned at the bottom
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { translateOptionValue } from "../lib/optionLabels";
 import {
   CartesianGrid,
   Line,
@@ -36,15 +38,17 @@ interface MoistureChartProps {
 
 // Preset visual styles for field lines
 const FIELD_STYLES = [
-  { color: "#2E7D32", strokeDasharray: undefined, styleLabel: "Solid" },
-  { color: "#DC2626", strokeDasharray: "6 4", styleLabel: "Dashed" },
-  { color: "#D97706", strokeDasharray: "2 3", styleLabel: "Dotted" },
+  { color: "#2E7D32", strokeDasharray: undefined, styleKey: "styleSolid" as const },
+  { color: "#DC2626", strokeDasharray: "6 4", styleKey: "styleDashed" as const },
+  { color: "#D97706", strokeDasharray: "2 3", styleKey: "styleDotted" as const },
 ];
 
 export default function MoistureChart({
   fieldTrends,
   target,
 }: MoistureChartProps) {
+  const tRoot = useTranslations();
+  const t = useTranslations("moistureChart");
   // Client mount flag to prevent SSR hydration discrepancies with Recharts
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
@@ -59,21 +63,21 @@ export default function MoistureChart({
     return (
       <div className="bg-white rounded-3xl p-6 border border-[#DCD6C0] shadow-sm flex flex-col justify-center items-center h-full min-h-[200px] gap-3">
         <ClockIcon className="w-8 h-8 text-[#5F6E62]" />
-        <p className="text-sm text-[#5F6E62] text-center">Not enough data yet for a moisture trend chart</p>
+        <p className="text-sm text-[#5F6E62] text-center">{t("notEnoughData")}</p>
       </div>
     );
   }
 
   // Build field configs with style metadata
-  const configs = validTrends.map((t, index) => {
+  const configs = validTrends.map((trend, index) => {
     const style = FIELD_STYLES[index % FIELD_STYLES.length];
     return {
-      fieldId: String(t.fieldId),
-      name: t.name,
-      crop: t.crop,
+      fieldId: String(trend.fieldId),
+      name: trend.name,
+      crop: trend.crop,
       color: style.color,
       strokeDasharray: style.strokeDasharray,
-      styleLabel: style.styleLabel,
+      styleLabel: t(style.styleKey),
     };
   });
 
@@ -95,9 +99,9 @@ export default function MoistureChart({
       {/* Header */}
       <div>
         <h3 className="text-xl font-semibold text-[#1B2D21] leading-tight">
-          Moisture trend
+          {t("title")}
         </h3>
-        <p className="text-sm text-[#5F6E62] mt-0.5">Last 7 days</p>
+        <p className="text-sm text-[#5F6E62] mt-0.5">{t("subtitle")}</p>
       </div>
 
       {/* Chart container grows to fill remaining height */}
@@ -139,7 +143,7 @@ export default function MoistureChart({
                 }}
                 formatter={(val: any, name: any) => {
                   const cfg = configs.find((c) => c.fieldId === name);
-                  return [`${val}%`, cfg ? `${cfg.name} (${cfg.crop})` : name];
+                  return [`${val}%`, cfg ? `${cfg.name} (${translateOptionValue(cfg.crop, tRoot)})` : name];
                 }}
               />
               {/* Shaded target moisture band */}
@@ -149,7 +153,7 @@ export default function MoistureChart({
                 fill="#2E7D32"
                 fillOpacity={0.08}
                 label={{
-                  value: `Target ${target.min}-${target.max}%`,
+                  value: t("targetRange", { min: target.min, max: target.max }),
                   position: "insideTopRight",
                   fill: "#5F6E62",
                   fontSize: 12,
@@ -172,7 +176,7 @@ export default function MoistureChart({
           </ResponsiveContainer>
         ) : (
           <div className="w-full h-full flex items-center justify-center text-sm text-[#5F6E62]">
-            Loading moisture trend...
+            {t("loading")}
           </div>
         )}
       </div>
@@ -196,7 +200,7 @@ export default function MoistureChart({
               />
             </svg>
             <span className="font-semibold">{cfg.name}</span>
-            <span className="text-[#5F6E62]">({cfg.crop})</span>
+            <span className="text-[#5F6E62]">({translateOptionValue(cfg.crop, tRoot)})</span>
             <span className="text-xs font-medium text-[#5F6E62] bg-[#F4F1E8] px-1.5 py-0.5 rounded border border-[#DCD6C0]">
               {cfg.styleLabel}
             </span>

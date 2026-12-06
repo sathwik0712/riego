@@ -69,6 +69,7 @@ export interface BackendAlert {
   severity: AlertSeverity;
   message: string;
   action: string;
+  params?: Record<string, string | number | null> | null;
   status: AlertStatus;
   created_at: string;
   resolved_at?: string | null;
@@ -137,6 +138,8 @@ export interface FormOption {
   label: string;
   icon: string;
   hint?: string;
+  labelKey?: string;
+  hintKey?: string;
 }
 
 // Field registration form state across the 5 steps (SRS Section 4.4)

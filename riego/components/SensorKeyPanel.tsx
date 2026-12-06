@@ -5,6 +5,7 @@
 // Shows the key once; keeps the key in memory only; never logs it or stores it in any persistent cache.
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { CheckIcon, CopyIcon } from "./icons";
 
 interface SensorKeyPanelProps {
@@ -18,6 +19,7 @@ export default function SensorKeyPanel({
   onClose,
   asCard = false,
 }: SensorKeyPanelProps) {
+  const t = useTranslations("sensorKey");
   const [copied, setCopied] = useState<boolean>(false);
 
   const handleCopy = async () => {
@@ -54,7 +56,7 @@ export default function SensorKeyPanel({
           id="sensor-key-title"
           className="text-xl sm:text-2xl font-extrabold text-[#1B2D21]"
         >
-          Your sensor key
+          {t("title")}
         </h2>
       </div>
 
@@ -65,7 +67,7 @@ export default function SensorKeyPanel({
 
       {/* One plain sentence instruction */}
       <p className="text-sm sm:text-base text-[#5F6E62]">
-        Save this key now. It is shown only once. Put it in your sensor.
+        {t("instruction")}
       </p>
 
       {/* Action buttons (min 56px tall) */}
@@ -78,12 +80,12 @@ export default function SensorKeyPanel({
           {copied ? (
             <>
               <CheckIcon className="w-5 h-5 text-[#2E7D32]" />
-              <span>Copied</span>
+              <span>{t("copied")}</span>
             </>
           ) : (
             <>
               <CopyIcon className="w-5 h-5 text-[#235334]" />
-              <span>Copy key</span>
+              <span>{t("copyKey")}</span>
             </>
           )}
         </button>
@@ -93,7 +95,7 @@ export default function SensorKeyPanel({
           onClick={onClose}
           className="flex-1 min-h-[56px] px-6 py-3 rounded-2xl bg-[#235334] text-[#FAF7EE] font-bold text-base hover:bg-[#1A3E27] active:scale-95 transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer"
         >
-          I saved it
+          {t("savedButton")}
         </button>
       </div>
     </div>

@@ -24,6 +24,7 @@ def _serialize_alert(alert: models.Alert, field: models.Field) -> AlertItemOut:
         severity=alert.severity,
         message=alert.message,
         action=alert.action,
+        params=alert.params,
         status=alert.status,
         created_at=alert.created_at,
         resolved_at=alert.resolved_at,

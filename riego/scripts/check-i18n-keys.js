@@ -76,6 +76,77 @@ for (const file of files) {
     }
   }
 
+  // Also check properties named labelKey or hintKey (e.g. in lib/sampleData.ts)
+  const propKeyRe = /\b(?:labelKey|hintKey)\s*:\s*(['"])([^'"]+)\1/g;
+  let pm;
+  while ((pm = propKeyRe.exec(src)) !== null) {
+    staticCallsChecked++;
+    const fullKey = pm[2];
+    const lineNum = src.slice(0, pm.index).split("\n").length;
+    if (getByDot(en, fullKey) === undefined) {
+      missingKeys.push({
+        file: rel,
+        line: lineNum,
+        varName: "property",
+        ns: "(root)",
+        key: fullKey,
+        fullKey,
+      });
+    }
+  }
+
+  // Also check OPTION_VALUE_TO_KEY mapping values in lib/optionLabels.ts
+  if (rel === path.join("lib", "optionLabels.ts")) {
+    const mapKeyRe = /:\s*(['"])(options\.[^'"]+)\1/g;
+    let mm;
+    while ((mm = mapKeyRe.exec(src)) !== null) {
+      staticCallsChecked++;
+      const fullKey = mm[2];
+      const lineNum = src.slice(0, mm.index).split("\n").length;
+      if (getByDot(en, fullKey) === undefined) {
+        missingKeys.push({
+          file: rel,
+          line: lineNum,
+          varName: "OPTION_VALUE_TO_KEY",
+          ns: "(root)",
+          key: fullKey,
+          fullKey,
+        });
+      }
+    }
+  }
+
+  // Also check tClient("literal") calls (e.g. in lib/api.ts)
+  const clientRe = /\btClient\s*\(\s*([^,\)]+)/g;
+  let tc;
+  while ((tc = clientRe.exec(src)) !== null) {
+    const arg = tc[1].trim();
+    const lineNum = src.slice(0, tc.index).split("\n").length;
+    const litMatch = arg.match(/^(['"])([^'"]+)\1$/);
+    if (litMatch) {
+      staticCallsChecked++;
+      const fullKey = litMatch[2];
+      if (getByDot(en, fullKey) === undefined) {
+        missingKeys.push({
+          file: rel,
+          line: lineNum,
+          varName: "tClient",
+          ns: "(root)",
+          key: fullKey,
+          fullKey,
+        });
+      }
+    } else {
+      dynamicCalls.push({
+        file: rel,
+        line: lineNum,
+        varName: "tClient",
+        ns: "(root)",
+        expr: arg,
+      });
+    }
+  }
+
   if (bindings.size === 0) continue;
 
   for (const [varName, { ns }] of bindings.entries()) {

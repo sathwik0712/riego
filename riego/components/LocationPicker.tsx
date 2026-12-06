@@ -5,6 +5,7 @@
 // Displays selected location with place name, coordinates, and a Change button.
 
 import { useState, useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { searchPlaces, reversePlace } from "@/lib/api";
 import { PlaceResult } from "@/lib/types";
 import { MapPinIcon, AlertIcon, CheckIcon } from "@/components/icons";
@@ -26,6 +27,7 @@ export default function LocationPicker({
   onChange,
   error,
 }: LocationPickerProps) {
+  const t = useTranslations("locationPicker");
   const [gpsLoading, setGpsLoading] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
 
@@ -60,7 +62,7 @@ export default function LocationPicker({
         setSearchResults(results);
         setSearchError(null);
       } catch {
-        setSearchError("Place search is not available now. Try your current location.");
+        setSearchError(t("searchError"));
         setSearchResults(null);
       } finally {
         setSearching(false);
@@ -72,13 +74,13 @@ export default function LocationPicker({
         clearTimeout(debounceTimerRef.current);
       }
     };
-  }, [searchQuery]);
+  }, [searchQuery, t]);
 
   // Handle GPS location request
   const handleUseGps = () => {
     setGpsError(null);
     if (typeof window === "undefined" || !navigator.geolocation) {
-      setGpsError("Location is not supported on this device. Please search for your place below.");
+      setGpsError(t("unsupported"));
       return;
     }
 
@@ -88,13 +90,13 @@ export default function LocationPicker({
       async (pos) => {
         const lat = pos.coords.latitude;
         const lon = pos.coords.longitude;
-        let placeStr = `Near ${lat.toFixed(4)}°, ${lon.toFixed(4)}°`;
+        let placeStr = t("nearCoords", { lat: lat.toFixed(4), lon: lon.toFixed(4) });
 
         try {
           const rev = await reversePlace(lat, lon);
           if (rev && rev.name) {
             const parts = [rev.name, rev.state].filter(Boolean);
-            placeStr = `Near ${parts.join(", ")}`;
+            placeStr = t("nearPlace", { place: parts.join(", ") });
           }
         } catch {
           // Keep coordinate string if reverse lookup fails
@@ -112,13 +114,13 @@ export default function LocationPicker({
       (err) => {
         setGpsLoading(false);
         if (err.code === err.PERMISSION_DENIED) {
-          setGpsError("Location permission was denied. Please allow location access or search below.");
+          setGpsError(t("permissionDenied"));
         } else if (err.code === err.POSITION_UNAVAILABLE) {
-          setGpsError("Location is currently unavailable. Please search for your place below.");
+          setGpsError(t("unavailable"));
         } else if (err.code === err.TIMEOUT) {
-          setGpsError("Location request timed out. Please try again or search below.");
+          setGpsError(t("timeout"));
         } else {
-          setGpsError("Could not get your location. Please search for your place below.");
+          setGpsError(t("genericError"));
         }
       },
       { timeout: 10000, enableHighAccuracy: true }
@@ -158,7 +160,7 @@ export default function LocationPicker({
             </div>
             <div className="min-w-0">
               <p className="text-base font-bold text-[#1B2D21] truncate">
-                {value.placeName || "Location chosen"}
+                {value.placeName || t("locationChosen")}
               </p>
               <p className="text-xs text-[#5F6E62] font-mono mt-0.5">
                 {value.latitude.toFixed(4)}°, {value.longitude.toFixed(4)}°
@@ -171,7 +173,7 @@ export default function LocationPicker({
             onClick={handleClearSelection}
             className="min-h-[44px] sm:min-h-[48px] px-4 py-2 rounded-xl bg-white hover:bg-[#F2EDDC] border border-[#DCD6C0] text-[#235334] font-bold text-sm shrink-0 self-start sm:self-auto transition-colors cursor-pointer"
           >
-            Change
+            {t("change")}
           </button>
         </div>
       ) : (
@@ -186,7 +188,7 @@ export default function LocationPicker({
           >
             <MapPinIcon className="w-5 h-5 text-[#235334] shrink-0" />
             <span>
-              {gpsLoading ? "Finding your location…" : "Use my current location"}
+              {gpsLoading ? t("finding") : t("useCurrent")}
             </span>
           </button>
 
@@ -204,14 +206,14 @@ export default function LocationPicker({
           {/* Divider */}
           <div className="flex items-center gap-3 my-0.5">
             <div className="flex-1 h-px bg-[#E3DEC3]" />
-            <span className="text-xs font-semibold text-[#5F6E62]">or search</span>
+            <span className="text-xs font-semibold text-[#5F6E62]">{t("orSearch")}</span>
             <div className="flex-1 h-px bg-[#E3DEC3]" />
           </div>
 
           {/* Search Input */}
           <div className="flex flex-col gap-1.5 w-full">
             <label htmlFor="geo-search-input" className="text-xs font-bold text-[#5F6E62]">
-              Search place name
+              {t("searchLabel")}
             </label>
             <div className="relative w-full">
               <input
@@ -219,12 +221,12 @@ export default function LocationPicker({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Village, town, or city name"
+                placeholder={t("searchPlaceholder")}
                 className="w-full min-h-[56px] px-4 py-3 rounded-2xl border border-[#DCD6C0] bg-white text-base text-[#1B2D21] placeholder-[#8F9E92] focus:outline-none focus:ring-2 focus:ring-[#235334] focus:border-[#235334] transition-all"
               />
               {searching && (
                 <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#5F6E62] font-semibold">
-                  Searching…
+                  {t("searching")}
                 </div>
               )}
             </div>
@@ -244,7 +246,7 @@ export default function LocationPicker({
           {/* Search empty state */}
           {!searching && !searchError && searchResults && searchResults.length === 0 && (
             <div className="p-4 rounded-2xl bg-[#FAF7EE] border border-[#DCD6C0] text-center text-xs sm:text-sm text-[#5F6E62]">
-              No places found for &quot;{searchQuery.trim()}&quot;. Try nearby town or district.
+              {t("noPlacesFound", { query: searchQuery.trim() })}
             </div>
           )}
 
@@ -252,7 +254,7 @@ export default function LocationPicker({
           {!searching && searchResults && searchResults.length > 0 && (
             <div className="flex flex-col gap-2 w-full mt-1">
               <span className="text-xs font-bold text-[#5F6E62]">
-                Matching places (tap to select):
+                {t("matchingPlaces")}
               </span>
               {searchResults.slice(0, 5).map((place, idx) => {
                 const region = [place.state, place.country].filter(Boolean).join(", ");

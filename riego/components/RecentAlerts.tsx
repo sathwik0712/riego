@@ -4,8 +4,9 @@
 // Displays up to 3 latest real alerts with inline SVG line icons, linking to /alerts.
 
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { formatAlertTimeAgo } from "../lib/alertHelpers";
+import { getAlertMessage } from "../lib/alertText";
 import { AlertSeverity, AlertType, BackendAlert } from "../lib/types";
 import {
   AlertIcon,
@@ -30,7 +31,7 @@ const SEVERITY_CONFIG: Record<
     badgeBg: string;
     badgeText: string;
     badgeBorder: string;
-    labelKey: "critical" | "warning" | "info";
+    severityKey: "critical" | "warning" | "info";
   }
 > = {
   critical: {
@@ -40,7 +41,7 @@ const SEVERITY_CONFIG: Record<
     badgeBg: "bg-[#FEE2E2]",
     badgeText: "text-[#991B1B]",
     badgeBorder: "border-[#FCA5A5]",
-    labelKey: "critical",
+    severityKey: "critical",
   },
   warning: {
     boxBg: "bg-[#FEF3C7]",
@@ -49,7 +50,7 @@ const SEVERITY_CONFIG: Record<
     badgeBg: "bg-[#FEF3C7]",
     badgeText: "text-[#92400E]",
     badgeBorder: "border-[#FCD34D]",
-    labelKey: "warning",
+    severityKey: "warning",
   },
   info: {
     boxBg: "bg-[#EFF6FF]",
@@ -58,7 +59,7 @@ const SEVERITY_CONFIG: Record<
     badgeBg: "bg-[#EFF6FF]",
     badgeText: "text-[#0369A1]",
     badgeBorder: "border-[#BAE6FD]",
-    labelKey: "info",
+    severityKey: "info",
   },
 };
 
@@ -85,7 +86,9 @@ function getSeverityPillIcon(severity: AlertSeverity) {
 }
 
 export default function RecentAlerts({ alerts }: RecentAlertsProps) {
+  const locale = useLocale();
   const tAlerts = useTranslations("alerts");
+  const tAlertText = useTranslations("alerts.text");
   const tTimeAgo = useTranslations("alerts.timeAgo");
   // Show at most 3 alerts (backend already sorts active first, newest first)
   const items = alerts.slice(0, 3);
@@ -137,7 +140,7 @@ export default function RecentAlerts({ alerts }: RecentAlertsProps) {
                 {/* Middle: message, field name · time, severity pill */}
                 <div className="flex-1 min-w-0">
                   <p className="text-base font-semibold text-[#1B2D21] leading-snug">
-                    {alert.message}
+                    {getAlertMessage(alert, tAlertText, locale)}
                   </p>
 
                   <p className="text-sm text-[#5F6E62] leading-tight mt-1">
@@ -149,7 +152,7 @@ export default function RecentAlerts({ alerts }: RecentAlertsProps) {
                       className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${config.badgeBg} ${config.badgeText} border ${config.badgeBorder}`}
                     >
                       {getSeverityPillIcon(alert.severity)}
-                      <span>{tAlerts(`severity.${config.labelKey}`)}</span>
+                      <span>{tAlerts(`severity.${config.severityKey}`)}</span>
                     </span>
                     {!alert.is_read && (
                       <span className="text-xs font-bold bg-[#235334] text-[#FAF7EE] px-2 py-0.5 rounded-full">

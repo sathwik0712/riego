@@ -131,6 +131,7 @@ def main() -> int:
             severity="warning",
             message="No update from the field sensor for 10 hours.",
             action="Check the sensor and add a soil reading yourself.",
+            params={"age_value": 10, "age_unit": "hour"},
             status="active",
             created_at=now_utc - timedelta(hours=3),
         )
@@ -142,6 +143,7 @@ def main() -> int:
             severity="critical",
             message="Soil moisture is 20% and needs at least 50%.",
             action="Water this field soon so the crop stays healthy.",
+            params={"moisture": 20, "dry_limit": 50},
             status="active",
             created_at=now_utc - timedelta(hours=1),
         )
@@ -217,12 +219,16 @@ def main() -> int:
             assert body1["unread_count"] == 3
             assert all(item["field_name"] == "North Plot" for item in body1["alerts"])
             assert all(item["is_read"] is False for item in body1["alerts"])
-            print("  PASSED: GET /alerts filtering, ordering, counts, and read-only check.")
+            assert body1["alerts"][0]["params"] == {"moisture": 20, "dry_limit": 50}
+            assert body1["alerts"][1]["params"] == {"age_value": 10, "age_unit": "hour"}
+            assert body1["alerts"][2]["params"] is None
+            print("  PASSED: GET /alerts filtering, ordering, counts, params, null-params row, and read-only check.")
 
             # 2. POST /alerts/{id}/read on farmer1's alert (and mark twice)
             resp_read = client.post(f"/alerts/{a_active_new.id}/read")
             assert resp_read.status_code == 200
             assert resp_read.json()["is_read"] is True
+            assert resp_read.json()["params"] == {"moisture": 20, "dry_limit": 50}
 
             resp_read_twice = client.post(f"/alerts/{a_active_new.id}/read")
             assert resp_read_twice.status_code == 200

@@ -32,10 +32,10 @@ function formatDate(d: Date): string {
   });
 }
 
-function getGreeting(hour: number): string {
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+function getGreetingKey(hour: number): "goodMorning" | "goodAfternoon" | "goodEvening" {
+  if (hour < 12) return "goodMorning";
+  if (hour < 17) return "goodAfternoon";
+  return "goodEvening";
 }
 
 interface TopBarProps {
@@ -52,6 +52,8 @@ export default function TopBar({
   const router = useRouter();
   const activeLang = useLocale();
   const t = useTranslations();
+  const tTopBar = useTranslations("topBar");
+  const tCommon = useTranslations("common");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const helpButtonRef = useRef<HTMLButtonElement>(null);
@@ -62,7 +64,7 @@ export default function TopBar({
   };
 
   const now = new Date();
-  const greetingText = `${getGreeting(now.getHours())}, ${farmerName}`;
+  const greetingText = `${tTopBar(getGreetingKey(now.getHours()))}, ${farmerName}`;
   const dateText = formatDate(now);
 
   const formattedPhone =
@@ -109,7 +111,7 @@ export default function TopBar({
           <div
             className="flex items-center h-10 sm:h-12 min-h-[40px] sm:min-h-[48px] bg-[#EFEAD8] rounded-xl p-0.5 sm:p-1 border border-[#D1CAAD]"
             role="group"
-            aria-label="Language selection"
+            aria-label={tCommon("languageSelectionAria")}
           >
             {LANGUAGES.map((lang) => {
               const isActive = activeLang === lang.code;
@@ -180,7 +182,7 @@ export default function TopBar({
                     className="min-h-[44px] px-3 py-2 rounded-xl bg-[#FAF7EE] hover:bg-[#EFEAD8] active:scale-95 text-[#DC2626] font-semibold text-sm flex items-center gap-2.5 transition-all cursor-pointer"
                   >
                     <LogoutIcon className="w-4 h-4 text-[#DC2626]" />
-                    <span>Log out</span>
+                    <span>{tCommon("logOut")}</span>
                   </button>
                 </div>
               </>

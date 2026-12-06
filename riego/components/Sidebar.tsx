@@ -24,6 +24,8 @@ export default function Sidebar({
   const pathname = usePathname();
   const router = useRouter();
   const tNav = useTranslations("nav");
+  const tSidebar = useTranslations("sidebar");
+  const tCommon = useTranslations("common");
 
   const navItems = [
     {
@@ -102,7 +104,7 @@ export default function Sidebar({
 
   return (
     <aside
-      aria-label="Desktop Sidebar Navigation"
+      aria-label={tSidebar("navAria")}
       className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 bg-[#FAF7EE] border-r-2 border-[#E3DEC3]"
     >
       {/* Brand & Logo Header */}
@@ -141,7 +143,7 @@ export default function Sidebar({
             <p className="text-sm font-bold text-[#1B2D21] truncate">
               {farmerName}
             </p>
-            <p className="text-xs text-[#5F6E62]">Farmer</p>
+            <p className="text-xs text-[#5F6E62]">{tSidebar("farmerRole")}</p>
           </div>
         </div>
 
@@ -158,7 +160,7 @@ export default function Sidebar({
           className="min-h-[56px] w-full px-4 rounded-2xl border border-[#D1CAAD] bg-[#FAF7EE] hover:bg-[#EFEAD8] active:scale-95 text-[#1B2D21] font-semibold text-sm flex items-center gap-3 transition-all cursor-pointer shadow-xs"
         >
           <LogoutIcon className="w-5 h-5 text-[#5F6E62]" />
-          <span>Log out</span>
+          <span>{tCommon("logOut")}</span>
         </button>
       </div>
     </aside>

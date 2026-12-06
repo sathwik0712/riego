@@ -136,6 +136,7 @@ def run_pure_rule_tests() -> None:
     alerts_dry = evaluate_alert_rules(f_dry)
     assert len(alerts_dry) == 1 and alerts_dry[0]["alert_type"] == "very_dry"
     assert alerts_dry[0]["severity"] == "critical"
+    assert alerts_dry[0]["params"] == {"moisture": 20, "dry_limit": 50}
     _assert_sentence_ok(alerts_dry[0]["message"], f_dry, check_numbers=True)
     _assert_sentence_ok(alerts_dry[0]["action"], f_dry, check_numbers=False)
     print(f"  [very_dry]             msg={alerts_dry[0]['message']!r} | action={alerts_dry[0]['action']!r}")
@@ -152,6 +153,7 @@ def run_pure_rule_tests() -> None:
     )
     assert alerts_stale_h[0]["severity"] == "warning"
     assert "hours" in alerts_stale_h[0]["message"]
+    assert alerts_stale_h[0]["params"] == {"age_value": STALE_READING_HOURS + 4, "age_unit": "hour"}
     _assert_sentence_ok(alerts_stale_h[0]["message"], f_stale_h, check_numbers=True)
     _assert_sentence_ok(alerts_stale_h[0]["action"], f_stale_h, check_numbers=False)
     print(f"  [sensor_offline <48h]  msg={alerts_stale_h[0]['message']!r} | action={alerts_stale_h[0]['action']!r}")
@@ -161,6 +163,7 @@ def run_pure_rule_tests() -> None:
     alerts_stale_d = evaluate_alert_rules(f_stale_d)
     assert [a["alert_type"] for a in alerts_stale_d] == ["sensor_offline"]
     assert "days" in alerts_stale_d[0]["message"]
+    assert alerts_stale_d[0]["params"] == {"age_value": 3, "age_unit": "day"}
     _assert_sentence_ok(alerts_stale_d[0]["message"], f_stale_d, check_numbers=True)
     _assert_sentence_ok(alerts_stale_d[0]["action"], f_stale_d, check_numbers=False)
     print(f"  [sensor_offline >=48h] msg={alerts_stale_d[0]['message']!r} | action={alerts_stale_d[0]['action']!r}")
@@ -169,6 +172,7 @@ def run_pure_rule_tests() -> None:
     f_never = _base_facts(irrigation_type="sensor", soil_moisture_percent=None, reading_age_hours=None)
     alerts_never = evaluate_alert_rules(f_never)
     assert [a["alert_type"] for a in alerts_never] == ["sensor_offline"]
+    assert alerts_never[0]["params"] == {}
     _assert_sentence_ok(alerts_never[0]["message"], f_never, check_numbers=True)
     _assert_sentence_ok(alerts_never[0]["action"], f_never, check_numbers=False)
     print(f"  [sensor_offline never] msg={alerts_never[0]['message']!r} | action={alerts_never[0]['action']!r}")
@@ -179,6 +183,7 @@ def run_pure_rule_tests() -> None:
     assert [a["alert_type"] for a in alerts_rain_today] == ["heavy_rain"]
     assert alerts_rain_today[0]["severity"] == "info"
     assert "today" in alerts_rain_today[0]["message"]
+    assert alerts_rain_today[0]["params"] == {"rain_mm": 25, "day": "today"}
     _assert_sentence_ok(alerts_rain_today[0]["message"], f_rain_today, check_numbers=True)
     _assert_sentence_ok(alerts_rain_today[0]["action"], f_rain_today, check_numbers=False)
     print(f"  [heavy_rain today]     msg={alerts_rain_today[0]['message']!r} | action={alerts_rain_today[0]['action']!r}")
@@ -187,9 +192,18 @@ def run_pure_rule_tests() -> None:
     alerts_rain_tmrw = evaluate_alert_rules(f_rain_tmrw)
     assert [a["alert_type"] for a in alerts_rain_tmrw] == ["heavy_rain"]
     assert "tomorrow" in alerts_rain_tmrw[0]["message"]
+    assert alerts_rain_tmrw[0]["params"] == {"rain_mm": 30, "day": "tomorrow"}
     _assert_sentence_ok(alerts_rain_tmrw[0]["message"], f_rain_tmrw, check_numbers=True)
     _assert_sentence_ok(alerts_rain_tmrw[0]["action"], f_rain_tmrw, check_numbers=False)
     print(f"  [heavy_rain tomorrow]  msg={alerts_rain_tmrw[0]['message']!r} | action={alerts_rain_tmrw[0]['action']!r}")
+
+    f_rain_noday = _base_facts(rain_forecast_mm=28.0, rain_in_next_hours=None)
+    alerts_rain_noday = evaluate_alert_rules(f_rain_noday)
+    assert [a["alert_type"] for a in alerts_rain_noday] == ["heavy_rain"]
+    assert alerts_rain_noday[0]["params"] == {"rain_mm": 28, "day": None}
+    _assert_sentence_ok(alerts_rain_noday[0]["message"], f_rain_noday, check_numbers=True)
+    _assert_sentence_ok(alerts_rain_noday[0]["action"], f_rain_noday, check_numbers=False)
+    print(f"  [heavy_rain no day]    msg={alerts_rain_noday[0]['message']!r} | action={alerts_rain_noday[0]['action']!r}")
 
     # 6. Negative / suppression cases
     # Rain-fed field gets NO very_dry and NO heavy_rain
@@ -296,9 +310,27 @@ def run_pure_rule_tests() -> None:
     assert alerts_due[0]["severity"] == "info"
     assert alerts_due[0]["message"] == "Watering is due soon for North field."
     assert alerts_due[0]["action"] == "Start at 6:00 AM and water for 30 minutes."
+    assert alerts_due[0]["params"] == {"field_name": "North field", "time": "06:00", "minutes": 30}
     _assert_sentence_ok(alerts_due[0]["message"], f_due, check_numbers=False)
     _assert_sentence_ok(alerts_due[0]["action"], f_due, check_numbers=False)
     print(f"  [session_due 10m]      msg={alerts_due[0]['message']!r} | action={alerts_due[0]['action']!r}")
+
+    # 9a-fallback. session_due with None field_name uses "your field" in message and null in params
+    evening_now = datetime(2026, 12, 3, 17, 50, 0, tzinfo=ist)
+    session_6pm = (evening_now + timedelta(minutes=10)).isoformat()
+    f_due_noname = _base_facts(
+        field_name=None,
+        scheduler_decision={
+            "blocked": False,
+            "block_rule": None,
+            "sessions": [{"start": session_6pm, "duration_minutes": 45, "done": False}],
+        },
+    )
+    alerts_due_noname = evaluate_alert_rules(f_due_noname, now=evening_now)
+    assert [a["alert_type"] for a in alerts_due_noname] == ["session_due"]
+    assert alerts_due_noname[0]["message"] == "Watering is due soon for your field."
+    assert alerts_due_noname[0]["action"] == "Start at 6:00 PM and water for 45 minutes."
+    assert alerts_due_noname[0]["params"] == {"field_name": None, "time": "18:00", "minutes": 45}
 
     # 9b. Session in 20 minutes -> does NOT raise
     f_20m = _base_facts(
@@ -471,6 +503,7 @@ def run_db_tests() -> int:
             assert res1["created"] == ["very_dry"] and res1["resolved"] == [], f"Unexpected res1: {res1}"
             rows1 = db.query(models.Alert).filter(models.Alert.field_id == field.id).all()
             assert len(rows1) == 1
+            assert rows1[0].params is not None and rows1[0].params["moisture"] == 20
             first_created_at = rows1[0].created_at
 
             # 2. Second sync with same condition -> no duplicate, created_at untouched
@@ -523,6 +556,29 @@ def run_db_tests() -> int:
             assert len(rows4) == 2
             assert rows4[0].status == "resolved"
             assert rows4[1].status == "active"
+            assert rows4[1].params is not None and rows4[1].params["moisture"] == 18
+
+            # 4b. Refreshing existing active alert keeps message, action, and params frozen together
+            orig_message = rows4[1].message
+            orig_action = rows4[1].action
+            orig_params = dict(rows4[1].params)
+            drier_reading = models.SensorReading(
+                time=now_utc - timedelta(seconds=30),
+                device_id=field.device_id,
+                field_id=field.id,
+                raw_value=14,
+                moisture_percent=14.0,
+                source="sensor",
+            )
+            db.add(drier_reading)
+            db.commit()
+            res4b = sync_alerts_for_field(db, field)
+            assert res4b["created"] == [] and res4b["resolved"] == [], f"Unexpected res4b: {res4b}"
+            db.refresh(rows4[1])
+            assert rows4[1].message == orig_message
+            assert rows4[1].action == orig_action
+            assert rows4[1].params == orig_params and rows4[1].params["moisture"] == 18
+            print("  PASSED: refreshing active alert keeps message, action, and params frozen.")
             print("  PASSED: returning condition creates a new active row.")
 
             # 5. Heavy rain arrives while very_dry is active -> resolves very_dry and creates heavy_rain
@@ -618,6 +674,7 @@ def run_db_tests() -> int:
             assert len(s1_rows) == 1
             assert s1_rows[0].status == "active"
             assert "6:00 AM" in s1_rows[0].action and "60 minutes" in s1_rows[0].action
+            assert s1_rows[0].params == {"field_name": "Alert Test Field", "time": "06:00", "minutes": 60}
 
             # 7b. At 6:05 AM (time passed) -> resolves first session_due
             res_s1_pass = sync_alerts_for_field(db, field, now=t_605am)
@@ -644,6 +701,7 @@ def run_db_tests() -> int:
             assert s2_rows[0].status == "resolved"
             assert s2_rows[1].status == "active"
             assert "6:00 PM" in s2_rows[1].action and "30 minutes" in s2_rows[1].action
+            assert s2_rows[1].params == {"field_name": "Alert Test Field", "time": "18:00", "minutes": 30}
             print("  PASSED: two sessions in one day create two separate alerts, resolved session never repeats.")
 
     finally:

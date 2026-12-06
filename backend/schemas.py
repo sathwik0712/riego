@@ -1,7 +1,7 @@
 import math
 import re
 from datetime import date, datetime, timezone, timedelta
-from typing import Optional, List, Any
+from typing import Optional, List, Dict, Any
 from pydantic import BaseModel
 from growth import get_growth_stage
 
@@ -738,6 +738,7 @@ class AlertItemOut(BaseModel):
     severity: str
     message: str
     action: str
+    params: Optional[Dict[str, Any]] = None
     status: str
     created_at: datetime
     resolved_at: Optional[datetime] = None

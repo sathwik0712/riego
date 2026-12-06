@@ -10,6 +10,7 @@ import { Field, BackendField, FieldConditions } from "../lib/types";
 import { getFieldMoistureDisplay, timeAgo } from "../lib/fieldStatus";
 import { ClockIcon, EditIcon, MapPinIcon, AlertIcon, KeyIcon } from "./icons";
 import { rotateDeviceKey } from "../lib/api";
+import { translateOptionValue } from "../lib/optionLabels";
 import Sparkline from "./Sparkline";
 import SensorKeyPanel from "./SensorKeyPanel";
 
@@ -102,14 +103,15 @@ export default function FieldCard({
     ? (field as BackendField).nickname!
     : ("name" in field && field.name?.trim() ? field.name : tFieldCard("fieldFallback", { id: field.id }));
 
-  const crop = field.crop;
+  const crop = translateOptionValue(field.crop, t);
   const areaText = isBackend
     ? `${(field as BackendField).area} ${(field as BackendField).area_unit}`
     : (field as Field).area || tFieldCard("defaultArea");
 
-  const growthStageText = isBackend
+  const rawGrowthStage = isBackend
     ? ((field as BackendField).growth_stage || tFieldCard("planningStage"))
     : (field as Field).growthStage || tFieldCard("vegetative");
+  const growthStageText = translateOptionValue(rawGrowthStage, t);
 
   const sownDateText = formatSownDate(
     isBackend ? (field as BackendField).sowing_date : (field as Field).sownDate,
