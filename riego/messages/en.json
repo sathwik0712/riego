@@ -184,7 +184,14 @@
     "previousAria": "Previous advice",
     "itemsAria": "Advice items",
     "itemAria": "Advice {current} of {total}",
-    "nextAria": "Next advice"
+    "nextAria": "Next advice",
+    "voice": {
+      "stopAria": "Stop reading",
+      "loadingAria": "Getting the voice...",
+      "offline": "No internet. Voice needs a connection.",
+      "limit": "Voice limit reached for today. Try again tomorrow.",
+      "unavailable": "Voice is not available right now."
+    }
   },
   "ask": {
     "askButton": "Ask a question",

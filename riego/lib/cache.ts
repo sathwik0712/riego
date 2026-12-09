@@ -4,6 +4,8 @@
 // Also tracks per-session done state keyed by field id + slot start time.
 // All reads and writes are wrapped in try/catch — a storage failure never crashes the page.
 
+import { clearSpeechCache } from "./useSpeech";
+
 const CACHE_KEY = "riego_dashboard_v1";
 
 // Shape of what we store in localStorage
@@ -84,7 +86,7 @@ export function loadPlanCache(): PlanCache | null {
 // Full cache wipe — call on logout or on login to avoid cross-farmer bleed.
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Remove all farmer-specific cached data from localStorage. */
+/** Remove all farmer-specific cached data from localStorage and memory. */
 export function clearAllFarmerCaches(): void {
   try {
     localStorage.removeItem(CACHE_KEY);
@@ -93,4 +95,5 @@ export function clearAllFarmerCaches(): void {
   } catch {
     // quota or unavailable — ignore silently
   }
+  clearSpeechCache();
 }

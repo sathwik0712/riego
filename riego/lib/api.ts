@@ -41,11 +41,25 @@ const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").re
 // Custom error with HTTP status code and farmer-friendly message
 export class ApiError extends Error {
   status: number;
+  isTimeout: boolean;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, isTimeout = false) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.isTimeout = isTimeout;
+  }
+}
+
+export type SpeechErrorCode = "offline" | "limit" | "unavailable";
+
+export class SpeechError extends Error {
+  code: SpeechErrorCode;
+
+  constructor(code: SpeechErrorCode) {
+    super(code);
+    this.name = "SpeechError";
+    this.code = code;
   }
 }
 
@@ -80,14 +94,18 @@ function handle401(): never {
   throw new ApiError(401, tClient("apiErrors.pleaseLogInAgain"));
 }
 
-// Core request helper: sends JSON, aborts after 10 seconds, parses responses
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+// Core request helper: sends JSON, aborts after timeoutMs (default 10s), parses responses
+async function request<T>(path: string, options: RequestInit = {}, timeoutMs = 10000): Promise<T> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${BASE_URL}${normalizedPath}`;
 
-  // Abort request if it takes longer than 10 seconds
+  // Abort request if it takes longer than timeoutMs
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
 
   // Build headers — add bearer token for protected paths
   const extraHeaders: Record<string, string> = {};
@@ -159,8 +177,8 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       throw err;
     }
 
-    // Network disconnection, DNS failure, or 10s timeout
-    throw new ApiError(0, tClient("apiErrors.network"));
+    // Network disconnection, DNS failure, or timeout
+    throw new ApiError(0, tClient("apiErrors.network"), timedOut);
   } finally {
     clearTimeout(timeoutId);
   }
@@ -476,5 +494,64 @@ export async function getFieldExplanation(fieldId: number): Promise<FieldExplana
 /** POST /fields/{field_id}/ask — ask a question about irrigation advice. Never cached. */
 export async function askFieldQuestion(fieldId: number, question: string): Promise<FieldAnswer> {
   return apiPost<FieldAnswer>(`/fields/${fieldId}/ask`, { question });
+}
+
+interface BackendTTSResponse {
+  audio_base64: string;
+  mime_type: string;
+  language: string;
+  cached: boolean;
+}
+
+/** POST /tts — synthesize speech audio for advice text with a 20s timeout. */
+export async function fetchSpeech(
+  text: string,
+  language: "en" | "hi" | "kn"
+): Promise<{ audioBase64: string; mimeType: string }> {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    throw new SpeechError("offline");
+  }
+
+  try {
+    const res = await request<BackendTTSResponse>(
+      "/tts",
+      {
+        method: "POST",
+        body: JSON.stringify({ text, language }),
+      },
+      20000
+    );
+
+    if (
+      !res ||
+      typeof res.audio_base64 !== "string" ||
+      !res.audio_base64 ||
+      typeof res.mime_type !== "string" ||
+      !res.mime_type
+    ) {
+      throw new SpeechError("unavailable");
+    }
+
+    return {
+      audioBase64: res.audio_base64,
+      mimeType: res.mime_type,
+    };
+  } catch (err: unknown) {
+    if (err instanceof SpeechError) {
+      throw err;
+    }
+    if (err instanceof ApiError) {
+      if (err.isTimeout) {
+        throw new SpeechError("unavailable");
+      }
+      if (err.status === 0) {
+        throw new SpeechError("offline");
+      }
+      if (err.status === 429) {
+        throw new SpeechError("limit");
+      }
+    }
+    throw new SpeechError("unavailable");
+  }
 }
 

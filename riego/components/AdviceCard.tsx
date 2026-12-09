@@ -9,10 +9,11 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { ClockIcon, DropIcon, SpeakerIcon, CheckIcon, HelpCircleIcon, HourglassIcon, MessageCircleIcon } from "./icons";
+import { useLocale, useTranslations } from "next-intl";
+import { ClockIcon, DropIcon, SpeakerIcon, StopIcon, AlertIcon, CheckIcon, HelpCircleIcon, HourglassIcon, MessageCircleIcon } from "./icons";
 import { AdviceItem, FieldExplanation } from "../lib/types";
 import { getFieldExplanation, ApiError } from "../lib/api";
+import { useSpeech, SpeechLanguage } from "../lib/useSpeech";
 import AskPanel from "./AskPanel";
 
 interface AdviceCardProps {
@@ -52,8 +53,10 @@ export default function AdviceCard({
 }: AdviceCardProps) {
   const t = useTranslations();
   const tAdvice = useTranslations("advice");
+  const locale = useLocale();
+  const speechLang: SpeechLanguage = locale === "hi" || locale === "kn" ? locale : "en";
   const [index, setIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const { state: speechState, speak, stop: stopSpeech } = useSpeech();
 
   // Explanation state — memory only, never cached, cleared when slide changes
   type ExplainState =
@@ -108,17 +111,24 @@ export default function AdviceCard({
     return () => window.removeEventListener("keydown", handleKey);
   }, [index, goTo]);
 
-  // Visual simulation for speaker feedback
-  const handleSpeakerClick = () => {
-    setIsPlaying(true);
-    setTimeout(() => setIsPlaying(false), 1200);
-  };
-
-  // Clear explanation state whenever the visible slide changes (keep open AskPanel on its own field)
+  // Clear explanation state and stop speech whenever the visible slide changes
   useEffect(() => {
     setExplainState({ status: "idle" });
     setShowExplain(false);
-  }, [index]);
+    stopSpeech();
+  }, [index, stopSpeech]);
+
+  // Stop speech when language changes
+  useEffect(() => {
+    stopSpeech();
+  }, [speechLang, stopSpeech]);
+
+  // Stop speech when the card unmounts or page is left
+  useEffect(() => {
+    return () => {
+      stopSpeech();
+    };
+  }, [stopSpeech]);
 
   // Fetch explanation from API (read-only, never cached)
   const fetchExplain = async (fieldId: number) => {
@@ -240,21 +250,68 @@ export default function AdviceCard({
             </p>
           </div>
 
-          {/* Speaker button — visual only */}
+          {/* Speaker button */}
           <button
             type="button"
-            onClick={handleSpeakerClick}
-            aria-label={t("speakerAria")}
-            title={t("speakerAria")}
+            onClick={() => {
+              if (speechState.status === "playing") {
+                stopSpeech();
+              } else if (speechState.status !== "loading") {
+                speak(item.sentence, speechLang);
+              }
+            }}
+            disabled={speechState.status === "loading"}
+            aria-label={
+              speechState.status === "loading"
+                ? tAdvice("voice.loadingAria")
+                : speechState.status === "playing"
+                ? tAdvice("voice.stopAria")
+                : t("speakerAria")
+            }
+            title={
+              speechState.status === "loading"
+                ? tAdvice("voice.loadingAria")
+                : speechState.status === "playing"
+                ? tAdvice("voice.stopAria")
+                : t("speakerAria")
+            }
             className={`min-w-[56px] min-h-[56px] w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-sm shrink-0 border ${
-              isPlaying
-                ? "bg-[#A3E635] text-[#0E2818] scale-105 border-white"
-                : "bg-[#2D6A4F] text-white hover:bg-[#3D8B65] active:scale-95 border-[#459C72]"
+              speechState.status === "playing"
+                ? "bg-[#A3E635] text-[#0E2818] scale-105 border-white cursor-pointer"
+                : speechState.status === "loading"
+                ? "bg-[#2D6A4F]/80 text-white border-[#459C72] cursor-wait"
+                : "bg-[#2D6A4F] text-white hover:bg-[#3D8B65] active:scale-95 border-[#459C72] cursor-pointer"
             }`}
           >
-            <SpeakerIcon className="w-6 h-6" />
+            {speechState.status === "loading" ? (
+              <span
+                className="w-5 h-5 rounded-full border-2 border-current border-t-transparent animate-spin motion-reduce:animate-none"
+                aria-hidden="true"
+              />
+            ) : speechState.status === "playing" ? (
+              <StopIcon className="w-6 h-6" />
+            ) : (
+              <SpeakerIcon className="w-6 h-6" />
+            )}
           </button>
         </div>
+
+        {/* Voice error message */}
+        {speechState.status === "error" && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-2xl bg-white/10 border border-white/20 px-3 py-2 text-xs text-[#FAF7EE] min-w-0"
+          >
+            <AlertIcon className="w-4 h-4 shrink-0 text-[#FCD34D]" />
+            <span className="break-words">
+              {speechState.code === "offline"
+                ? tAdvice("voice.offline")
+                : speechState.code === "limit"
+                ? tAdvice("voice.limit")
+                : tAdvice("voice.unavailable")}
+            </span>
+          </div>
+        )}
 
         {/* Advice sentence */}
         <div className="flex-1 flex flex-col justify-center gap-3 min-w-0 w-full">

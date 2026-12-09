@@ -898,6 +898,33 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Bug found in hand test: `"locale is not defined"` in `TopBar` (the helper was called before `locale` existed in that component). Fixed by adding `const locale = useLocale();`. Lesson: ESLint and the earlier "no issues" report did not catch it; `npx tsc --noEmit` and the hand test did — always run both after a refactor.
 - Small visible changes: English times show as `"6 pm"` (lowercase, no `":00"` on the hour); Hindi shows `"pm"` in English letters; Kannada dates use the browser's own pattern.
 
+---
+
+## Session 61: Weeks 5-6 (9 December 2026) - Offline fallback fix, fonts, metadata
+- The offline page (`/~offline`) stopped working after the i18n work: it showed `ERR_FAILED`. Cause: the page is dynamic (the root layout reads the language cookie), so it was not in the service worker precache list.
+- Fix: `next.config.ts` now adds `/~offline` to the precache with `additionalPrecacheEntries` (revision `crypto.randomUUID()`).
+- Offline page shows in English, Hindi and Kannada (reads the `riego_locale` cookie, sets the `html` `lang`). Default JSON imports replaced named imports (webpack warning).
+- Noto Sans Devanagari and Noto Sans Kannada added with `next/font/google` (self-hosted at build), placed first in the body font stack; form controls inherit the font.
+- Page description in the metadata is translated (`generateMetadata`). Manifest name stays `"Riego"`.
+- Hand test passed in Hindi and Kannada.
+
+---
+
+## Session 62: Weeks 5-6 (9 December 2026) - Sarvam text-to-speech, backend
+- New `backend/ml/sarvam_tts.py`: `synthesize(text, language)` calls Sarvam text-to-speech (model `bulbul:v3`, speaker `priya`, `mp3`, `16000` Hz), maps `en`/`hi`/`kn` to `en-IN`/`hi-IN`/`kn-IN`, never raises, returns audio as base64 or a failure reason.
+- New `POST /tts` (`backend/routers/tts.py`), needs the login token. Text 1–400 characters, language `en`/`hi`/`kn`. In-memory cache (100 entries, 24 hours). Limits: 30 calls per farmer per day and 500 calls per day in total (IST day); cache hits are not counted. 429 when the limit is reached, 503 when voice is not available. The Sarvam key is only read from `backend/.env` and is never printed or returned.
+- `backend/test_tts.py` passes (Sarvam patched). Three real calls were checked by hand; a saved English and Hindi mp3 were checked: valid, loud speech, 2–3 seconds.
+
+---
+
+## Session 63: Weeks 5-6 (9 December 2026) - Read aloud on the Home advice card, frontend
+- `lib/api.ts`: `fetchSpeech(text, language)` with a 20 second timeout; errors become `offline`, `limit` or `unavailable`.
+- New `lib/useSpeech.ts`: states `idle`, `loading`, `playing`, `error`; one sound at a time; silent-sound unlock inside the tap for phones (not yet tested on a real phone); in-memory audio cache cleared on logout/session clear (`cache.ts`); text cut at 400 characters.
+- `AdviceCard`: the speaker button now reads the advice sentence in the current language. Spinner while loading, new `StopIcon` while playing. Stops when the slide changes, the language changes or the page is left. Short error message for 6 seconds.
+- New keys `advice.voice` (`stopAria`, `loadingAria`, `offline`, `limit`, `unavailable`) in `en`, `hi`, `kn`. `check:i18n`: 575 keys, 0 missing, 0 problems. `tsc` clean.
+- Hand test passed in English, Hindi and Kannada, including stop, swipe, language change, offline message and 360px/320px widths.
+- Lesson: for a while the browser still ran an old production build (`npm start` plus the service worker), so the button looked like it worked but never called the server. Always stop `npm start`, use `npm run dev`, and unregister the service worker and clear site data when testing new code in the browser. The Network tab showing no request was the clue.
+
 ### Known Gaps and Open Items
 - Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
 - Units (°C, mm, %, L/h, HP) are not translated.
@@ -913,9 +940,12 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Test fields 87 to 89 can be deleted later.
 - Old lint errors remain in older files.
 - Field detail page, reports and deployment still to do (Weeks 5-6); automated tests and SRS update in Weeks 7-8.
+- Console shows harmless "preloaded but not used" warnings for the Hindi and Kannada fonts on pages that do not use them (could be fixed with `preload: false`).
+- Read aloud only works on the Home advice card; text is read in the chosen language only if the card text is in that language. Backend "Why?" and Ask answers are still English until translation is added.
+- Silent-sound unlock for phones is untested on a real phone (needs HTTPS).
 
 ### What's Next
-1. Sarvam: translate backend text (Why? sentences, advice, Ask answers, error messages) and read advice aloud in Hindi and Kannada; voice questions if time allows
+1. Sarvam: translation of "Why?" and Ask answers (plus remaining backend text), then read aloud for alerts and the other texts, then voice questions if time allows
 2. Small leftovers: offline page language, one Devanagari/Kannada font, translated manifest text
 3. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends
 4. Alert channels: web push, Twilio SMS, SendGrid email, per-field thresholds
