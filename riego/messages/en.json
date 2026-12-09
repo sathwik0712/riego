@@ -1,5 +1,8 @@
 {
   "appName": "Riego",
+  "metadata": {
+    "description": "Smart irrigation advice for your fields, in your language."
+  },
   "helpButtonAria": "Help",
   "helpLabel": "Help",
   "helpModal": {

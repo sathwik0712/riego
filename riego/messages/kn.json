@@ -1,5 +1,8 @@
 {
   "appName": "Riego",
+  "metadata": {
+    "description": "ನಿಮ್ಮ ಹೊಲಗಳಿಗೆ ಸ್ಮಾರ್ಟ್ ನೀರಾವರಿ ಸಲಹೆ, ನಿಮ್ಮದೇ ಭಾಷೆಯಲ್ಲಿ."
+  },
   "helpButtonAria": "ಸಹಾಯ",
   "helpLabel": "ಸಹಾಯ",
   "helpModal": {

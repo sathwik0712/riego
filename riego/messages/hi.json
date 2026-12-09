@@ -1,5 +1,8 @@
 {
   "appName": "Riego",
+  "metadata": {
+    "description": "आपके खेतों के लिए स्मार्ट सिंचाई सलाह, आपकी अपनी भाषा में।"
+  },
   "helpButtonAria": "मदद",
   "helpLabel": "मदद",
   "helpModal": {
