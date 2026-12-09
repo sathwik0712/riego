@@ -5,7 +5,8 @@
 // Responsive: compact view on phone/tablet, expanded details on desktop
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate } from "../lib/format";
 import { Field, BackendField, FieldConditions } from "../lib/types";
 import { getFieldMoistureDisplay, timeAgo } from "../lib/fieldStatus";
 import { ClockIcon, EditIcon, MapPinIcon, AlertIcon, KeyIcon } from "./icons";
@@ -27,19 +28,13 @@ interface FieldCardProps {
 }
 
 // Format sowing date as "14 Oct 2026"
-function formatSownDate(dateStr: string | null | undefined, notSownText: string): string {
+function formatSownDate(
+  dateStr: string | null | undefined,
+  notSownText: string,
+  locale: string
+): string {
   if (!dateStr) return notSownText;
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString("en-IN", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr;
-  }
+  return formatDate(dateStr, locale, "medium");
 }
 
 export default function FieldCard({
@@ -51,6 +46,7 @@ export default function FieldCard({
   onEnterReading,
   onChangeLocation,
 }: FieldCardProps) {
+  const locale = useLocale();
   const t = useTranslations();
   const tFieldStatus = useTranslations("fieldStatus");
   const tFieldCard = useTranslations("fieldCard");
@@ -115,7 +111,8 @@ export default function FieldCard({
 
   const sownDateText = formatSownDate(
     isBackend ? (field as BackendField).sowing_date : (field as Field).sownDate,
-    tFieldCard("notSownYet")
+    tFieldCard("notSownYet"),
+    locale
   );
 
   const hasSensor = isBackend

@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import { BackendField, FieldConditions } from "@/lib/types";
 import { calculateDailyAverages } from "@/lib/fieldStatus";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import FieldCard from "@/components/FieldCard";
 import LoadingCard from "@/components/LoadingCard";
 import ErrorNotice from "@/components/ErrorNotice";
@@ -36,6 +36,7 @@ interface FieldItem {
 }
 
 export default function FieldsPage() {
+  const locale = useLocale();
   const t = useTranslations();
   const tFields = useTranslations("fields");
   const [items, setItems] = useState<FieldItem[]>([]);
@@ -101,7 +102,7 @@ export default function FieldsPage() {
 
         let trendData: number[] | undefined = undefined;
         if (hRes.status === "fulfilled") {
-          const daily = calculateDailyAverages(hRes.value.readings);
+          const daily = calculateDailyAverages(hRes.value.readings, locale);
           if (daily.length >= 2) {
             trendData = daily.map((d) => d.moisture);
           }
@@ -145,7 +146,7 @@ export default function FieldsPage() {
       const cached = loadDashboardCache();
       if (cached && cached.fields) {
         setUsingCache(true);
-        setLastUpdatedTime(formatLastUpdatedIST(cached.savedAt));
+        setLastUpdatedTime(formatLastUpdatedIST(cached.savedAt, locale));
         const fieldItems: FieldItem[] = cached.fields.map((field) => ({
           field,
           conditions: cached.conditionsByFieldId?.[field.id] || null,
@@ -159,7 +160,7 @@ export default function FieldsPage() {
     } finally {
       setLoading(false);
     }
-  }, [tFields]);
+  }, [tFields, locale]);
 
   useEffect(() => {
     loadFieldsData();
@@ -179,7 +180,7 @@ export default function FieldsPage() {
 
           let trendData: number[] | undefined = undefined;
           if (hRes.status === "fulfilled") {
-            const daily = calculateDailyAverages(hRes.value.readings);
+            const daily = calculateDailyAverages(hRes.value.readings, locale);
             if (daily.length >= 2) {
               trendData = daily.map((d) => d.moisture);
             }

@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { getFields, getTodayPlan, logIrrigation } from "@/lib/api";
 import { BackendField, ScheduleItem } from "@/lib/types";
 import { ClockIcon, DropIcon } from "@/components/icons";
@@ -74,6 +74,7 @@ interface SlottedItem extends ScheduleItem {
 }
 
 export default function PlanPage() {
+  const locale = useLocale();
   const tPlan = useTranslations("plan");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -122,8 +123,8 @@ export default function PlanPage() {
         const localDoneTime = localDoneRef.current[sessionKey];
         const isDone = Boolean(slot.done) || Boolean(localDoneTime);
         const doneAt = slot.done && slot.done_at
-          ? formatTimeIST(slot.done_at)
-          : localDoneTime || (slot.done_at ? formatTimeIST(slot.done_at) : undefined);
+          ? formatTimeIST(slot.done_at, locale)
+          : localDoneTime || (slot.done_at ? formatTimeIST(slot.done_at, locale) : undefined);
 
         const item: SlottedItem = {
           id: slotItemId(slot.field_id, slot.start, idx),
@@ -131,7 +132,7 @@ export default function PlanPage() {
           fieldName,
           slotStart: slot.start,
           recommendationId: slot.recommendation_id ?? null,
-          time: formatTimeIST(slot.start),
+          time: formatTimeIST(slot.start, locale),
           durationMinutes: slot.duration_minutes,
           done: isDone,
           doneAt: doneAt,
@@ -151,7 +152,7 @@ export default function PlanPage() {
 
       if (cachedPlan) {
         setUsingCache(true);
-        setLastUpdatedTime(formatLastUpdatedIST(cachedPlan.savedAt));
+        setLastUpdatedTime(formatLastUpdatedIST(cachedPlan.savedAt, locale));
         const realFields = cachedDashboard?.fields || [];
         setFields(realFields);
 
@@ -177,8 +178,8 @@ export default function PlanPage() {
           const localDoneTime = localDoneRef.current[sessionKey];
           const isDone = Boolean(slot.done) || Boolean(localDoneTime);
           const doneAt = slot.done && slot.done_at
-            ? formatTimeIST(slot.done_at)
-            : localDoneTime || (slot.done_at ? formatTimeIST(slot.done_at) : undefined);
+            ? formatTimeIST(slot.done_at, locale)
+            : localDoneTime || (slot.done_at ? formatTimeIST(slot.done_at, locale) : undefined);
 
           const item: SlottedItem = {
             id: slotItemId(slot.field_id, slot.start, idx),
@@ -186,7 +187,7 @@ export default function PlanPage() {
             fieldName,
             slotStart: slot.start,
             recommendationId: slot.recommendation_id ?? null,
-            time: formatTimeIST(slot.start),
+            time: formatTimeIST(slot.start, locale),
             durationMinutes: slot.duration_minutes,
             done: isDone,
             doneAt: doneAt,
@@ -208,7 +209,7 @@ export default function PlanPage() {
     } finally {
       if (!isSilent) setLoading(false);
     }
-  }, [tPlan]);
+  }, [tPlan, locale]);
 
   useEffect(() => {
     loadPlanData();
@@ -256,7 +257,7 @@ export default function PlanPage() {
 
       // 1. Post to backend
       const saved = await logIrrigation(matched.id, item.durationMinutes, recIdToSend);
-      const timeStr = formatTimeIST(saved.irrigated_at || saved.started_at);
+      const timeStr = formatTimeIST(saved.irrigated_at || saved.started_at, locale);
 
       // 2. Set that card to done locally using response's irrigated_at, keeping local done state until full page load
       const sessionKey = `${item.fieldId}-${item.slotStart}`;

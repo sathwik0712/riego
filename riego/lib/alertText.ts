@@ -3,18 +3,13 @@
 // Falls back to the original English alert.message / alert.action when params are
 // missing (e.g. older alerts with params = null) or unexpected.
 
+import { formatTime } from "./format";
 import { BackendAlert } from "./types";
 
 export type AlertTextTranslator = (
   key: string,
   values?: Record<string, string | number>
 ) => string;
-
-const INTL_LOCALE_MAP: Record<string, string> = {
-  en: "en-IN",
-  hi: "hi-IN",
-  kn: "kn-IN",
-};
 
 function isFiniteNumber(val: unknown): val is number {
   return typeof val === "number" && Number.isFinite(val);
@@ -32,18 +27,7 @@ function formatSessionTime(timeStr: unknown, locale: string): string | null {
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
   const utcDate = new Date(Date.UTC(2026, 0, 1, hours, minutes, 0));
-  const intlLocale = INTL_LOCALE_MAP[locale] ?? "en-IN";
-
-  try {
-    return new Intl.DateTimeFormat(intlLocale, {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-      timeZone: "UTC",
-    }).format(utcDate);
-  } catch {
-    return null;
-  }
+  return formatTime(utcDate, locale, { timeZone: "UTC" });
 }
 
 export function getAlertMessage(

@@ -4,6 +4,7 @@
 
 const fs = require("fs");
 const path = require("path");
+const { IntlMessageFormat } = require("intl-messageformat");
 
 const ROOT = path.resolve(__dirname, "..");
 const enPath = path.join(ROOT, "messages", "en.json");
@@ -195,6 +196,228 @@ const missingInKn = [...enKeys].filter((k) => !knKeys.has(k));
 const unknownInHi = [...hiKeys].filter((k) => !enKeys.has(k));
 const unknownInKn = [...knKeys].filter((k) => !enKeys.has(k));
 
+// --- A. Dynamic key verification (reading real values from source files) ---
+const dynamicChecked = [];
+const dynamicMissing = [];
+
+function checkDynamicKey(sourceLabel, fullKey) {
+  dynamicChecked.push({ source: sourceLabel, fullKey });
+  const missingLocales = [];
+  if (getByDot(en, fullKey) === undefined) missingLocales.push("en");
+  if (getByDot(hi, fullKey) === undefined) missingLocales.push("hi");
+  if (getByDot(kn, fullKey) === undefined) missingLocales.push("kn");
+  if (missingLocales.length > 0) {
+    dynamicMissing.push({ source: sourceLabel, fullKey, missingLocales });
+  }
+}
+
+function readRel(relPath) {
+  return fs.readFileSync(path.join(ROOT, relPath), "utf8");
+}
+
+function extractMatches(text, re, groupIdx = 1) {
+  const out = new Set();
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    out.add(match[groupIdx]);
+  }
+  return [...out];
+}
+
+// 1. app/(app)/alerts/page.tsx -> SEVERITY_STYLE severityKey -> alerts.severity.<key>
+{
+  const src = readRel(path.join("app", "(app)", "alerts", "page.tsx"));
+  const block = src.match(/const SEVERITY_STYLE[\s\S]*?\n\};/);
+  const keys = block ? extractMatches(block[0], /\bseverityKey\s*:\s*(['"])([^'"]+)\1/g, 2) : [];
+  if (keys.length === 0) {
+    dynamicMissing.push({ source: "app/(app)/alerts/page.tsx (SEVERITY_STYLE)", fullKey: "(none extracted)", missingLocales: ["en", "hi", "kn"] });
+  }
+  for (const k of keys) checkDynamicKey("app/(app)/alerts/page.tsx", `alerts.severity.${k}`);
+}
+
+// 2. components/RecentAlerts.tsx -> SEVERITY_CONFIG severityKey -> alerts.severity.<key>
+{
+  const src = readRel(path.join("components", "RecentAlerts.tsx"));
+  const block = src.match(/const SEVERITY_CONFIG[\s\S]*?\n\};/);
+  const keys = block ? extractMatches(block[0], /\bseverityKey\s*:\s*(['"])([^'"]+)\1/g, 2) : [];
+  if (keys.length === 0) {
+    dynamicMissing.push({ source: "components/RecentAlerts.tsx (SEVERITY_CONFIG)", fullKey: "(none extracted)", missingLocales: ["en", "hi", "kn"] });
+  }
+  for (const k of keys) checkDynamicKey("components/RecentAlerts.tsx", `alerts.severity.${k}`);
+}
+
+// 3. components/HelpModal.tsx -> TIP_KEYS -> helpModal.tips.<key>
+{
+  const src = readRel(path.join("components", "HelpModal.tsx"));
+  const block = src.match(/const TIP_KEYS\s*=\s*\[([^\]]+)\]/);
+  const keys = block ? extractMatches(block[1], /(['"])([^'"]+)\1/g, 2) : [];
+  if (keys.length === 0) {
+    dynamicMissing.push({ source: "components/HelpModal.tsx (TIP_KEYS)", fullKey: "(none extracted)", missingLocales: ["en", "hi", "kn"] });
+  }
+  for (const k of keys) checkDynamicKey("components/HelpModal.tsx", `helpModal.tips.${k}`);
+}
+
+// 4. components/MoistureChart.tsx -> FIELD_STYLES styleKey -> moistureChart.<key>
+{
+  const src = readRel(path.join("components", "MoistureChart.tsx"));
+  const block = src.match(/const FIELD_STYLES\s*=\s*\[[\s\S]*?\];/);
+  const keys = block ? extractMatches(block[0], /\bstyleKey\s*:\s*(['"])([^'"]+)\1/g, 2) : [];
+  if (keys.length === 0) {
+    dynamicMissing.push({ source: "components/MoistureChart.tsx (FIELD_STYLES)", fullKey: "(none extracted)", missingLocales: ["en", "hi", "kn"] });
+  }
+  for (const k of keys) checkDynamicKey("components/MoistureChart.tsx", `moistureChart.${k}`);
+}
+
+// 5. components/TopBar.tsx -> getGreetingKey -> topBar.<key>
+{
+  const src = readRel(path.join("components", "TopBar.tsx"));
+  const block = src.match(/function getGreetingKey[\s\S]*?\n\}/);
+  const keys = block ? extractMatches(block[0], /\breturn\s+(['"])([^'"]+)\1/g, 2) : [];
+  if (keys.length === 0) {
+    dynamicMissing.push({ source: "components/TopBar.tsx (getGreetingKey)", fullKey: "(none extracted)", missingLocales: ["en", "hi", "kn"] });
+  }
+  for (const k of keys) checkDynamicKey("components/TopBar.tsx", `topBar.${k}`);
+}
+
+// 6. lib/sampleData.ts (used by FieldRegistrationForm labelKey/hintKey) -> root keys
+{
+  const src = readRel(path.join("lib", "sampleData.ts"));
+  const keys = extractMatches(src, /\b(?:labelKey|hintKey)\s*:\s*(['"])([^'"]+)\1/g, 2);
+  if (keys.length === 0) {
+    dynamicMissing.push({ source: "lib/sampleData.ts (labelKey/hintKey)", fullKey: "(none extracted)", missingLocales: ["en", "hi", "kn"] });
+  }
+  for (const k of keys) checkDynamicKey("lib/sampleData.ts", k);
+}
+
+// 7. lib/clientMessages.ts tClient(key) callers (excluding function declaration)
+{
+  let tClientCallers = 0;
+  for (const file of files) {
+    const rel = path.relative(ROOT, file);
+    if (rel === path.join("lib", "clientMessages.ts")) continue;
+    const src = fs.readFileSync(file, "utf8");
+    const callRe = /\btClient\s*\(\s*([^,\)]+)/g;
+    let tc;
+    while ((tc = callRe.exec(src)) !== null) {
+      tClientCallers++;
+      const arg = tc[1].trim();
+      const litMatch = arg.match(/^(['"])([^'"]+)\1$/);
+      if (!litMatch) {
+        dynamicMissing.push({
+          source: `${rel} (tClient)`,
+          fullKey: arg,
+          missingLocales: ["non-literal"],
+        });
+      } else {
+        checkDynamicKey(`${rel} (tClient)`, litMatch[2]);
+      }
+    }
+  }
+  if (tClientCallers === 0) {
+    dynamicMissing.push({ source: "tClient callers", fullKey: "(none found)", missingLocales: ["en", "hi", "kn"] });
+  }
+}
+
+// --- B. Translation text quality (placeholders, <bold> tags, ICU syntax, plural one/other) ---
+const textProblems = [];
+
+function inspectIcu(text, locale) {
+  const ast = new IntlMessageFormat(text, locale).getAst();
+  const placeholders = new Set();
+  let boldCount = 0;
+  const missingPluralBranches = [];
+
+  function walkAst(nodes) {
+    for (const node of nodes) {
+      if (node.type >= 1 && node.type <= 6 && node.value) {
+        placeholders.add(node.value);
+      }
+      if (node.type === 8) {
+        if (node.value === "bold") boldCount++;
+        if (Array.isArray(node.children)) walkAst(node.children);
+      }
+      if (node.type === 5 && node.options) {
+        for (const opt of Object.values(node.options)) {
+          if (opt && Array.isArray(opt.value)) walkAst(opt.value);
+        }
+      }
+      if (node.type === 6 && node.options) {
+        if (!Object.prototype.hasOwnProperty.call(node.options, "one")) {
+          missingPluralBranches.push(`${node.value}:missing_one`);
+        }
+        if (!Object.prototype.hasOwnProperty.call(node.options, "other")) {
+          missingPluralBranches.push(`${node.value}:missing_other`);
+        }
+        for (const opt of Object.values(node.options)) {
+          if (opt && Array.isArray(opt.value)) walkAst(opt.value);
+        }
+      }
+    }
+  }
+
+  walkAst(ast);
+  return { placeholders, boldCount, missingPluralBranches };
+}
+
+function setsEqual(a, b) {
+  if (a.size !== b.size) return false;
+  for (const v of a) {
+    if (!b.has(v)) return false;
+  }
+  return true;
+}
+
+for (const key of enKeys) {
+  const enVal = getByDot(en, key);
+  if (typeof enVal !== "string") continue;
+
+  let enInfo;
+  try {
+    enInfo = inspectIcu(enVal, "en");
+  } catch (err) {
+    textProblems.push({ key, lang: "en", reason: `ICU parse error: ${err.message}` });
+    continue;
+  }
+  if (enInfo.missingPluralBranches.length > 0) {
+    textProblems.push({ key, lang: "en", reason: `plural missing branch (${enInfo.missingPluralBranches.join(", ")})` });
+  }
+
+  for (const [lang, dict] of [["hi", hi], ["kn", kn]]) {
+    const val = getByDot(dict, key);
+    if (typeof val !== "string") continue;
+
+    let info;
+    try {
+      info = inspectIcu(val, lang);
+    } catch (err) {
+      textProblems.push({ key, lang, reason: `ICU parse error: ${err.message}` });
+      continue;
+    }
+
+    if (!setsEqual(enInfo.placeholders, info.placeholders)) {
+      textProblems.push({
+        key,
+        lang,
+        reason: `placeholders differ (en: [${[...enInfo.placeholders].sort().join(", ")}], ${lang}: [${[...info.placeholders].sort().join(", ")}])`,
+      });
+    }
+    if (enInfo.boldCount !== info.boldCount) {
+      textProblems.push({
+        key,
+        lang,
+        reason: `<bold> tag count differs (en: ${enInfo.boldCount}, ${lang}: ${info.boldCount})`,
+      });
+    }
+    if (info.missingPluralBranches.length > 0) {
+      textProblems.push({
+        key,
+        lang,
+        reason: `plural missing branch (${info.missingPluralBranches.join(", ")})`,
+      });
+    }
+  }
+}
+
 console.log(`Files scanned: ${files.length}`);
 console.log(`Static calls checked: ${staticCallsChecked}`);
 console.log(`Missing namespaces (${missingNamespaces.length}):`);
@@ -214,12 +437,23 @@ console.log(`Unknown keys in hi.json (${unknownInHi.length}):`);
 for (const k of unknownInHi) console.log(`  - ${k}`);
 console.log(`Unknown keys in kn.json (${unknownInKn.length}):`);
 for (const k of unknownInKn) console.log(`  - ${k}`);
+console.log(`Dynamic keys verified (${dynamicChecked.length})`);
+console.log(`Dynamic keys missing (${dynamicMissing.length}):`);
+for (const item of dynamicMissing) {
+  console.log(`  - ${item.source} -> ${item.fullKey} (missing in: ${item.missingLocales.join(", ")})`);
+}
+console.log(`Placeholder/ICU problems (${textProblems.length}):`);
+for (const p of textProblems) {
+  console.log(`  - ${p.key} [${p.lang}]: ${p.reason}`);
+}
 
 if (
   missingNamespaces.length > 0 ||
   missingKeys.length > 0 ||
   unknownInHi.length > 0 ||
-  unknownInKn.length > 0
+  unknownInKn.length > 0 ||
+  dynamicMissing.length > 0 ||
+  textProblems.length > 0
 ) {
   process.exit(1);
 }

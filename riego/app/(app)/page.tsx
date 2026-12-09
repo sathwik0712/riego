@@ -14,7 +14,7 @@ import {
   getAlerts,
   getTodayPlan,
 } from "@/lib/api";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   BackendField,
   FieldConditions,
@@ -62,7 +62,8 @@ function buildAdviceItems(
   fields: BackendField[],
   activeSlots: PlanSlot[],
   recMap: Record<number, { status: string; advice_text?: string }>,
-  tHome: HomeTranslator
+  tHome: HomeTranslator,
+  locale: string
 ): AdviceItem[] {
   const groups: {
     water: AdviceItem[];
@@ -86,7 +87,7 @@ function buildAdviceItems(
 
       if (pendingSlots.length > 0) {
         const earliest = pendingSlots[0];
-        const timeStr = formatTimeIST(earliest.start);
+        const timeStr = formatTimeIST(earliest.start, locale);
         groups.water.push({
           fieldId: field.id,
           fieldName,
@@ -161,6 +162,7 @@ function buildAdviceItems(
 }
 
 export default function HomePage() {
+  const locale = useLocale();
   const t = useTranslations();
   const tHome = useTranslations("home");
   // ── State ──
@@ -216,7 +218,7 @@ export default function HomePage() {
       fieldsData.forEach((f, i) => {
         const r = historyResults[i];
         if (r.status === "fulfilled") {
-          trendMap[f.id] = calculateDailyAverages(r.value.readings);
+          trendMap[f.id] = calculateDailyAverages(r.value.readings, locale);
         } else {
           trendMap[f.id] = [];
         }
@@ -262,7 +264,8 @@ export default function HomePage() {
         fieldsData,
         activeSlots,
         recMap,
-        tHome
+        tHome,
+        locale
       );
       setAdviceItems(items);
 
@@ -271,10 +274,10 @@ export default function HomePage() {
         id: `plan-slot-${slot.field_id}-${slot.start}-${idx}`,
         fieldId: slot.field_id,
         fieldName: slot.field_nickname?.trim() || tHome("fieldFallback", { id: slot.field_id }),
-        time: formatTimeIST(slot.start),
+        time: formatTimeIST(slot.start, locale),
         durationMinutes: slot.duration_minutes,
         done: Boolean(slot.done),
-        doneAt: slot.done_at ? formatTimeIST(slot.done_at) : undefined,
+        doneAt: slot.done_at ? formatTimeIST(slot.done_at, locale) : undefined,
       }));
 
       // 8. Alerts (real backend alerts; fall back to cached alerts on error)
@@ -313,7 +316,7 @@ export default function HomePage() {
         setUsingCache(true);
 
         if (cachedPlan) {
-          setCacheLabel(formatLastUpdatedIST(cachedPlan.savedAt));
+          setCacheLabel(formatLastUpdatedIST(cachedPlan.savedAt, locale));
           const activeSlots = (cachedPlan.slots || []).filter(
             (s) => s.duration_minutes > 0
           );
@@ -325,7 +328,8 @@ export default function HomePage() {
             cached.fields,
             activeSlots,
             {},
-            tHome
+            tHome,
+            locale
           );
           setAdviceItems(items);
 
@@ -335,10 +339,10 @@ export default function HomePage() {
               id: `plan-slot-${slot.field_id}-${slot.start}-${idx}`,
               fieldId: slot.field_id,
               fieldName: slot.field_nickname?.trim() || tHome("fieldFallback", { id: slot.field_id }),
-              time: formatTimeIST(slot.start),
+              time: formatTimeIST(slot.start, locale),
               durationMinutes: slot.duration_minutes,
               done: Boolean(slot.done),
-              doneAt: slot.done_at ? formatTimeIST(slot.done_at) : undefined,
+              doneAt: slot.done_at ? formatTimeIST(slot.done_at, locale) : undefined,
             }));
           setSchedule(previewItems);
         }
@@ -352,7 +356,7 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [tHome]);
+  }, [tHome, locale]);
 
   useEffect(() => {
     loadDashboard();

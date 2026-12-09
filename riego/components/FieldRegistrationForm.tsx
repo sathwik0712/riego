@@ -6,7 +6,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatDate, formatNumber } from "../lib/format";
 import { FieldFormData, FieldCreateData } from "../lib/types";
 import { getFarmer } from "../lib/auth";
 import {
@@ -70,6 +71,7 @@ function mapWaterSource(src: string): string {
 }
 
 export default function FieldRegistrationForm() {
+  const locale = useLocale();
   const t = useTranslations("fieldForm");
   const tRoot = useTranslations();
 
@@ -1288,7 +1290,7 @@ export default function FieldRegistrationForm() {
               <span>👤</span> {t("review.farmerIdLabel")} <span className="font-mono">{formData.farmerId || t("review.yourAccount")}</span>
             </span>
             <span className="font-bold text-[#5F6E62] flex items-center gap-1.5">
-              <span>📅</span> {t("review.dateLabel")} {new Date().toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
+              <span>📅</span> {t("review.dateLabel")} {formatDate(new Date(), locale, "medium")}
             </span>
             <span className="font-bold text-[#235334] flex items-center gap-1.5">
               <span>📈</span> {t("review.stageLabel")} {translateOptionValue(calculateGrowthStage(formData.sowingDate, formData.notSownYet), tRoot)}
@@ -1429,7 +1431,7 @@ export default function FieldRegistrationForm() {
                       Number(formData.pumpHp) > 0;
 
                     if (hasFlow) {
-                      return t("review.pumpFlowValue", { flow: Number(formData.pumpFlowRate).toLocaleString() });
+                      return t("review.pumpFlowValue", { flow: formatNumber(Number(formData.pumpFlowRate), locale) });
                     }
                     if (hasHp) {
                       return t("review.pumpHpValue", { hp: String(formData.pumpHp) });

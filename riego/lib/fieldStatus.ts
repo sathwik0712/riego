@@ -2,6 +2,7 @@
 // Shared helper mapping backend soil_moisture telemetry to user-friendly UI display states
 // Used by the Fields page (/fields) and the Dashboard (/) — keep it in one place so both are consistent
 
+import { formatDate } from "./format";
 import { FieldConditions, MoistureDataPoint, SensorReading } from "./types";
 
 export type DisplayMoistureLevel = "good" | "okay" | "dry" | "no_reading" | "error";
@@ -23,7 +24,10 @@ export interface FieldMoistureDisplay {
  * Groups raw sensor readings by calendar day and computes one average moisture value per day.
  * Returns array of { date, moisture } in chronological order.
  */
-export function calculateDailyAverages(readings: SensorReading[]): MoistureDataPoint[] {
+export function calculateDailyAverages(
+  readings: SensorReading[],
+  locale = "en"
+): MoistureDataPoint[] {
   if (!readings || readings.length === 0) return [];
 
   const buckets = new Map<string, number[]>();
@@ -31,7 +35,7 @@ export function calculateDailyAverages(readings: SensorReading[]): MoistureDataP
     if (r.moisture_percent === null || r.moisture_percent === undefined || isNaN(r.moisture_percent)) {
       continue;
     }
-    const dayLabel = new Date(r.time).toLocaleDateString("en-IN", { month: "short", day: "numeric" });
+    const dayLabel = formatDate(r.time, locale, "shortDay");
     const existing = buckets.get(dayLabel);
     if (existing) {
       existing.push(r.moisture_percent);

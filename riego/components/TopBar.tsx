@@ -13,6 +13,7 @@ import { clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
 import { logoutFromServer } from "@/lib/api";
 import { setLocaleCookie } from "@/lib/locale";
+import { formatDate } from "@/lib/format";
 import { useLocale, useTranslations } from "next-intl";
 
 // Fixed language options — each language always shows its own native name
@@ -21,16 +22,6 @@ const LANGUAGES = [
   { code: "hi", label: "हिं", fullLabel: "हिन्दी" },
   { code: "kn", label: "ಕ", fullLabel: "ಕನ್ನಡ" },
 ] as const;
-
-// Format date e.g. "Sunday, 15 November 2026"
-function formatDate(d: Date): string {
-  return d.toLocaleDateString("en-IN", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
 
 function getGreetingKey(hour: number): "goodMorning" | "goodAfternoon" | "goodEvening" {
   if (hour < 12) return "goodMorning";
@@ -50,7 +41,8 @@ export default function TopBar({
   farmerPhone = "9876543210",
 }: TopBarProps) {
   const router = useRouter();
-  const activeLang = useLocale();
+  const locale = useLocale();
+  const activeLang = locale;
   const t = useTranslations();
   const tTopBar = useTranslations("topBar");
   const tCommon = useTranslations("common");
@@ -65,7 +57,7 @@ export default function TopBar({
 
   const now = new Date();
   const greetingText = `${tTopBar(getGreetingKey(now.getHours()))}, ${farmerName}`;
-  const dateText = formatDate(now);
+  const dateText = formatDate(now, locale, "full");
 
   const formattedPhone =
     farmerPhone && farmerPhone.length === 10

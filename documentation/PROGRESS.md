@@ -855,12 +855,74 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Updated frontend AlertType, Alerts page, RecentAlerts and SummaryTiles to show `session_due` with a clock icon and safely fall back to a bell icon and "Info" label for unknown alert types or severities.
 - Checked with test_alerts.py, test_alerts_collector.py, test_alerts_endpoint.py, test_explain_facts.py, test_explain_rules.py, test_explain_endpoint.py, test_prediction_error.py, `npx tsc --noEmit`, `npm run build`, and a temporary render check (deleted after).
 
+---
+
+## Session 55: Weeks 5-6 - PWA
+- Added a Serwist (`@serwist/next`, `serwist`) service worker active only in production builds; Next.js is built and run with `--webpack` and the generated `public/sw.js` is git-ignored.
+- Configured `app/sw.ts` rules: API origin `NetworkOnly` first, only same-origin static files and navigations cached, and `/~offline` fallback page.
+- Added `app/manifest.ts` (name `Riego`, `start_url` `"/"`, `standalone`, theme `#235334`, background `#FAF7EE`), 192/512 icons, maskable 512 icon, and `apple-touch-icon`, plus layout viewport, icons, and `appleWebApp` metadata and `tsconfig.json` `webworker` lib.
+- Offline data continues to come from the existing localStorage caches (`lib/cache.ts`). Hand-tested install and offline on localhost; real-phone install and push notifications require HTTPS (deployment).
+
+---
+
+## Session 56: Weeks 5-6 - Fixed-text translation plumbing (next-intl)
+- Added `next-intl` with cookie-based locale `riego_locale` (`en`/`hi`/`kn`, default `en`, path `"/"`, 1 year, `SameSite=Lax`) and no URL prefix so the PWA `start_url` stays unchanged. `i18n/request.ts` merges `en.json` under the chosen locale so missing keys fall back to English.
+- Deviation from the SRS: `next-intl` is used instead of `next-i18next`.
+- Deleted `lib/strings.ts`, moved all components and pages to `useTranslations`, added `lib/clientMessages.ts` (`tClient`) for non-hook code, and kept an English `label` value on option cards for backend submission alongside `labelKey`/`hintKey` for display via `lib/optionLabels.ts` (values sent to the backend are never translated because the backend matches exact English strings).
+- Fixed `MISSING_MESSAGE` for `timeAgo` (wrong namespace) in `RecentAlerts` and the Alerts page.
+- Added permanent checker `scripts/check-i18n-keys.js` (`npm run check:i18n`) covering namespaces, static keys, `tClient` literals, `labelKey`/`hintKey`, and locale coverage. Lesson: a "literals matched" check does not prove the right key is used; the static key-exists check plus hand tests do.
+
+---
+
+## Session 57: Weeks 5-6 - Hindi and Kannada message files
+- Filled `messages/hi.json` and `messages/kn.json` for all keys (drafts, pending native-speaker review).
+- Verified with `npm run check:i18n`: `0` missing keys and `0` unknown keys in both `hi.json` and `kn.json`.
+
+---
+
+## Session 58: Weeks 5-6 (6 December 2026) - Translated alert text
+- Backend: added a nullable JSON `params` column on the `alerts` table (via a manual `ALTER TABLE` because `create_all` does not alter existing tables). `evaluate_alert_rules` returns `params` per type: `very_dry` `{moisture, dry_limit}`; `sensor_offline` stale `{age_value, age_unit}` (`"hour"`/`"day"`), never reported `{}`; `heavy_rain` `{rain_mm, day}` (`"today"`/`"tomorrow"`/`null`); `session_due` `{field_name|null, time, minutes}` (`time` in `"HH:MM"` 24h IST).
+- `params` is set only when a new `Alert` row is created and stays frozen alongside `message` and `action` on sync refresh; older alerts have `params = null`. English wording, dedup logic, thresholds, and rule logic are unchanged. Extended `test_alerts.py` and `test_alerts_endpoint.py`; all alert tests (`test_alerts.py`, `test_alerts_endpoint.py`, `test_alerts_collector.py`) passed with `0` table count changes across all 9 tables.
+- Frontend: added `lib/alertText.ts` (`getAlertMessage`, `getAlertAction`) to build localized alert sentences from `alerts.text.*` keys in `en`/`hi`/`kn` with fallback to the original English `alert.message`/`alert.action` when `params` is missing or unexpected. Wired into the Alerts page and `RecentAlerts`, formatting `session_due` times with `Intl.DateTimeFormat` for `en-IN`/`hi-IN`/`kn-IN`. Checked with `npm run check:i18n` (`0` missing keys) and ESLint on changed files, and hand-tested in all three languages.
+
+---
+
+## Session 59: Weeks 5-6 (7 December 2026) - Stricter translation checker
+- Updated `scripts/check-i18n-keys.js` (`npm run check:i18n`) to verify every dynamic key from its real source file (alerts severity keys in `app/(app)/alerts/page.tsx` and `components/RecentAlerts.tsx`, `HelpModal` tips, `MoistureChart` styles, `TopBar` greetings, field-form `labelKey`/`hintKey` in `lib/sampleData.ts`, and `tClient` callers in `lib/api.ts`): `62` dynamic keys verified across `en`, `hi`, and `kn`, `0` missing.
+- Added translation quality checks comparing every `hi.json` and `kn.json` string against `en.json`: same `{placeholders}`, same `<bold>` tags, valid ICU syntax (via `intl-messageformat`, already present as a dependency of `next-intl`; nothing installed), and plural `one`/`other` branches present. Result: `0` problems; exits non-zero if any check fails.
+
+---
+
+## Session 60: Weeks 5-6 (9 December 2026) - Dates, times and numbers follow the chosen language
+- Added `lib/format.ts` (`formatDate`, `formatTime`, `formatNumber`) mapping `en`/`hi`/`kn` to `en-IN-u-nu-latn` / `hi-IN-u-nu-latn` / `kn-IN-u-nu-latn` so Western digits are always forced, with safe fallbacks. Wired into `TopBar`, `FieldCard`, `FieldRegistrationForm`, `lib/fieldStatus.ts`, `lib/dateUtils.ts`, the `plan`, `fields`, and `home` pages, and `lib/alertText.ts`. Backend values, cache data, and the browser date picker are untouched.
+- Bug found in hand test: `"locale is not defined"` in `TopBar` (the helper was called before `locale` existed in that component). Fixed by adding `const locale = useLocale();`. Lesson: ESLint and the earlier "no issues" report did not catch it; `npx tsc --noEmit` and the hand test did — always run both after a refactor.
+- Small visible changes: English times show as `"6 pm"` (lowercase, no `":00"` on the hour); Hindi shows `"pm"` in English letters; Kannada dates use the browser's own pattern.
+
 ### Known Gaps and Open Items
-- Phone and OTP login with real SMS pushed to Weeks 5-6 (OTP is still printed).
-- Push notifications for alerts not built yet (needs a service worker, keys and a package, to be approved first).
-- The Alerts page, dashboard alert card and a real session due alert have not been hand tested in a browser yet; 320px and 360px checks pending for them.
+- Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
+- Units (°C, mm, %, L/h, HP) are not translated.
+- No Devanagari/Kannada web font bundled (uses system fallback).
+- Manifest and page metadata are English.
+- Offline page and cached page shells may show the language that was active when they were saved.
+- Hindi and Kannada text needs native-speaker review.
+- Sarvam text-to-speech (`SpeakerAria` exists but is not wired) and voice queries are not done.
+- Phone and OTP login with real SMS pushed to later (OTP is still printed).
+- Push notifications for alerts not built yet (needs HTTPS deployment, keys and a package, to be approved first).
 - Session due duplicate check uses the alert's action text within 12 hours (works, but fragile if minutes change for the same start time).
-- test_explain_facts.py can fail once if the live collector writes a row during the run (re-run passes).
+- `test_explain_facts.py` can fail once if the live collector writes a row during the run (re-run passes).
 - Test fields 87 to 89 can be deleted later.
 - Old lint errors remain in older files.
-- Language switching and voice, field detail page, reports and deployment still to do (Weeks 5-6); automated tests and SRS update in Weeks 7-8.
+- Field detail page, reports and deployment still to do (Weeks 5-6); automated tests and SRS update in Weeks 7-8.
+
+### What's Next
+1. Sarvam: translate backend text (Why? sentences, advice, Ask answers, error messages) and read advice aloud in Hindi and Kannada; voice questions if time allows
+2. Small leftovers: offline page language, one Devanagari/Kannada font, translated manifest text
+3. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends
+4. Alert channels: web push, Twilio SMS, SendGrid email, per-field thresholds
+5. Rest of the alert engine: over-watering alerts, rules plus ML
+6. Field report download (PDF or CSV, jspdf installed)
+7. Deployment: Docker, CI/CD, cloud provider (not chosen), HTTPS for real-phone install and push
+8. Settings page (last, includes install-app button)
+9. Real phone login (OTP is still fake, expired tokens never removed)
+10. Supervisor users (no role yet; emailed alerts and reports)
+11. Weeks 7-8: automated tests, load tests, documentation, update SRS.md, final PPT and demo
