@@ -2,7 +2,7 @@ import math
 import re
 from datetime import date, datetime, timezone, timedelta
 from typing import Optional, List, Dict, Any, Literal
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from growth import get_growth_stage
 
 # Check Pydantic version for validator compatibility
@@ -192,6 +192,10 @@ class FieldOut(FieldCreate):
     growth_stage: str = ""
     # Source of pump flow rate: "typed", "estimated_from_hp", or "default"
     pump_flow_source: Optional[str] = None
+    # Optional per-field alert thresholds (null when using defaults)
+    alert_dry_limit: Optional[int] = None
+    alert_offline_hours: Optional[int] = None
+    alert_rain_mm: Optional[float] = None
 
     if IS_V2:
         model_config = ConfigDict(from_attributes=True)
@@ -231,6 +235,62 @@ class FieldLocationUpdate(BaseModel):
         if not math.isfinite(v) or v < -180 or v > 180:
             raise ValueError("Longitude must be between -180 and 180")
         return v
+
+
+class FieldAlertSettingsIn(BaseModel):
+    dry_limit: Optional[int] = Field(
+        default=None,
+        description="Optional very-dry moisture threshold in percent (10 to 85); null resets to crop default.",
+    )
+    offline_hours: Optional[int] = Field(
+        default=None,
+        description="Optional sensor offline age threshold in hours (2 to 72); null resets to default.",
+    )
+    rain_mm: Optional[float] = Field(
+        default=None,
+        description="Optional 48-hour heavy rain threshold in mm (5 to 100); null resets to default.",
+    )
+
+    @field_validator("dry_limit")
+    @classmethod
+    def validate_dry_limit(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, bool) or v < 10 or v > 85:
+            raise ValueError("dry_limit must be between 10 and 85")
+        return v
+
+    @field_validator("offline_hours")
+    @classmethod
+    def validate_offline_hours(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, bool) or v < 2 or v > 72:
+            raise ValueError("offline_hours must be between 2 and 72")
+        return v
+
+    @field_validator("rain_mm")
+    @classmethod
+    def validate_rain_mm(cls, v):
+        if v is None:
+            return None
+        if isinstance(v, bool) or not math.isfinite(v) or v < 5 or v > 100:
+            raise ValueError("rain_mm must be between 5 and 100")
+        return float(v)
+
+
+class FieldAlertSettingsDefaults(BaseModel):
+    dry_limit: int
+    offline_hours: int
+    rain_mm: float
+
+
+class FieldAlertSettingsOut(BaseModel):
+    field_id: int
+    dry_limit: Optional[int] = None
+    offline_hours: Optional[int] = None
+    rain_mm: Optional[float] = None
+    defaults: FieldAlertSettingsDefaults
 
 
 

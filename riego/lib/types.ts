@@ -413,4 +413,24 @@ export interface FieldAnswer {
   language?: "en" | "hi" | "kn" | null;
 }
 
+export interface AlertSettingsDefaults {
+  dry_limit: number;
+  offline_hours: number;
+  rain_mm: number;
+}
+
+export interface AlertSettingsResponse {
+  field_id: number;
+  dry_limit: number | null;
+  offline_hours: number | null;
+  rain_mm: number | null;
+  defaults: AlertSettingsDefaults;
+}
+
+export interface AlertSettingsUpdate {
+  dry_limit?: number | null;
+  offline_hours?: number | null;
+  rain_mm?: number | null;
+}
+
 

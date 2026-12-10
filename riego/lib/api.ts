@@ -32,9 +32,19 @@ import {
   DeviceKeyResponse,
   FieldExplanation,
   FieldAnswer,
+  AlertSettingsResponse,
+  AlertSettingsUpdate,
 } from "./types";
 
-export type { PlaceResult, ReversePlaceResult, DeviceKeyResponse, FieldExplanation, FieldAnswer };
+export type {
+  PlaceResult,
+  ReversePlaceResult,
+  DeviceKeyResponse,
+  FieldExplanation,
+  FieldAnswer,
+  AlertSettingsResponse,
+  AlertSettingsUpdate,
+};
 
 // Base API address from environment variable (falls back to local FastAPI backend)
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -202,6 +212,14 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
 export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
   return request<T>(path, {
     method: "PATCH",
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+}
+
+// Send a PUT request with JSON body to the backend
+export async function apiPut<T>(path: string, body?: unknown): Promise<T> {
+  return request<T>(path, {
+    method: "PUT",
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 }
@@ -522,6 +540,28 @@ interface BackendTTSResponse {
   mime_type: string;
   language: string;
   cached: boolean;
+}
+
+/** GET /fields/{field_id}/alert-settings — read per-field alert thresholds and defaults. */
+export async function getAlertSettings(
+  fieldId: number
+): Promise<AlertSettingsResponse> {
+  return apiGet<AlertSettingsResponse>(`/fields/${fieldId}/alert-settings`);
+}
+
+/** PUT /fields/{field_id}/alert-settings — save or reset per-field alert thresholds. */
+export async function saveAlertSettings(
+  fieldId: number,
+  payload: AlertSettingsUpdate
+): Promise<AlertSettingsResponse> {
+  const res = await apiPut<AlertSettingsResponse>(
+    `/fields/${fieldId}/alert-settings`,
+    payload
+  );
+  const { clearFieldExplanationCache, clearCachedAlerts } = await import("./cache");
+  clearFieldExplanationCache(fieldId);
+  clearCachedAlerts();
+  return res;
 }
 
 /** POST /tts — synthesize speech audio for advice text with a 20s timeout. */

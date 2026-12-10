@@ -2,7 +2,7 @@
 // Pure locale-aware formatting helpers for dates, times, and numbers.
 // Maps app locales (en, hi, kn) to *-IN-u-nu-latn so Western digits are always used.
 
-export type DateFormatStyle = "full" | "medium" | "shortDay" | "lastUpdated";
+export type DateFormatStyle = "full" | "medium" | "shortDay" | "shortWeekday" | "lastUpdated";
 
 const INTL_LOCALE_MAP: Record<string, string> = {
   en: "en-IN-u-nu-latn",
@@ -34,6 +34,10 @@ const DATE_STYLE_OPTIONS: Record<DateFormatStyle, Intl.DateTimeFormatOptions> = 
   shortDay: {
     month: "short",
     day: "numeric",
+  },
+  shortWeekday: {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
   },
   lastUpdated: {
     timeZone: "Asia/Kolkata",

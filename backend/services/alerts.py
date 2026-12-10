@@ -101,43 +101,74 @@ def evaluate_alert_rules(
     reading_age_hours = facts.get("reading_age_hours")
     pause_active = bool(facts.get("pause_active", False))
 
+    dry_limit_override = facts.get("alert_dry_limit")
+    offline_hours_override = facts.get("alert_offline_hours")
+    rain_mm_override = facts.get("alert_rain_mm")
+
+    effective_offline_hours = (
+        float(offline_hours_override)
+        if offline_hours_override is not None
+        else float(STALE_READING_HOURS)
+    )
+    effective_rain_mm = (
+        float(rain_mm_override)
+        if rain_mm_override is not None
+        else float(HEAVY_RAIN_MM)
+    )
+
     is_fresh_reading = (
         soil_moisture is not None
         and reading_age_hours is not None
         and float(reading_age_hours) <= STALE_READING_HOURS
     )
 
+    rain_mm = facts.get("rain_forecast_mm")
+    rain_val = 0.0
+    if not is_rain_fed and rain_mm is not None:
+        try:
+            rain_val = float(rain_mm)
+        except (TypeError, ValueError):
+            rain_val = 0.0
+    heavy_rain_triggered = (
+        not is_rain_fed and rain_mm is not None and rain_val >= effective_rain_mm
+    )
+
     sched = facts.get("scheduler_decision")
     block_rule = sched.get("block_rule") if isinstance(sched, dict) else None
     heavy_rain_blocked = block_rule == "rain_heavy"
 
-    # 1. very_dry (critical): pumped field, fresh reading below crop dry limit, not paused, not blocked by heavy rain
+    # 1. very_dry (critical): pumped field, fresh reading below dry limit, not paused, not blocked by heavy rain
     if not is_rain_fed and is_fresh_reading and not pause_active and not heavy_rain_blocked:
-        pred_input = {
-            "water_source": "Pump",
-            "latest_moisture_pct": soil_moisture,
-            "crop": facts.get("crop"),
-            "growth_stage": facts.get("crop_stage"),
-        }
-        if is_soil_very_dry(pred_input):
+        if dry_limit_override is not None:
+            dry_limit = float(dry_limit_override)
+            is_dry = float(soil_moisture) < dry_limit
+        else:
+            pred_input = {
+                "water_source": "Pump",
+                "latest_moisture_pct": soil_moisture,
+                "crop": facts.get("crop"),
+                "growth_stage": facts.get("crop_stage"),
+            }
+            is_dry = is_soil_very_dry(pred_input)
             dry_limit = facts.get("dry_limit_percent")
-            if dry_limit is not None:
-                tmpl = ALERT_SENTENCES["very_dry"]
-                moisture_int = int(round(float(soil_moisture)))
-                dry_limit_int = int(round(float(dry_limit)))
-                wanted.append({
-                    "alert_type": "very_dry",
-                    "severity": "critical",
-                    "message": tmpl["message"].format(
-                        moisture=moisture_int,
-                        dry_limit=dry_limit_int,
-                    ),
-                    "action": tmpl["action"],
-                    "params": {
-                        "moisture": moisture_int,
-                        "dry_limit": dry_limit_int,
-                    },
-                })
+
+        if is_dry and dry_limit is not None:
+            tmpl = ALERT_SENTENCES["very_dry"]
+            moisture_int = int(round(float(soil_moisture)))
+            dry_limit_int = int(round(float(dry_limit)))
+            wanted.append({
+                "alert_type": "very_dry",
+                "severity": "critical",
+                "message": tmpl["message"].format(
+                    moisture=moisture_int,
+                    dry_limit=dry_limit_int,
+                ),
+                "action": tmpl["action"],
+                "params": {
+                    "moisture": moisture_int,
+                    "dry_limit": dry_limit_int,
+                },
+            })
 
     # 2. sensor_offline (warning): sensor field with stale reading or never reported
     if has_sensor:
@@ -150,7 +181,7 @@ def evaluate_alert_rules(
                 "action": tmpl["action"],
                 "params": {},
             })
-        elif float(reading_age_hours) > STALE_READING_HOURS:
+        elif float(reading_age_hours) > effective_offline_hours:
             tmpl = ALERT_SENTENCES["sensor_offline_stale"]
             age_value, age_unit = _age_parts(float(reading_age_hours))
             wanted.append({
@@ -166,14 +197,8 @@ def evaluate_alert_rules(
                 },
             })
 
-    # 3. heavy_rain (info): non-rain-fed field with >= HEAVY_RAIN_MM in next 48 hours
-    rain_mm = facts.get("rain_forecast_mm")
-    if not is_rain_fed and rain_mm is not None:
-        try:
-            rain_val = float(rain_mm)
-        except (TypeError, ValueError):
-            rain_val = 0.0
-        if rain_val >= HEAVY_RAIN_MM:
+    # 3. heavy_rain (info): non-rain-fed field with >= effective_rain_mm in next 48 hours
+    if heavy_rain_triggered:
             rain_mm_int = int(round(rain_val))
             day = _format_rain_day(facts.get("rain_in_next_hours"))
             if day:
@@ -312,6 +337,9 @@ def sync_alerts_for_field(
         now_utc = _to_ist(now).astimezone(timezone.utc) if now is not None else datetime.now(timezone.utc)
 
         facts = get_field_facts(db, field)
+        facts["alert_dry_limit"] = getattr(field, "alert_dry_limit", None)
+        facts["alert_offline_hours"] = getattr(field, "alert_offline_hours", None)
+        facts["alert_rain_mm"] = getattr(field, "alert_rain_mm", None)
         _apply_saved_recommendation(db, field.id, facts, now_utc)
         wanted = evaluate_alert_rules(facts, now=now)
         wanted_by_type = {a["alert_type"]: a for a in wanted}

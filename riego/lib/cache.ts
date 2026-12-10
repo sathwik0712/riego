@@ -4,15 +4,58 @@
 // Also tracks per-session done state keyed by field id + slot start time.
 // All reads and writes are wrapped in try/catch — a storage failure never crashes the page.
 
-import { FieldExplanation } from "./types";
+import { FieldExplanation, IrrigationLogEntry, SensorReading } from "./types";
 import { clearSpeechCache } from "./useSpeech";
 
 const CACHE_KEY = "riego_dashboard_v1";
 const EXPLAIN_CACHE_TTL_MS = 2 * 60 * 1000;
+const FIELD_DETAIL_CACHE_TTL_MS = 2 * 60 * 1000;
 const explanationMemoryCache = new Map<
   string,
   { data: FieldExplanation; cachedAt: number }
 >();
+const fieldLogsMemoryCache = new Map<
+  number,
+  { logs: IrrigationLogEntry[]; cachedAt: number }
+>();
+const sensorHistoryMemoryCache = new Map<
+  number,
+  { readings: SensorReading[]; cachedAt: number }
+>();
+
+export function getCachedFieldLogs(fieldId: number): IrrigationLogEntry[] | null {
+  const entry = fieldLogsMemoryCache.get(fieldId);
+  if (!entry) return null;
+  if (Date.now() - entry.cachedAt >= FIELD_DETAIL_CACHE_TTL_MS) {
+    fieldLogsMemoryCache.delete(fieldId);
+    return null;
+  }
+  return entry.logs;
+}
+
+export function setCachedFieldLogs(
+  fieldId: number,
+  logs: IrrigationLogEntry[]
+): void {
+  fieldLogsMemoryCache.set(fieldId, { logs, cachedAt: Date.now() });
+}
+
+export function getCachedSensorHistory(fieldId: number): SensorReading[] | null {
+  const entry = sensorHistoryMemoryCache.get(fieldId);
+  if (!entry) return null;
+  if (Date.now() - entry.cachedAt >= FIELD_DETAIL_CACHE_TTL_MS) {
+    sensorHistoryMemoryCache.delete(fieldId);
+    return null;
+  }
+  return entry.readings;
+}
+
+export function setCachedSensorHistory(
+  fieldId: number,
+  readings: SensorReading[]
+): void {
+  sensorHistoryMemoryCache.set(fieldId, { readings, cachedAt: Date.now() });
+}
 
 export function getCachedExplanation(
   fieldId: number,
@@ -43,6 +86,8 @@ export function clearFieldExplanationCache(fieldId: number): void {
   explanationMemoryCache.delete(`${fieldId}:en`);
   explanationMemoryCache.delete(`${fieldId}:hi`);
   explanationMemoryCache.delete(`${fieldId}:kn`);
+  fieldLogsMemoryCache.delete(fieldId);
+  sensorHistoryMemoryCache.delete(fieldId);
 }
 
 // Shape of what we store in localStorage
@@ -84,6 +129,16 @@ export function loadDashboardCache(): DashboardCache | null {
     // Parse error or storage not available
     return null;
   }
+}
+
+/** Remove cached alertsData from DashboardCache so stale alerts are not shown after limit changes. */
+export function clearCachedAlerts(): void {
+  const existing = loadDashboardCache();
+  if (!existing || existing.alertsData === undefined) return;
+  saveDashboardCache({
+    ...existing,
+    alertsData: undefined,
+  });
 }
 
 const PLAN_CACHE_KEY = "riego_plan_v1";
@@ -134,4 +189,6 @@ export function clearAllFarmerCaches(): void {
   }
   clearSpeechCache();
   explanationMemoryCache.clear();
+  fieldLogsMemoryCache.clear();
+  sensorHistoryMemoryCache.clear();
 }

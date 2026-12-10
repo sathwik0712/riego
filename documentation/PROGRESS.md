@@ -947,6 +947,29 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - New shared `components/SpeakerButton.tsx` (56px, spinner and stop states, error message, stops on language change, unmount or a stop signal). Used on the Alerts page and in Home recent alerts, reading the translated message then action. On Home the alert row is now a link plus a separate speaker button, so the speaker does not open the Alerts page.
 - `check:i18n`, `tsc` and ESLint clean; hand test passed.
 
+---
+
+## Session 67: Weeks 5-6 (10 December 2026) - Field detail page, part 1
+- New page `/fields/[id]` (`app/(app)/fields/[id]/page.tsx`) with a Details button on each field card. Header card with name, crop, stage and the colour-coded moisture badge. Not-found view for a wrong id or another farmer's field.
+- "This week vs last week" card: times watered, total minutes and about-litres per week, with a trend badge (more, less, about the same, no earlier week). Weeks are the last 7 IST calendar days; litres come from `water_liters` or minutes x pump flow rate and are shown as "About" (an estimate), hidden when there is no pump flow rate. "Recent watering" list of the last 7 days with who recorded it.
+- New helper `lib/irrigationSummary.ts` (IST day grouping, weekly totals, litre estimate). No backend change was needed: it uses `GET /fields/{id}`, `/irrigation-log?days=14` and `/conditions`.
+- Hand test passed.
+
+---
+
+## Session 68: Weeks 5-6 (10 December 2026) - Field detail page, part 2 (charts)
+- New `components/FieldDetailCharts.tsx`: "Soil moisture, last 7 days" line chart (one point per day, Dry/Okay/Good bands with an icon and word legend, trend sentence, number on the last point) and "Watering, last 7 days" bar chart (minutes written above each bar). Friendly messages instead of empty charts; errors in the chart card do not break the page; `role="img"` summaries; reduced-motion respected.
+- Explanation, irrigation-log and sensor-history memory caches now expire after 2 minutes and are cleared when a reading is saved or Done is pressed.
+- Hand test passed.
+
+---
+
+## Session 69: Weeks 5-6 (10 December 2026) - Per-field alert limits and CORS fix
+- Backend: new nullable columns on `fields` (`alert_dry_limit`, `alert_offline_hours`, `alert_rain_mm`; added with `ALTER TABLE ... ADD COLUMN IF NOT EXISTS`). New `GET` and `PUT /fields/{id}/alert-settings` (values plus per-field defaults; `null` resets to standard). Limits: dry 10 to 85 (the default comes from the crop and growth stage, 35 to 75), offline hours 2 to 72 (default 6), heavy rain 5 to 100 mm over 48 hours (default 20). The alert engine uses a field's own limit when set; active alerts follow the same rules with the new limit on the next sync and old messages are not rewritten.
+- Frontend: "Alert limits" card at the bottom of the field detail page (`AlertLimitsCard.tsx`): plus/minus rows, "Using standard" / "Your limit" chip, Use standard, Save, Reset all; everything starts on standard so farmers who are not sure change nothing. Added a loading state so the card is never empty.
+- Bug: the first `PUT` from the app was blocked by CORS (the backend allowed only `GET, POST, PATCH, OPTIONS`). Fixed in `backend/main.py` by allowing `PUT` and `DELETE` too (origins unchanged); new `test_cors.py`.
+- Tests: `test_alert_settings.py`, `test_cors.py`, `test_alerts.py`, `test_alerts_endpoint.py` pass. Hand test passed.
+
 ### Known Gaps and Open Items
 - Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
 - Units (°C, mm, %, L/h, HP) are not translated.
@@ -969,12 +992,16 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - If a translation fails or a number changes, the English text shows with no message.
 - The main advice sentence on the Home card is only translated inside the "Why?" panel (check and fix if it still shows English).
 - Voice questions (speaking a question) are not built.
+- Some Hindi and Kannada texts have small mistakes (found while testing the new pages); do a translation review after the major tasks.
+- Very dry alerts ignore sensor readings older than 6 hours even if the farmer sets a longer "sensor silent" limit, so there can be a gap where neither alert fires.
+- "Reset all to standard" on the alert limits card saves immediately without a confirmation.
+- Alert limits are used only by the alert engine; the 30/60 field status colours and the scheduler limits are unchanged.
 
 ### What's Next
-1. Sarvam read-aloud and translation (Why?, Ask, alerts, Home advice card) — done (next: field detail page below; voice questions if time allows)
+1. Sarvam read-aloud and translation (Why?, Ask, alerts, Home advice card) — done (next: web push notifications below; voice questions if time allows)
 2. Small leftovers: offline page language, one Devanagari/Kannada font, translated manifest text
-3. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends
-4. Alert channels: web push, Twilio SMS, SendGrid email, per-field thresholds
+3. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends — done
+4. Alert channels: per-field thresholds — done; next: web push notifications, then Twilio SMS and SendGrid email
 5. Rest of the alert engine: over-watering alerts, rules plus ML
 6. Field report download (PDF or CSV, jspdf installed)
 7. Deployment: Docker, CI/CD, cloud provider (not chosen), HTTPS for real-phone install and push

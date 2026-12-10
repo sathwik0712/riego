@@ -65,6 +65,11 @@ class Field(Base):
     # SHA-256 hash of the device key (never stored in plain text)
     device_key_hash = Column(String(64), nullable=True)
 
+    # Optional per-field alert thresholds (null means use global/crop default)
+    alert_dry_limit = Column(Integer, nullable=True)
+    alert_offline_hours = Column(Integer, nullable=True)
+    alert_rain_mm = Column(Float, nullable=True)
+
     # Registration timestamp with timezone (defaults to now)
     registered_at = Column(DateTime(timezone=True), server_default=func.now())
 

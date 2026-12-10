@@ -5,11 +5,12 @@
 // Responsive: compact view on phone/tablet, expanded details on desktop
 
 import { useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "../lib/format";
 import { Field, BackendField, FieldConditions } from "../lib/types";
 import { getFieldMoistureDisplay, timeAgo } from "../lib/fieldStatus";
-import { ClockIcon, EditIcon, MapPinIcon, AlertIcon, KeyIcon } from "./icons";
+import { ClockIcon, EditIcon, MapPinIcon, AlertIcon, KeyIcon, SproutIcon } from "./icons";
 import { rotateDeviceKey } from "../lib/api";
 import { translateOptionValue } from "../lib/optionLabels";
 import Sparkline from "./Sparkline";
@@ -337,9 +338,18 @@ export default function FieldCard({
         </div>
       </div>
 
-      {/* ── Action buttons (Change location, Enter reading, New sensor key >=56px tall) ── */}
-      {(onEnterReading || (onChangeLocation && isBackend) || canHaveSensorKey || keyError) && (
+      {/* ── Action buttons (Details, Change location, Enter reading, New sensor key >=56px tall) ── */}
+      {(isBackend || onEnterReading || (onChangeLocation && isBackend) || canHaveSensorKey || keyError) && (
         <div className="pt-4 mt-4 border-t border-[#F2EFE4] flex flex-col gap-2.5">
+          {isBackend && (
+            <Link
+              href={`/fields/${field.id}`}
+              className="w-full min-h-[56px] rounded-2xl bg-[#235334] hover:bg-[#1A3E27] active:scale-95 text-[#FAF7EE] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all shadow-sm"
+            >
+              <SproutIcon className="w-5 h-5 shrink-0" />
+              <span>{tFieldCard("details")}</span>
+            </Link>
+          )}
           {keyError && (
             <div
               role="alert"
