@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { fetchSpeech, SpeechError, SpeechErrorCode } from "./api";
 
 export type SpeechLanguage = "en" | "hi" | "kn";
@@ -20,9 +20,70 @@ const SILENT_WAV_DATA_URI =
 // Module-level in-memory cache (never persisted to localStorage)
 const speechCache = new Map<string, { audioBase64: string; mimeType: string }>();
 
+// Module-level shared playback state so only one sound plays at a time across all buttons
+let activeAudio: HTMLAudioElement | null = null;
+let activeObjectUrl: string | null = null;
+let activeOwnerId: string | null = null;
+let activeResetCallback: (() => void) | null = null;
+let globalRequestId = 0;
+
 /** Clear cached speech audio from memory (called on logout / session clear). */
 export function clearSpeechCache(): void {
   speechCache.clear();
+}
+
+/** Cut text to at most maxChars at the last full line, sentence, or word boundary. */
+export function trimSpeechText(text: string, maxChars = MAX_SPEECH_CHARS): string {
+  const cleaned = text.trim();
+  if (!cleaned || cleaned.length <= maxChars) {
+    return cleaned;
+  }
+
+  const slice = cleaned.slice(0, maxChars);
+
+  // Prefer cutting at the last full line
+  const lastNewline = slice.lastIndexOf("\n");
+  if (lastNewline > 0) {
+    const candidate = slice.slice(0, lastNewline).trim();
+    if (candidate) return candidate;
+  }
+
+  // Next prefer cutting at the last complete sentence ending (. ! ? or Devanagari danda ।)
+  const sentenceMatches = [...slice.matchAll(/[.!?।](?=\s|$)/g)];
+  if (sentenceMatches.length > 0) {
+    const lastMatch = sentenceMatches[sentenceMatches.length - 1];
+    const endIdx = (lastMatch.index ?? 0) + 1;
+    const candidate = slice.slice(0, endIdx).trim();
+    if (candidate) return candidate;
+  }
+
+  // Otherwise cut at the last whitespace so we never split a word
+  const lastSpace = slice.search(/\s+\S*$/);
+  if (lastSpace > 0) {
+    const candidate = slice.slice(0, lastSpace).trim();
+    if (candidate) return candidate;
+  }
+
+  return slice;
+}
+
+function releaseGlobalAudio(): void {
+  if (activeAudio) {
+    activeAudio.onended = null;
+    activeAudio.onerror = null;
+    try {
+      activeAudio.pause();
+      activeAudio.removeAttribute("src");
+      activeAudio.load();
+    } catch {
+      // Ignore cleanup errors on detached audio elements
+    }
+    activeAudio = null;
+  }
+  if (activeObjectUrl) {
+    URL.revokeObjectURL(activeObjectUrl);
+    activeObjectUrl = null;
+  }
 }
 
 function buildAudioSource(
@@ -43,18 +104,9 @@ function buildAudioSource(
 }
 
 export function useSpeech() {
+  const ownerId = useId();
   const [state, setState] = useState<SpeechState>({ status: "idle" });
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const objectUrlRef = useRef<string | null>(null);
-  const requestIdRef = useRef(0);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const revokeObjectUrl = useCallback(() => {
-    if (objectUrlRef.current) {
-      URL.revokeObjectURL(objectUrlRef.current);
-      objectUrlRef.current = null;
-    }
-  }, []);
 
   const clearErrorTimer = useCallback(() => {
     if (errorTimerRef.current !== null) {
@@ -63,41 +115,37 @@ export function useSpeech() {
     }
   }, []);
 
-  const cleanupAudio = useCallback(() => {
-    const currentAudio = audioRef.current;
-    if (currentAudio) {
-      currentAudio.onended = null;
-      currentAudio.onerror = null;
-      try {
-        currentAudio.pause();
-        currentAudio.removeAttribute("src");
-        currentAudio.load();
-      } catch {
-        // Ignore cleanup errors on detached audio elements
-      }
-      audioRef.current = null;
-    }
-    revokeObjectUrl();
-  }, [revokeObjectUrl]);
+  const resetToIdle = useCallback(() => {
+    clearErrorTimer();
+    setState({ status: "idle" });
+  }, [clearErrorTimer]);
 
   const stop = useCallback(() => {
-    requestIdRef.current += 1;
+    if (activeOwnerId === ownerId) {
+      globalRequestId += 1;
+      releaseGlobalAudio();
+      activeOwnerId = null;
+      activeResetCallback = null;
+    }
     clearErrorTimer();
-    cleanupAudio();
     setState({ status: "idle" });
-  }, [clearErrorTimer, cleanupAudio]);
+  }, [clearErrorTimer, ownerId]);
 
   const showError = useCallback(
     (code: SpeechErrorCode) => {
       clearErrorTimer();
-      cleanupAudio();
+      if (activeOwnerId === ownerId) {
+        releaseGlobalAudio();
+        activeOwnerId = null;
+        activeResetCallback = null;
+      }
       setState({ status: "error", code });
       errorTimerRef.current = setTimeout(() => {
         errorTimerRef.current = null;
         setState((prev) => (prev.status === "error" ? { status: "idle" } : prev));
       }, ERROR_DISMISS_MS);
     },
-    [cleanupAudio, clearErrorTimer]
+    [clearErrorTimer, ownerId]
   );
 
   const playAudio = useCallback(
@@ -109,17 +157,19 @@ export function useSpeech() {
     ) => {
       const { url, isObjectUrl } = buildAudioSource(audioBase64, mimeType);
       if (isObjectUrl) {
-        objectUrlRef.current = url;
+        activeObjectUrl = url;
       }
 
       audio.onended = () => {
-        if (requestIdRef.current !== myRequestId) return;
-        cleanupAudio();
+        if (globalRequestId !== myRequestId) return;
+        releaseGlobalAudio();
+        activeOwnerId = null;
+        activeResetCallback = null;
         setState({ status: "idle" });
       };
 
       audio.onerror = () => {
-        if (requestIdRef.current !== myRequestId) return;
+        if (globalRequestId !== myRequestId) return;
         showError("unavailable");
       };
 
@@ -127,28 +177,35 @@ export function useSpeech() {
       setState({ status: "playing" });
       await audio.play();
     },
-    [cleanupAudio, showError]
+    [showError]
   );
 
   const speak = useCallback(
     async (text: string, language: SpeechLanguage) => {
-      const clipped = text.trim().slice(0, MAX_SPEECH_CHARS);
+      const clipped = trimSpeechText(text, MAX_SPEECH_CHARS);
       if (!clipped) return;
 
-      // Stop any previous playback or in-flight request
+      // Stop any other active speaker button across the app
+      if (activeOwnerId && activeOwnerId !== ownerId && activeResetCallback) {
+        activeResetCallback();
+      }
+      globalRequestId += 1;
+      const myRequestId = globalRequestId;
+      releaseGlobalAudio();
+      activeOwnerId = ownerId;
+      activeResetCallback = resetToIdle;
       clearErrorTimer();
-      cleanupAudio();
-      const myRequestId = ++requestIdRef.current;
+
       const cacheKey = `${language}\0${clipped}`;
       const cached = speechCache.get(cacheKey);
 
       if (cached) {
         const audio = new Audio();
-        audioRef.current = audio;
+        activeAudio = audio;
         try {
           await playAudio(audio, cached.audioBase64, cached.mimeType, myRequestId);
         } catch {
-          if (requestIdRef.current === myRequestId) {
+          if (globalRequestId === myRequestId) {
             showError("unavailable");
           }
         }
@@ -157,7 +214,7 @@ export function useSpeech() {
 
       // Unlock audio playback synchronously inside the tap handler for mobile browsers
       const audio = new Audio(SILENT_WAV_DATA_URI);
-      audioRef.current = audio;
+      activeAudio = audio;
       try {
         const unlockPromise = audio.play();
         if (unlockPromise && typeof unlockPromise.catch === "function") {
@@ -171,28 +228,32 @@ export function useSpeech() {
 
       try {
         const result = await fetchSpeech(clipped, language);
-        if (requestIdRef.current !== myRequestId) return;
+        if (globalRequestId !== myRequestId) return;
 
         speechCache.set(cacheKey, result);
         audio.pause();
         await playAudio(audio, result.audioBase64, result.mimeType, myRequestId);
       } catch (err: unknown) {
-        if (requestIdRef.current !== myRequestId) return;
+        if (globalRequestId !== myRequestId) return;
         const code: SpeechErrorCode =
           err instanceof SpeechError ? err.code : "unavailable";
         showError(code);
       }
     },
-    [cleanupAudio, clearErrorTimer, playAudio, showError]
+    [clearErrorTimer, ownerId, playAudio, resetToIdle, showError]
   );
 
   useEffect(() => {
     return () => {
-      requestIdRef.current += 1;
       clearErrorTimer();
-      cleanupAudio();
+      if (activeOwnerId === ownerId) {
+        globalRequestId += 1;
+        releaseGlobalAudio();
+        activeOwnerId = null;
+        activeResetCallback = null;
+      }
     };
-  }, [cleanupAudio, clearErrorTimer]);
+  }, [clearErrorTimer, ownerId]);
 
   return { state, speak, stop };
 }

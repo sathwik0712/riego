@@ -4,6 +4,7 @@
 // A 401 response clears the session and redirects to /login.
 
 import { tClient } from "./clientMessages";
+import { getLocaleFromCookie, SupportedLocale } from "./locale";
 import {
   sampleAdvice,
   sampleFarmer,
@@ -327,9 +328,12 @@ export async function addManualReading(
   fieldId: number,
   moisturePercent: number
 ): Promise<ManualReadingResponse> {
-  return apiPost<ManualReadingResponse>(`/fields/${fieldId}/manual-reading`, {
+  const res = await apiPost<ManualReadingResponse>(`/fields/${fieldId}/manual-reading`, {
     moisture_percent: moisturePercent,
   });
+  const { clearFieldExplanationCache } = await import("./cache");
+  clearFieldExplanationCache(fieldId);
+  return res;
 }
 
 // Register a new field on the backend
@@ -399,7 +403,10 @@ export async function logIrrigation(
   };
 
   try {
-    return await apiPost<IrrigationLogEntry>("/irrigation-log", payload);
+    const res = await apiPost<IrrigationLogEntry>("/irrigation-log", payload);
+    const { clearFieldExplanationCache } = await import("./cache");
+    clearFieldExplanationCache(fieldId);
+    return res;
   } catch (err: any) {
     if (recommendationId && (err?.status === 404 || err?.status === 422)) {
       return await apiPost<IrrigationLogEntry>("/irrigation-log", {
@@ -487,13 +494,27 @@ export async function rotateDeviceKey(fieldId: number): Promise<DeviceKeyRespons
 }
 
 /** GET /fields/{field_id}/explain — plain-language irrigation explanation. Never cached. */
-export async function getFieldExplanation(fieldId: number): Promise<FieldExplanation> {
-  return apiGet<FieldExplanation>(`/fields/${fieldId}/explain`);
+export async function getFieldExplanation(
+  fieldId: number,
+  language?: SupportedLocale
+): Promise<FieldExplanation> {
+  const lang = language ?? getLocaleFromCookie();
+  return apiGet<FieldExplanation>(
+    `/fields/${fieldId}/explain?language=${encodeURIComponent(lang)}`
+  );
 }
 
 /** POST /fields/{field_id}/ask — ask a question about irrigation advice. Never cached. */
-export async function askFieldQuestion(fieldId: number, question: string): Promise<FieldAnswer> {
-  return apiPost<FieldAnswer>(`/fields/${fieldId}/ask`, { question });
+export async function askFieldQuestion(
+  fieldId: number,
+  question: string,
+  language?: SupportedLocale
+): Promise<FieldAnswer> {
+  const lang = language ?? getLocaleFromCookie();
+  return apiPost<FieldAnswer>(`/fields/${fieldId}/ask`, {
+    question,
+    language: lang,
+  });
 }
 
 interface BackendTTSResponse {

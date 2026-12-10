@@ -925,6 +925,28 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Hand test passed in English, Hindi and Kannada, including stop, swipe, language change, offline message and 360px/320px widths.
 - Lesson: for a while the browser still ran an old production build (`npm start` plus the service worker), so the button looked like it worked but never called the server. Always stop `npm start`, use `npm run dev`, and unregister the service worker and clear site data when testing new code in the browser. The Network tab showing no request was the clue.
 
+---
+
+## Session 64: Weeks 5-6 (10 December 2026) - Sarvam translation, backend
+- New `backend/ml/sarvam_translate.py`: `translate_text(text, language)` uses Sarvam Translate (model `sarvam-translate:v1`, up to 2000 characters per call, `numerals_format` `"international"` so numbers keep Latin digits). Never raises. Text over 1800 characters is split at sentence ends. A number check falls back to English if any number changes. In-memory cache (200 entries, 24 hours). Limits for real Sarvam calls: 60 per farmer per day, 1000 per day in total (IST day).
+- `GET /fields/{id}/explain` takes an optional `language` (`en`/`hi`/`kn`) and `POST /fields/{id}/ask` takes an optional `language` in the body. New optional response fields: `headline_translated`, `reasons_translated` (explain), `answer_translated`, `lines_translated` (ask), and `language`. They are `null` when the language is `en` or translation fails. The English fields and old requests are unchanged. If one line fails, the whole answer falls back to English.
+- New `backend/test_translate.py` passes (Sarvam patched); explain tests and `test_tts.py` still pass. A real check kept numbers like `28%`, `30%`, `45` and `06:30` intact in Hindi and Kannada.
+
+---
+
+## Session 65: Weeks 5-6 (10 December 2026) - Translated "Why?" and Ask, frontend
+- The chosen language is sent to the explain and ask calls (`lib/locale.ts` `getLocaleFromCookie`, `lib/api.ts`, `lib/types.ts`). The screen shows the translated text when it is complete and English otherwise (all or nothing).
+- The "Why?" panel and each Ask answer have a speaker button that reads what is on screen. Shared playback in `lib/useSpeech.ts`: one sound at a time across all buttons; `trimSpeechText` cuts long text at a full line or sentence within 400 characters.
+- In-memory explanation cache per field and language, with a 2 minute expiry, cleared when a reading is saved or Done is pressed, and on logout (`lib/cache.ts`).
+- Lesson: the browser again served an old build and showed English. Restart `npm run dev`, unregister the service worker and clear site data before judging a result.
+- Hand test passed in English, Hindi and Kannada.
+
+---
+
+## Session 66: Weeks 5-6 (10 December 2026) - Alerts read aloud, frontend
+- New shared `components/SpeakerButton.tsx` (56px, spinner and stop states, error message, stops on language change, unmount or a stop signal). Used on the Alerts page and in Home recent alerts, reading the translated message then action. On Home the alert row is now a link plus a separate speaker button, so the speaker does not open the Alerts page.
+- `check:i18n`, `tsc` and ESLint clean; hand test passed.
+
 ### Known Gaps and Open Items
 - Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
 - Units (°C, mm, %, L/h, HP) are not translated.
@@ -943,9 +965,13 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Console shows harmless "preloaded but not used" warnings for the Hindi and Kannada fonts on pages that do not use them (could be fixed with `preload: false`).
 - Read aloud only works on the Home advice card; text is read in the chosen language only if the card text is in that language. Backend "Why?" and Ask answers are still English until translation is added.
 - Silent-sound unlock for phones is untested on a real phone (needs HTTPS).
+- Translating "Why?" or Ask takes about 5 Sarvam calls per tap the first time (one per line); the 60 calls per farmer per day limit may be low. Consider joining the lines into one call or raising the limit.
+- If a translation fails or a number changes, the English text shows with no message.
+- The main advice sentence on the Home card is only translated inside the "Why?" panel (check and fix if it still shows English).
+- Voice questions (speaking a question) are not built.
 
 ### What's Next
-1. Sarvam: translation of "Why?" and Ask answers (plus remaining backend text), then read aloud for alerts and the other texts, then voice questions if time allows
+1. Sarvam read-aloud and translation (Why?, Ask, alerts, Home advice card) — done (next: field detail page below; voice questions if time allows)
 2. Small leftovers: offline page language, one Devanagari/Kannada font, translated manifest text
 3. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends
 4. Alert channels: web push, Twilio SMS, SendGrid email, per-field thresholds

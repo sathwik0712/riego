@@ -13,7 +13,29 @@ import { useLocale, useTranslations } from "next-intl";
 import { ClockIcon, DropIcon, SpeakerIcon, StopIcon, AlertIcon, CheckIcon, HelpCircleIcon, HourglassIcon, MessageCircleIcon } from "./icons";
 import { AdviceItem, FieldExplanation } from "../lib/types";
 import { getFieldExplanation, ApiError } from "../lib/api";
+import { getCachedExplanation, setCachedExplanation } from "../lib/cache";
 import { useSpeech, SpeechLanguage } from "../lib/useSpeech";
+
+function resolveExplanationText(data: FieldExplanation): {
+  headline: string;
+  reasons: string[];
+} {
+  const hasTranslatedHeadline =
+    typeof data.headline_translated === "string" &&
+    data.headline_translated.trim().length > 0;
+  const hasTranslatedReasons =
+    Array.isArray(data.reasons_translated) &&
+    data.reasons_translated.length === data.reasons.length &&
+    data.reasons_translated.every((r) => typeof r === "string" && r.trim().length > 0);
+
+  if (hasTranslatedHeadline && hasTranslatedReasons) {
+    return {
+      headline: data.headline_translated!,
+      reasons: data.reasons_translated!,
+    };
+  }
+  return { headline: data.headline, reasons: data.reasons };
+}
 import AskPanel from "./AskPanel";
 
 interface AdviceCardProps {
@@ -57,6 +79,12 @@ export default function AdviceCard({
   const speechLang: SpeechLanguage = locale === "hi" || locale === "kn" ? locale : "en";
   const [index, setIndex] = useState(0);
   const { state: speechState, speak, stop: stopSpeech } = useSpeech();
+  const {
+    state: explainSpeechState,
+    speak: speakExplain,
+    stop: stopExplainSpeech,
+  } = useSpeech();
+  const explainReqId = useRef(0);
 
   // Explanation state — memory only, never cached, cleared when slide changes
   type ExplainState =
@@ -111,45 +139,83 @@ export default function AdviceCard({
     return () => window.removeEventListener("keydown", handleKey);
   }, [index, goTo]);
 
+  // Fetch explanation from API (memory-cached per field + language, cleared on logout)
+  const fetchExplain = useCallback(
+    async (fieldId: number, lang: SpeechLanguage) => {
+      const cached = getCachedExplanation(fieldId, lang);
+      if (cached) {
+        setExplainState({ status: "success", data: cached });
+        return;
+      }
+
+      const reqId = ++explainReqId.current;
+      setExplainState({ status: "loading" });
+      try {
+        const data = await getFieldExplanation(fieldId, lang);
+        if (explainReqId.current !== reqId) return;
+        setCachedExplanation(fieldId, lang, data);
+        setExplainState({ status: "success", data });
+      } catch (err: unknown) {
+        if (explainReqId.current !== reqId) return;
+        const isOffline = err instanceof ApiError && err.status === 0;
+        setExplainState({ status: "error", isOffline });
+      }
+    },
+    []
+  );
+
   // Clear explanation state and stop speech whenever the visible slide changes
   useEffect(() => {
+    explainReqId.current += 1;
     setExplainState({ status: "idle" });
     setShowExplain(false);
     stopSpeech();
-  }, [index, stopSpeech]);
+    stopExplainSpeech();
+  }, [index, stopSpeech, stopExplainSpeech]);
 
-  // Stop speech when language changes
+  // Stop speech and refresh open explanation when language changes
   useEffect(() => {
     stopSpeech();
-  }, [speechLang, stopSpeech]);
+    stopExplainSpeech();
+    const currentItem = items[index];
+    let cancelled = false;
+    if (showExplain && currentItem) {
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          fetchExplain(currentItem.fieldId, speechLang);
+        }
+      });
+    } else {
+      explainReqId.current += 1;
+      Promise.resolve().then(() => {
+        if (!cancelled) {
+          setExplainState({ status: "idle" });
+        }
+      });
+    }
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [speechLang]);
 
   // Stop speech when the card unmounts or page is left
   useEffect(() => {
     return () => {
       stopSpeech();
+      stopExplainSpeech();
     };
-  }, [stopSpeech]);
-
-  // Fetch explanation from API (read-only, never cached)
-  const fetchExplain = async (fieldId: number) => {
-    setExplainState({ status: "loading" });
-    try {
-      const data = await getFieldExplanation(fieldId);
-      setExplainState({ status: "success", data });
-    } catch (err: unknown) {
-      const isOffline = err instanceof ApiError && err.status === 0;
-      setExplainState({ status: "error", isOffline });
-    }
-  };
+  }, [stopSpeech, stopExplainSpeech]);
 
   // Toggle Why? / Hide
   const handleWhyClick = (fieldId: number) => {
     if (showExplain) {
       setShowExplain(false);
+      stopExplainSpeech();
       return;
     }
     setShowExplain(true);
-    fetchExplain(fieldId);
+    fetchExplain(fieldId, speechLang);
   };
 
   // Touch handlers
@@ -385,7 +451,7 @@ export default function AdviceCard({
                   {!explainState.isOffline && (
                     <button
                       type="button"
-                      onClick={() => fetchExplain(item.fieldId)}
+                      onClick={() => fetchExplain(item.fieldId, speechLang)}
                       className="self-start min-h-[44px] px-4 py-2 rounded-xl bg-[#235334] text-[#FAF7EE] font-semibold text-sm hover:bg-[#1A3E27] active:scale-95 transition-all cursor-pointer border border-white/20"
                     >
                       {tAdvice("tryAgain")}
@@ -393,33 +459,103 @@ export default function AdviceCard({
                   )}
                 </div>
               )}
-              {explainState.status === "success" && (
+              {explainState.status === "success" && (() => {
+                const { headline: explainHeadline, reasons: explainReasons } =
+                  resolveExplanationText(explainState.data);
+                const explainSpeechText = [explainHeadline, ...explainReasons]
+                  .filter(Boolean)
+                  .join("\n");
+
+                return (
                 <div className="flex flex-col gap-3 min-w-0">
-                  {/* Action indicator: line icon + word */}
-                  <div className="flex items-center gap-2">
-                    {explainState.data.action === "water" ? (
-                      <DropIcon className="w-5 h-5 text-[#A3E635] shrink-0" aria-hidden="true" />
-                    ) : explainState.data.action === "wait" ? (
-                      <HourglassIcon className="w-5 h-5 text-[#FCD34D] shrink-0" aria-hidden="true" />
-                    ) : (
-                      <CheckIcon className="w-5 h-5 text-[#60A5FA] shrink-0" aria-hidden="true" />
-                    )}
-                    <span className="text-sm font-bold uppercase tracking-wide text-[#FAF7EE]">
-                      {explainState.data.action === "water"
-                        ? tAdvice("actionWater")
-                        : explainState.data.action === "wait"
-                        ? tAdvice("actionWait")
-                        : tAdvice("actionCheck")}
-                    </span>
+                  {/* Action indicator + speaker button */}
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {explainState.data.action === "water" ? (
+                        <DropIcon className="w-5 h-5 text-[#A3E635] shrink-0" aria-hidden="true" />
+                      ) : explainState.data.action === "wait" ? (
+                        <HourglassIcon className="w-5 h-5 text-[#FCD34D] shrink-0" aria-hidden="true" />
+                      ) : (
+                        <CheckIcon className="w-5 h-5 text-[#60A5FA] shrink-0" aria-hidden="true" />
+                      )}
+                      <span className="text-sm font-bold uppercase tracking-wide text-[#FAF7EE]">
+                        {explainState.data.action === "water"
+                          ? tAdvice("actionWater")
+                          : explainState.data.action === "wait"
+                          ? tAdvice("actionWait")
+                          : tAdvice("actionCheck")}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (explainSpeechState.status === "playing") {
+                          stopExplainSpeech();
+                        } else if (explainSpeechState.status !== "loading") {
+                          speakExplain(explainSpeechText, speechLang);
+                        }
+                      }}
+                      disabled={explainSpeechState.status === "loading"}
+                      aria-label={
+                        explainSpeechState.status === "loading"
+                          ? tAdvice("voice.loadingAria")
+                          : explainSpeechState.status === "playing"
+                          ? tAdvice("voice.stopAria")
+                          : t("speakerAria")
+                      }
+                      title={
+                        explainSpeechState.status === "loading"
+                          ? tAdvice("voice.loadingAria")
+                          : explainSpeechState.status === "playing"
+                          ? tAdvice("voice.stopAria")
+                          : t("speakerAria")
+                      }
+                      className={`min-w-[56px] min-h-[56px] w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-sm shrink-0 border ${
+                        explainSpeechState.status === "playing"
+                          ? "bg-[#A3E635] text-[#0E2818] scale-105 border-white cursor-pointer"
+                          : explainSpeechState.status === "loading"
+                          ? "bg-[#2D6A4F]/80 text-white border-[#459C72] cursor-wait"
+                          : "bg-[#2D6A4F] text-white hover:bg-[#3D8B65] active:scale-95 border-[#459C72] cursor-pointer"
+                      }`}
+                    >
+                      {explainSpeechState.status === "loading" ? (
+                        <span
+                          className="w-5 h-5 rounded-full border-2 border-current border-t-transparent animate-spin motion-reduce:animate-none"
+                          aria-hidden="true"
+                        />
+                      ) : explainSpeechState.status === "playing" ? (
+                        <StopIcon className="w-6 h-6" />
+                      ) : (
+                        <SpeakerIcon className="w-6 h-6" />
+                      )}
+                    </button>
                   </div>
+
+                  {explainSpeechState.status === "error" && (
+                    <div
+                      role="status"
+                      className="flex items-center gap-2 rounded-2xl bg-white/10 border border-white/20 px-3 py-2 text-xs text-[#FAF7EE] min-w-0"
+                    >
+                      <AlertIcon className="w-4 h-4 shrink-0 text-[#FCD34D]" />
+                      <span className="break-words">
+                        {explainSpeechState.code === "offline"
+                          ? tAdvice("voice.offline")
+                          : explainSpeechState.code === "limit"
+                          ? tAdvice("voice.limit")
+                          : tAdvice("voice.unavailable")}
+                      </span>
+                    </div>
+                  )}
+
                   {/* Headline */}
                   <p className="text-base font-semibold text-white leading-snug break-words">
-                    {explainState.data.headline}
+                    {explainHeadline}
                   </p>
                   {/* Reasons */}
-                  {explainState.data.reasons.length > 0 && (
+                  {explainReasons.length > 0 && (
                     <ul className="flex flex-col gap-1.5 min-w-0">
-                      {explainState.data.reasons.map((r, i) => (
+                      {explainReasons.map((r, i) => (
                         <li key={i} className="text-sm text-[#FAF7EE]/80 leading-snug break-words">
                           {r}
                         </li>
@@ -435,7 +571,7 @@ export default function AdviceCard({
                       setAskSession({
                         fieldId: item.fieldId,
                         fieldName: item.fieldName,
-                        headline: explainState.data.headline,
+                        headline: explainHeadline,
                         openToken: ++askOpenCounter.current,
                       })
                     }
@@ -445,7 +581,8 @@ export default function AdviceCard({
                     <span>{tAdvice("askQuestion")}</span>
                   </button>
                 </div>
-              )}
+                );
+              })()}
             </div>
           )}
         </div>

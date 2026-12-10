@@ -1,7 +1,7 @@
 import math
 import re
 from datetime import date, datetime, timezone, timedelta
-from typing import Optional, List, Dict, Any
+from typing import Optional, List, Dict, Any, Literal
 from pydantic import BaseModel
 from growth import get_growth_stage
 
@@ -691,6 +691,9 @@ class FieldExplanationOut(BaseModel):
     action: str
     headline: str
     reasons: List[str]
+    headline_translated: Optional[str] = None
+    reasons_translated: Optional[List[str]] = None
+    language: Optional[Literal["en", "hi", "kn"]] = None
 
     if IS_V2:
         model_config = ConfigDict(from_attributes=True)
@@ -703,6 +706,7 @@ class FieldExplanationOut(BaseModel):
 # Field advice question request schema
 class FieldAskIn(BaseModel):
     question: str
+    language: Literal["en", "hi", "kn"] = "en"
 
     @field_validator("question")
     @classmethod
@@ -721,6 +725,9 @@ class FieldAskOut(BaseModel):
     answer: str
     lines: List[str]
     source: str
+    answer_translated: Optional[str] = None
+    lines_translated: Optional[List[str]] = None
+    language: Optional[Literal["en", "hi", "kn"]] = None
 
     if IS_V2:
         model_config = ConfigDict(from_attributes=True)

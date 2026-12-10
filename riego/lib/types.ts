@@ -397,6 +397,9 @@ export interface FieldExplanation {
   action: "water" | "wait" | "check";
   headline: string;
   reasons: string[];
+  headline_translated?: string | null;
+  reasons_translated?: string[] | null;
+  language?: "en" | "hi" | "kn" | null;
 }
 
 /** Response from POST /fields/{field_id}/ask */
@@ -405,6 +408,9 @@ export interface FieldAnswer {
   answer: string;
   lines: string[];
   source: string;
+  answer_translated?: string | null;
+  lines_translated?: string[] | null;
+  language?: "en" | "hi" | "kn" | null;
 }
 
 

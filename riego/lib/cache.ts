@@ -4,9 +4,46 @@
 // Also tracks per-session done state keyed by field id + slot start time.
 // All reads and writes are wrapped in try/catch — a storage failure never crashes the page.
 
+import { FieldExplanation } from "./types";
 import { clearSpeechCache } from "./useSpeech";
 
 const CACHE_KEY = "riego_dashboard_v1";
+const EXPLAIN_CACHE_TTL_MS = 2 * 60 * 1000;
+const explanationMemoryCache = new Map<
+  string,
+  { data: FieldExplanation; cachedAt: number }
+>();
+
+export function getCachedExplanation(
+  fieldId: number,
+  language: string
+): FieldExplanation | null {
+  const key = `${fieldId}:${language}`;
+  const entry = explanationMemoryCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.cachedAt >= EXPLAIN_CACHE_TTL_MS) {
+    explanationMemoryCache.delete(key);
+    return null;
+  }
+  return entry.data;
+}
+
+export function setCachedExplanation(
+  fieldId: number,
+  language: string,
+  data: FieldExplanation
+): void {
+  explanationMemoryCache.set(`${fieldId}:${language}`, {
+    data,
+    cachedAt: Date.now(),
+  });
+}
+
+export function clearFieldExplanationCache(fieldId: number): void {
+  explanationMemoryCache.delete(`${fieldId}:en`);
+  explanationMemoryCache.delete(`${fieldId}:hi`);
+  explanationMemoryCache.delete(`${fieldId}:kn`);
+}
 
 // Shape of what we store in localStorage
 export interface DashboardCache {
@@ -96,4 +133,5 @@ export function clearAllFarmerCaches(): void {
     // quota or unavailable — ignore silently
   }
   clearSpeechCache();
+  explanationMemoryCache.clear();
 }

@@ -6,8 +6,10 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { formatAlertTimeAgo } from "../lib/alertHelpers";
-import { getAlertMessage } from "../lib/alertText";
+import { getAlertAction, getAlertMessage } from "../lib/alertText";
+import { SpeechLanguage } from "../lib/useSpeech";
 import { AlertSeverity, AlertType, BackendAlert } from "../lib/types";
+import SpeakerButton from "./SpeakerButton";
 import {
   AlertIcon,
   BellIcon,
@@ -87,6 +89,7 @@ function getSeverityPillIcon(severity: AlertSeverity) {
 
 export default function RecentAlerts({ alerts }: RecentAlertsProps) {
   const locale = useLocale();
+  const speechLang: SpeechLanguage = locale === "hi" || locale === "kn" ? locale : "en";
   const tAlerts = useTranslations("alerts");
   const tAlertText = useTranslations("alerts.text");
   const tTimeAgo = useTranslations("alerts.timeAgo");
@@ -122,46 +125,60 @@ export default function RecentAlerts({ alerts }: RecentAlertsProps) {
         <div className="flex flex-col divide-y divide-[#F2EFE4]">
           {items.map((alert) => {
             const config = getSeverityConfig(alert.severity);
+            const alertMessage = getAlertMessage(alert, tAlertText, locale);
+            const alertAction = getAlertAction(alert, tAlertText, locale);
+            const speechText = [alertMessage, alertAction].filter(Boolean).join("\n");
             return (
-              <Link
+              <div
                 key={alert.id}
-                href="/alerts"
-                className={`flex items-start gap-3.5 py-3 first:pt-2.5 last:pb-0 hover:bg-[#FAF7EE]/70 rounded-2xl px-1 -mx-1 transition-colors ${
+                className={`flex items-start gap-3 py-3 first:pt-2.5 last:pb-0 min-w-0 ${
                   alert.status !== "active" ? "opacity-70" : ""
                 }`}
               >
-                {/* Left: 48px icon box */}
-                <div
-                  className={`w-12 h-12 rounded-2xl ${config.boxBg} border ${config.boxBorder} flex items-center justify-center shrink-0`}
+                <Link
+                  href="/alerts"
+                  className="flex-1 flex items-start gap-3.5 min-w-0 hover:bg-[#FAF7EE]/70 rounded-2xl px-1 -mx-1 transition-colors"
                 >
-                  {getAlertIcon(alert.alert_type, `w-6 h-6 ${config.iconColor}`)}
-                </div>
-
-                {/* Middle: message, field name · time, severity pill */}
-                <div className="flex-1 min-w-0">
-                  <p className="text-base font-semibold text-[#1B2D21] leading-snug">
-                    {getAlertMessage(alert, tAlertText, locale)}
-                  </p>
-
-                  <p className="text-sm text-[#5F6E62] leading-tight mt-1">
-                    {alert.field_name} · {formatAlertTimeAgo(alert.created_at, tTimeAgo)}
-                  </p>
-
-                  <div className="mt-2 flex items-center gap-2 flex-wrap">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${config.badgeBg} ${config.badgeText} border ${config.badgeBorder}`}
-                    >
-                      {getSeverityPillIcon(alert.severity)}
-                      <span>{tAlerts(`severity.${config.severityKey}`)}</span>
-                    </span>
-                    {!alert.is_read && (
-                      <span className="text-xs font-bold bg-[#235334] text-[#FAF7EE] px-2 py-0.5 rounded-full">
-                        {tAlerts("newBadge")}
-                      </span>
-                    )}
+                  {/* Left: 48px icon box */}
+                  <div
+                    className={`w-12 h-12 rounded-2xl ${config.boxBg} border ${config.boxBorder} flex items-center justify-center shrink-0`}
+                  >
+                    {getAlertIcon(alert.alert_type, `w-6 h-6 ${config.iconColor}`)}
                   </div>
-                </div>
-              </Link>
+
+                  {/* Middle: message, field name · time, severity pill */}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-base font-semibold text-[#1B2D21] leading-snug break-words">
+                      {alertMessage}
+                    </p>
+
+                    <p className="text-sm text-[#5F6E62] leading-tight mt-1">
+                      {alert.field_name} · {formatAlertTimeAgo(alert.created_at, tTimeAgo)}
+                    </p>
+
+                    <div className="mt-2 flex items-center gap-2 flex-wrap">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${config.badgeBg} ${config.badgeText} border ${config.badgeBorder}`}
+                      >
+                        {getSeverityPillIcon(alert.severity)}
+                        <span>{tAlerts(`severity.${config.severityKey}`)}</span>
+                      </span>
+                      {!alert.is_read && (
+                        <span className="text-xs font-bold bg-[#235334] text-[#FAF7EE] px-2 py-0.5 rounded-full">
+                          {tAlerts("newBadge")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </Link>
+
+                <SpeakerButton
+                  text={speechText}
+                  language={speechLang}
+                  stopSignal={alert.is_read}
+                  stopPropagation
+                />
+              </div>
             );
           })}
         </div>

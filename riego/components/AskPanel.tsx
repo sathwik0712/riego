@@ -2,10 +2,113 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { useTranslations } from "next-intl";
-import { CloseIcon, MessageCircleIcon, MinimizeIcon, SendIcon } from "./icons";
+import { useLocale, useTranslations } from "next-intl";
+import { AlertIcon, CloseIcon, MessageCircleIcon, MinimizeIcon, SendIcon, SpeakerIcon, StopIcon } from "./icons";
 import { askFieldQuestion, ApiError } from "../lib/api";
 import { FieldAnswer } from "../lib/types";
+import { useSpeech, SpeechLanguage } from "../lib/useSpeech";
+
+function resolveAnswerLines(data: FieldAnswer): string[] {
+  const enLines = data.lines && data.lines.length > 0 ? data.lines : [data.answer];
+  const hasTranslatedAnswer =
+    typeof data.answer_translated === "string" &&
+    data.answer_translated.trim().length > 0;
+  const hasTranslatedLines =
+    Array.isArray(data.lines_translated) &&
+    data.lines_translated.length === enLines.length &&
+    data.lines_translated.every((l) => typeof l === "string" && l.trim().length > 0);
+
+  if (hasTranslatedAnswer && hasTranslatedLines) {
+    return data.lines_translated!;
+  }
+  return enLines;
+}
+
+function AnswerSpeakerButton({
+  text,
+  language,
+}: {
+  text: string;
+  language: SpeechLanguage;
+}) {
+  const tRoot = useTranslations();
+  const tAdvice = useTranslations("advice");
+  const { state, speak, stop } = useSpeech();
+
+  useEffect(() => {
+    stop();
+  }, [language, stop]);
+
+  useEffect(() => {
+    return () => {
+      stop();
+    };
+  }, [stop]);
+
+  return (
+    <div className="flex flex-col gap-2 min-w-0">
+      <button
+        type="button"
+        onClick={() => {
+          if (state.status === "playing") {
+            stop();
+          } else if (state.status !== "loading") {
+            speak(text, language);
+          }
+        }}
+        disabled={state.status === "loading"}
+        aria-label={
+          state.status === "loading"
+            ? tAdvice("voice.loadingAria")
+            : state.status === "playing"
+            ? tAdvice("voice.stopAria")
+            : tRoot("speakerAria")
+        }
+        title={
+          state.status === "loading"
+            ? tAdvice("voice.loadingAria")
+            : state.status === "playing"
+            ? tAdvice("voice.stopAria")
+            : tRoot("speakerAria")
+        }
+        className={`self-start min-w-[56px] min-h-[56px] w-14 h-14 rounded-2xl flex items-center justify-center transition-all shadow-sm shrink-0 border ${
+          state.status === "playing"
+            ? "bg-[#235334] text-[#FAF7EE] border-[#235334] cursor-pointer"
+            : state.status === "loading"
+            ? "bg-[#EFEAD8] text-[#1B2D21] border-[#D1CAAD] cursor-wait"
+            : "bg-[#EFEAD8] text-[#1B2D21] hover:bg-[#E3DEC3] active:scale-95 border-[#D1CAAD] cursor-pointer"
+        }`}
+      >
+        {state.status === "loading" ? (
+          <span
+            className="w-5 h-5 rounded-full border-2 border-current border-t-transparent animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        ) : state.status === "playing" ? (
+          <StopIcon className="w-6 h-6" />
+        ) : (
+          <SpeakerIcon className="w-6 h-6" />
+        )}
+      </button>
+
+      {state.status === "error" && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-2xl bg-[#FAF7EE] border border-[#E3DEC3] px-3 py-2 text-xs text-[#1B2D21] min-w-0"
+        >
+          <AlertIcon className="w-4 h-4 shrink-0 text-[#B45309]" />
+          <span className="break-words">
+            {state.code === "offline"
+              ? tAdvice("voice.offline")
+              : state.code === "limit"
+              ? tAdvice("voice.limit")
+              : tAdvice("voice.unavailable")}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface ChatEntry {
   id: number;
@@ -34,6 +137,8 @@ export default function AskPanel({
   restoreSignal,
 }: AskPanelProps) {
   const t = useTranslations("ask");
+  const locale = useLocale();
+  const speechLang: SpeechLanguage = locale === "hi" || locale === "kn" ? locale : "en";
   const [chatEntries, setChatEntries] = useState<ChatEntry[]>([]);
   const [questionInput, setQuestionInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -166,7 +271,7 @@ export default function AskPanel({
     ]);
 
     try {
-      const data = await askFieldQuestion(fieldId, q);
+      const data = await askFieldQuestion(fieldId, q, speechLang);
       if (activeReqId.current === reqId) {
         setChatEntries((prev) =>
           prev.map((e) =>
@@ -322,24 +427,30 @@ export default function AskPanel({
                 </div>
               </div>
             )}
-            {entry.state.status === "success" && (
+            {entry.state.status === "success" && (() => {
+              const displayLines = resolveAnswerLines(entry.state.data);
+              const answerSpeechText = displayLines.join("\n");
+              return (
               <div className="self-start max-w-[85%] min-w-0">
-                <div className="bg-white rounded-3xl px-4 py-3 flex flex-col gap-1.5 border border-[#E3DEC3]">
-                  {(entry.state.data.lines &&
-                  entry.state.data.lines.length > 0
-                    ? entry.state.data.lines
-                    : [entry.state.data.answer]
-                  ).map((line, i) => (
-                    <p
-                      key={i}
-                      className="text-sm text-[#1B2D21] break-words leading-snug"
-                    >
-                      {line}
-                    </p>
-                  ))}
+                <div className="bg-white rounded-3xl px-4 py-3 flex flex-col gap-2 border border-[#E3DEC3]">
+                  <div className="flex flex-col gap-1.5 min-w-0">
+                    {displayLines.map((line, i) => (
+                      <p
+                        key={i}
+                        className="text-sm text-[#1B2D21] break-words leading-snug"
+                      >
+                        {line}
+                      </p>
+                    ))}
+                  </div>
+                  <AnswerSpeakerButton
+                    text={answerSpeechText}
+                    language={speechLang}
+                  />
                 </div>
               </div>
-            )}
+              );
+            })()}
           </div>
         ))}
         <div ref={bottomRef} />

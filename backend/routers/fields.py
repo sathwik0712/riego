@@ -1,8 +1,8 @@
 import hashlib
 import secrets
 from datetime import datetime, timezone, timedelta
-from typing import Any, Dict, List, Optional, Tuple
-from fastapi import APIRouter, Depends, HTTPException, status, Response
+from typing import Any, Dict, List, Literal, Optional, Tuple
+from fastapi import APIRouter, Depends, HTTPException, Query, status, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from database import get_db
@@ -26,6 +26,7 @@ from ml.explain_rules import build_explanation
 from ml.scheduler import slots_from_recommendation
 from ml.ask import build_context, answer_question
 from ml.sarvam_client import ask_sarvam
+from ml.sarvam_translate import translate_text
 from routers.auth import get_current_farmer
 
 
@@ -419,11 +420,32 @@ def get_field_facts_and_explanation(
     return facts, explanation
 
 
+def _translate_items(
+    texts: List[str],
+    language: str,
+    farmer_id: str,
+) -> Optional[List[str]]:
+    """Translate a list of English strings; return None for 'en' or on any failure."""
+    if language == "en":
+        return None
+    translated: List[str] = []
+    for item in texts:
+        if not item:
+            translated.append(item)
+            continue
+        res = translate_text(item, language, farmer_id=farmer_id)
+        if not res.get("ok"):
+            return None
+        translated.append(res["text"])
+    return translated
+
+
 # Plain-language explanation of irrigation advice for a field
 @router.get("/{field_id}/explain", response_model=FieldExplanationOut)
 @router.get("/{field_id}/explain/", response_model=FieldExplanationOut, include_in_schema=False)
 def explain_field(
     field_id: int,
+    language: Literal["en", "hi", "kn"] = Query("en"),
     db: Session = Depends(get_db),
     current_farmer: models.Farmer = Depends(get_current_farmer),
 ) -> FieldExplanationOut:
@@ -441,12 +463,31 @@ def explain_field(
         )
 
     _facts, explanation = get_field_facts_and_explanation(db, field)
+    headline = explanation["headline"]
+    reasons = explanation["reasons"]
+
+    translated_all = _translate_items(
+        [headline, *reasons],
+        language=language,
+        farmer_id=current_farmer.farmer_id,
+    )
+    if translated_all is not None:
+        headline_translated: Optional[str] = translated_all[0]
+        reasons_translated: Optional[List[str]] = translated_all[1:]
+        out_language: Optional[Literal["en", "hi", "kn"]] = language
+    else:
+        headline_translated = None
+        reasons_translated = None
+        out_language = None
 
     return FieldExplanationOut(
         field_id=field_id,
         action=explanation["action"],
-        headline=explanation["headline"],
-        reasons=explanation["reasons"],
+        headline=headline,
+        reasons=reasons,
+        headline_translated=headline_translated,
+        reasons_translated=reasons_translated,
+        language=out_language,
     )
 
 
@@ -483,11 +524,30 @@ def ask_field(
         ask_fn=ask_sarvam,
     )
 
+    answer = result["answer"]
+    lines = result["lines"]
+    translated_all = _translate_items(
+        [answer, *lines],
+        language=payload.language,
+        farmer_id=current_farmer.farmer_id,
+    )
+    if translated_all is not None:
+        answer_translated: Optional[str] = translated_all[0]
+        lines_translated: Optional[List[str]] = translated_all[1:]
+        out_language: Optional[Literal["en", "hi", "kn"]] = payload.language
+    else:
+        answer_translated = None
+        lines_translated = None
+        out_language = None
+
     return FieldAskOut(
         field_id=field_id,
-        answer=result["answer"],
-        lines=result["lines"],
+        answer=answer,
+        lines=lines,
         source=result["source"],
+        answer_translated=answer_translated,
+        lines_translated=lines_translated,
+        language=out_language,
     )
 
 

@@ -11,8 +11,10 @@ import { getAlerts, markAlertRead, markAllAlertsRead } from "@/lib/api";
 import { formatAlertTimeAgo } from "@/lib/alertHelpers";
 import { getAlertAction, getAlertMessage } from "@/lib/alertText";
 import { loadDashboardCache, saveDashboardCache } from "@/lib/cache";
+import { SpeechLanguage } from "@/lib/useSpeech";
 import { AlertSeverity, AlertType, BackendAlert } from "@/lib/types";
 import LoadingCard from "@/components/LoadingCard";
+import SpeakerButton from "@/components/SpeakerButton";
 import {
   AlertIcon,
   BellIcon,
@@ -108,6 +110,7 @@ function getSeverityIcon(severity: AlertSeverity) {
 
 export default function AlertsPage() {
   const locale = useLocale();
+  const speechLang: SpeechLanguage = locale === "hi" || locale === "kn" ? locale : "en";
   const tAlerts = useTranslations("alerts");
   const tAlertText = useTranslations("alerts.text");
   const tTimeAgo = useTranslations("alerts.timeAgo");
@@ -294,6 +297,9 @@ export default function AlertsPage() {
     const style = getSeverityStyle(alert.severity);
     const isUnread = !alert.is_read;
     const isBusy = markingId === alert.id;
+    const alertMessage = getAlertMessage(alert, tAlertText, locale);
+    const alertAction = getAlertAction(alert, tAlertText, locale);
+    const speechText = [alertMessage, alertAction].filter(Boolean).join("\n");
 
     return (
       <article
@@ -340,17 +346,24 @@ export default function AlertsPage() {
             </div>
           </div>
 
-          {/* Message */}
-          <p className="text-base font-semibold text-[#1B2D21] leading-relaxed break-words">
-            {getAlertMessage(alert, tAlertText, locale)}
-          </p>
+          {/* Message + Speaker button */}
+          <div className="flex items-start justify-between gap-3 min-w-0">
+            <p className="flex-1 min-w-0 text-base font-semibold text-[#1B2D21] leading-relaxed break-words">
+              {alertMessage}
+            </p>
+            <SpeakerButton
+              text={speechText}
+              language={speechLang}
+              stopSignal={alert.is_read}
+            />
+          </div>
 
           {/* Action */}
           <div
             className={`p-4 rounded-2xl border ${style.actionBg} ${style.actionBorder}`}
           >
             <p className={`text-sm font-semibold leading-snug break-words ${style.actionText}`}>
-              {getAlertAction(alert, tAlertText, locale)}
+              {alertAction}
             </p>
           </div>
         </div>
