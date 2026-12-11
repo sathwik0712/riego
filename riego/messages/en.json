@@ -716,7 +716,16 @@
     "noPumpRainFed": "No pump (rain-fed)",
     "noSensorConnected": "No sensor connected",
     "registeredLabel": "Added on",
-    "manageTitle": "Manage this field"
+    "manageTitle": "Manage this field",
+    "reportTitle": "Download report",
+    "reportEnglishNote": "Reports are downloaded in English.",
+    "reportLast7Days": "Last 7 days",
+    "reportLast30Days": "Last 30 days",
+    "reportDownloadPdf": "Download PDF report",
+    "reportDownloadCsv": "Download CSV (daily summary)",
+    "reportPreparing": "Preparing...",
+    "reportSuccess": "Report downloaded.",
+    "reportEmptyNote": "No readings, watering, or alerts were found in this period, so the report is mostly empty."
   },
   "alertLimits": {
     "title": "Alert limits",

@@ -776,7 +776,16 @@
     "noPumpRainFed": "कोई पंप नहीं (वर्षा आधारित)",
     "noSensorConnected": "कोई सेंसर नहीं जुड़ा",
     "registeredLabel": "जोड़ा गया",
-    "manageTitle": "इस खेत का प्रबंधन करें"
+    "manageTitle": "इस खेत का प्रबंधन करें",
+    "reportTitle": "रिपोर्ट डाउनलोड करें",
+    "reportEnglishNote": "रिपोर्ट अंग्रेज़ी में डाउनलोड होती है।",
+    "reportLast7Days": "पिछले 7 दिन",
+    "reportLast30Days": "पिछले 30 दिन",
+    "reportDownloadPdf": "PDF रिपोर्ट डाउनलोड करें",
+    "reportDownloadCsv": "CSV डाउनलोड करें (दैनिक सारांश)",
+    "reportPreparing": "तैयार हो रहा है...",
+    "reportSuccess": "रिपोर्ट डाउनलोड हो गई।",
+    "reportEmptyNote": "इस अवधि में कोई रीडिंग, सिंचाई या चेतावनी नहीं मिली, इसलिए रिपोर्ट ज़्यादातर खाली होगी।"
   },
   "alertLimits": {
     "title": "चेतावनी की सीमाएँ",

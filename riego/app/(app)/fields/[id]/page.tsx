@@ -35,6 +35,7 @@ import {
   SensorReading,
 } from "@/lib/types";
 import AlertLimitsCard from "@/components/AlertLimitsCard";
+import DownloadReportCard from "@/components/DownloadReportCard";
 import ErrorNotice from "@/components/ErrorNotice";
 import FieldActions from "@/components/FieldActions";
 import FieldInfoCard from "@/components/FieldInfoCard";
@@ -496,6 +497,9 @@ export default function FieldDetailPage() {
           {t("doneOnlyNote")}
         </p>
       </section>
+
+      {/* Download report */}
+      <DownloadReportCard field={field} />
 
       {/* Alert limits */}
       <AlertLimitsCard

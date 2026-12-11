@@ -776,7 +776,16 @@
     "noPumpRainFed": "ಪಂಪ್ ಇಲ್ಲ (ಮಳೆ ಆಧಾರಿತ)",
     "noSensorConnected": "ಯಾವುದೇ ಸೆನ್ಸರ್ ಜೋಡಿಸಿಲ್ಲ",
     "registeredLabel": "ಸೇರಿಸಿದ ದಿನಾಂಕ",
-    "manageTitle": "ಈ ಹೊಲವನ್ನು ನಿರ್ವಹಿಸಿ"
+    "manageTitle": "ಈ ಹೊಲವನ್ನು ನಿರ್ವಹಿಸಿ",
+    "reportTitle": "ವರದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "reportEnglishNote": "ವರದಿಗಳು ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತವೆ.",
+    "reportLast7Days": "ಕಳೆದ 7 ದಿನಗಳು",
+    "reportLast30Days": "ಕಳೆದ 30 ದಿನಗಳು",
+    "reportDownloadPdf": "PDF ವರದಿ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    "reportDownloadCsv": "CSV ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ (ದೈನಂದಿನ ಸಾರಾಂಶ)",
+    "reportPreparing": "ಸಿದ್ಧವಾಗುತ್ತಿದೆ...",
+    "reportSuccess": "ವರದಿ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ.",
+    "reportEmptyNote": "ಈ ಅವಧಿಯಲ್ಲಿ ಯಾವುದೇ ರೀಡಿಂಗ್, ನೀರಾವರಿ ಅಥವಾ ಎಚ್ಚರಿಕೆ ಸಿಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ವರದಿ ಬಹುತೇಕ ಖಾಲಿ ಇರುತ್ತದೆ."
   },
   "alertLimits": {
     "title": "ಎಚ್ಚರಿಕೆ ಮಿತಿಗಳು",
