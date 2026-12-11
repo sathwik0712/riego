@@ -15,6 +15,17 @@ STALE_READING_HOURS: int = MAX_READING_AGE_MINUTES // 60
 # How many minutes before a scheduled session to raise a session_due alert
 SESSION_DUE_MINUTES: int = 15
 
+# Over-watering rule thresholds (24-hour window)
+OVER_WATER_MINUTES_24H: int = 120
+OVER_WATER_SESSIONS_24H: int = 3
+OVER_WATER_RAIN_MM_24H: float = 5.0
+
+# Drought-risk early warning thresholds
+DROUGHT_RISK_GAP_PERCENT: float = 10.0
+DROUGHT_RISK_DROP_PERCENT: float = 3.0
+DROUGHT_RISK_TREND_HOURS: int = 6
+DROUGHT_RISK_MIN_SPAN_HOURS: float = 2.0
+
 # Plain-language alert templates (<= 15 words each, whole numbers, no technical jargon)
 ALERT_SENTENCES: Dict[str, Dict[str, str]] = {
     "very_dry": {
@@ -40,5 +51,18 @@ ALERT_SENTENCES: Dict[str, Dict[str, str]] = {
     "session_due": {
         "message": "Watering is due soon for {field_name}.",
         "action": "Start at {time} and water for {minutes} minutes.",
+    },
+    "over_watering_wet": {
+        "message": "Too much water on {field_name}: soil moisture is {moisture}% (above {upper_limit}%).",
+        "action": "Skip the next watering and let the soil drain.",
+    },
+    "over_watering_too_much": {
+        "message": "Too much watering on {field_name}: {minutes_24h} minutes in {sessions_24h} sessions in the last 24 hours.",
+        "action": "Skip the next watering and let the soil drain.",
+    },
+    "drought_risk": {
+        "message": "Drought risk on {field_name}: soil moisture is {moisture}% and falling toward {dry_limit}.",
+        "action_with_duration": "Plan to water for about {duration_minutes} minutes soon.",
+        "action_no_duration": "Plan to water soon.",
     },
 }

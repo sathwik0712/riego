@@ -3,7 +3,7 @@
 // Falls back to the original English alert.message / alert.action when params are
 // missing (e.g. older alerts with params = null) or unexpected.
 
-import { formatTime } from "./format";
+import { formatNumber, formatTime } from "./format";
 import { BackendAlert } from "./types";
 
 export type AlertTextTranslator = (
@@ -33,13 +33,17 @@ function formatSessionTime(timeStr: unknown, locale: string): string | null {
 export function getAlertMessage(
   alert: BackendAlert,
   t: AlertTextTranslator,
-  _locale: string
+  locale: string
 ): string {
-  void _locale;
   const params = alert.params;
   if (!isPlainObject(params)) {
     return alert.message;
   }
+
+  const fieldName =
+    typeof alert.field_name === "string" && alert.field_name.trim().length > 0
+      ? alert.field_name.trim()
+      : t("sessionDue.yourField");
 
   switch (alert.alert_type) {
     case "very_dry": {
@@ -85,11 +89,48 @@ export function getAlertMessage(
 
     case "session_due": {
       if (params.field_name === null || typeof params.field_name === "string") {
-        const fieldName =
+        const sessionFieldName =
           typeof params.field_name === "string" && params.field_name.length > 0
             ? params.field_name
             : t("sessionDue.yourField");
-        return t("sessionDue.message", { fieldName });
+        return t("sessionDue.message", { fieldName: sessionFieldName });
+      }
+      return alert.message;
+    }
+
+    case "over_watering": {
+      if (
+        params.reason === "wet" &&
+        isFiniteNumber(params.moisture) &&
+        isFiniteNumber(params.upper_limit)
+      ) {
+        return t("overWatering.messageWet", {
+          fieldName,
+          moisture: formatNumber(params.moisture, locale),
+          upper_limit: formatNumber(params.upper_limit, locale),
+        });
+      }
+      if (
+        params.reason === "too_much" &&
+        isFiniteNumber(params.minutes_24h) &&
+        isFiniteNumber(params.sessions_24h)
+      ) {
+        return t("overWatering.messageTooMuch", {
+          fieldName,
+          minutes_24h: formatNumber(params.minutes_24h, locale),
+          sessions_24h: formatNumber(params.sessions_24h, locale),
+        });
+      }
+      return alert.message;
+    }
+
+    case "drought_risk": {
+      if (isFiniteNumber(params.moisture) && isFiniteNumber(params.dry_limit)) {
+        return t("droughtRisk.message", {
+          fieldName,
+          moisture: formatNumber(params.moisture, locale),
+          dry_limit: formatNumber(params.dry_limit, locale),
+        });
       }
       return alert.message;
     }
@@ -147,6 +188,34 @@ export function getAlertAction(
           time: formattedTime,
           minutes: params.minutes,
         });
+      }
+      return alert.action;
+    }
+
+    case "over_watering": {
+      if (
+        (params.reason === "wet" &&
+          isFiniteNumber(params.moisture) &&
+          isFiniteNumber(params.upper_limit)) ||
+        (params.reason === "too_much" &&
+          isFiniteNumber(params.minutes_24h) &&
+          isFiniteNumber(params.sessions_24h))
+      ) {
+        return t("overWatering.action");
+      }
+      return alert.action;
+    }
+
+    case "drought_risk": {
+      if (isFiniteNumber(params.moisture) && isFiniteNumber(params.dry_limit)) {
+        if (isFiniteNumber(params.duration_minutes) && params.duration_minutes > 0) {
+          return t("droughtRisk.actionWithDuration", {
+            duration_minutes: formatNumber(params.duration_minutes, locale),
+          });
+        }
+        if (params.duration_minutes === null || params.duration_minutes === undefined) {
+          return t("droughtRisk.actionNoDuration");
+        }
       }
       return alert.action;
     }

@@ -13,6 +13,7 @@ import threading
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import and_, func, or_
 from sqlalchemy.orm import Session
 
 _BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -23,11 +24,20 @@ import models  # noqa: E402
 from database import SessionLocal  # noqa: E402
 from alerts_config import (  # noqa: E402
     ALERT_SENTENCES,
+    DROUGHT_RISK_DROP_PERCENT,
+    DROUGHT_RISK_GAP_PERCENT,
+    DROUGHT_RISK_MIN_SPAN_HOURS,
+    DROUGHT_RISK_TREND_HOURS,
     HEAVY_RAIN_MM,
+    OVER_WATER_MINUTES_24H,
+    OVER_WATER_RAIN_MM_24H,
+    OVER_WATER_SESSIONS_24H,
     SESSION_DUE_MINUTES,
     STALE_READING_HOURS,
 )
+from crop_targets import get_target_range  # noqa: E402
 from ml.explain_facts import get_field_facts  # noqa: E402
+from ml.predict import get_decision_threshold  # noqa: E402
 from ml.scheduler import is_soil_very_dry, slots_from_recommendation  # noqa: E402
 from services.push import send_push_to_farmer  # noqa: E402
 
@@ -141,6 +151,7 @@ def evaluate_alert_rules(
     heavy_rain_blocked = block_rule == "rain_heavy"
 
     # 1. very_dry (critical): pumped field, fresh reading below dry limit, not paused, not blocked by heavy rain
+    very_dry_wanted = False
     if not is_rain_fed and is_fresh_reading and not pause_active and not heavy_rain_blocked:
         if dry_limit_override is not None:
             dry_limit = float(dry_limit_override)
@@ -156,6 +167,7 @@ def evaluate_alert_rules(
             dry_limit = facts.get("dry_limit_percent")
 
         if is_dry and dry_limit is not None:
+            very_dry_wanted = True
             tmpl = ALERT_SENTENCES["very_dry"]
             moisture_int = int(round(float(soil_moisture)))
             dry_limit_int = int(round(float(dry_limit)))
@@ -274,7 +286,238 @@ def evaluate_alert_rules(
                 },
             })
 
+    # 5. over_watering (warning): pumped fields only (rule A: soil too wet; rule B: too much farmer watering)
+    if not is_rain_fed:
+        upper_limit = facts.get("upper_limit_percent")
+        if upper_limit is None:
+            upper_limit = get_target_range(facts.get("crop"), facts.get("crop_stage"))[1]
+
+        is_fresh_for_offline = (
+            soil_moisture is not None
+            and reading_age_hours is not None
+            and float(reading_age_hours) <= effective_offline_hours
+        )
+        rain_24h = facts.get("rain_last_24h_mm")
+        rain_24h_val = float(rain_24h) if rain_24h is not None else 0.0
+        has_real_watering_24h = bool(facts.get("has_real_watering_24h", False))
+
+        rule_a_wet = (
+            has_sensor
+            and is_fresh_for_offline
+            and upper_limit is not None
+            and float(soil_moisture) > float(upper_limit)
+            and has_real_watering_24h
+            and rain_24h_val < OVER_WATER_RAIN_MM_24H
+        )
+
+        minutes_24h = int(facts.get("farmer_watering_minutes_24h") or 0)
+        sessions_24h = int(facts.get("farmer_watering_sessions_24h") or 0)
+        rule_b_too_much = (
+            minutes_24h > OVER_WATER_MINUTES_24H
+            or sessions_24h >= OVER_WATER_SESSIONS_24H
+        )
+
+        if rule_a_wet or rule_b_too_much:
+            reason = "wet" if rule_a_wet else "too_much"
+            field_name = facts.get("field_name") or "your field"
+            moisture_int = int(round(float(soil_moisture))) if soil_moisture is not None else None
+            upper_limit_int = int(round(float(upper_limit))) if upper_limit is not None else None
+
+            if reason == "wet":
+                tmpl = ALERT_SENTENCES["over_watering_wet"]
+                msg = tmpl["message"].format(
+                    field_name=field_name,
+                    moisture=moisture_int,
+                    upper_limit=upper_limit_int,
+                )
+            else:
+                tmpl = ALERT_SENTENCES["over_watering_too_much"]
+                msg = tmpl["message"].format(
+                    field_name=field_name,
+                    minutes_24h=minutes_24h,
+                    sessions_24h=sessions_24h,
+                )
+
+            wanted.append({
+                "alert_type": "over_watering",
+                "severity": "warning",
+                "message": msg,
+                "action": tmpl["action"],
+                "params": {
+                    "reason": reason,
+                    "moisture": moisture_int,
+                    "upper_limit": upper_limit_int,
+                    "minutes_24h": minutes_24h,
+                    "sessions_24h": sessions_24h,
+                },
+            })
+
+    # 6. drought_risk (warning): early ML + trend warning before very_dry hits
+    model_answer = facts.get("model_answer")
+    moisture_drop_6h = facts.get("moisture_drop_6h")
+    rain_blocked_sched = block_rule in ("rain_heavy", "rain")
+    if (
+        not is_rain_fed
+        and has_sensor
+        and is_fresh_reading
+        and not pause_active
+        and not very_dry_wanted
+        and not heavy_rain_triggered
+        and not rain_blocked_sched
+        and isinstance(model_answer, dict)
+        and model_answer.get("irrigate") is True
+        and model_answer.get("probability") is not None
+        and moisture_drop_6h is not None
+    ):
+        eff_dry_limit = (
+            float(dry_limit_override)
+            if dry_limit_override is not None
+            else facts.get("dry_limit_percent")
+        )
+        if eff_dry_limit is None:
+            eff_dry_limit = get_target_range(facts.get("crop"), facts.get("crop_stage"))[0]
+
+        eff_gap = float(soil_moisture) - float(eff_dry_limit)
+        try:
+            prob_val = float(model_answer["probability"])
+        except (TypeError, ValueError):
+            prob_val = -1.0
+
+        raw_thresh = model_answer.get("threshold")
+        thresh_val = float(raw_thresh) if raw_thresh is not None else get_decision_threshold()
+
+        if (
+            0.0 <= eff_gap <= DROUGHT_RISK_GAP_PERCENT
+            and float(moisture_drop_6h) >= DROUGHT_RISK_DROP_PERCENT
+            and prob_val >= thresh_val
+        ):
+            tmpl = ALERT_SENTENCES["drought_risk"]
+            field_name = facts.get("field_name") or "your field"
+            moisture_int = int(round(float(soil_moisture)))
+            dry_limit_int = int(round(float(eff_dry_limit)))
+            drop_int = int(round(float(moisture_drop_6h)))
+            raw_dur = model_answer.get("duration_minutes")
+            dur_int = int(round(float(raw_dur))) if raw_dur is not None and int(round(float(raw_dur))) > 0 else None
+
+            msg = tmpl["message"].format(
+                field_name=field_name,
+                moisture=moisture_int,
+                dry_limit=dry_limit_int,
+            )
+            act = (
+                tmpl["action_with_duration"].format(duration_minutes=dur_int)
+                if dur_int is not None
+                else tmpl["action_no_duration"]
+            )
+            wanted.append({
+                "alert_type": "drought_risk",
+                "severity": "warning",
+                "message": msg,
+                "action": act,
+                "params": {
+                    "moisture": moisture_int,
+                    "dry_limit": dry_limit_int,
+                    "drop_6h": drop_int,
+                    "duration_minutes": dur_int,
+                },
+            })
+
     return wanted
+
+
+def _compute_moisture_drop_6h(
+    db: Session,
+    field_id: int,
+    has_sensor: bool,
+    now_utc: datetime,
+) -> Optional[float]:
+    """Return 6-hour moisture drop (oldest minus latest) if >= 2 readings >= 2h apart, else None."""
+    if not has_sensor:
+        return None
+    cutoff_6h = now_utc - timedelta(hours=DROUGHT_RISK_TREND_HOURS)
+    readings = (
+        db.query(models.SensorReading)
+        .filter(
+            models.SensorReading.field_id == field_id,
+            models.SensorReading.time >= cutoff_6h,
+            models.SensorReading.moisture_percent.isnot(None),
+        )
+        .order_by(models.SensorReading.time.asc())
+        .all()
+    )
+    if len(readings) < 2:
+        return None
+
+    oldest = readings[0]
+    latest = readings[-1]
+    t_old = oldest.time if oldest.time.tzinfo else oldest.time.replace(tzinfo=timezone.utc)
+    t_new = latest.time if latest.time.tzinfo else latest.time.replace(tzinfo=timezone.utc)
+    if (t_new - t_old).total_seconds() < DROUGHT_RISK_MIN_SPAN_HOURS * 3600:
+        return None
+
+    return round(float(oldest.moisture_percent) - float(latest.moisture_percent), 2)
+
+
+def _collect_over_watering_facts(
+    db: Session,
+    field_id: int,
+    now_utc: datetime,
+) -> Dict[str, Any]:
+    """Read-only DB lookup of 24-hour rain and irrigation logs for over_watering rules."""
+    cutoff_24h = now_utc - timedelta(hours=24)
+
+    rain_sum = (
+        db.query(func.coalesce(func.sum(models.WeatherReading.rain_mm_last_hour), 0.0))
+        .filter(
+            models.WeatherReading.field_id == field_id,
+            models.WeatherReading.recorded_at >= cutoff_24h,
+        )
+        .scalar()
+    )
+    rain_last_24h_mm = float(rain_sum or 0.0)
+
+    logs_24h = (
+        db.query(models.IrrigationLog)
+        .filter(
+            models.IrrigationLog.field_id == field_id,
+            or_(
+                models.IrrigationLog.irrigated_at >= cutoff_24h,
+                and_(
+                    models.IrrigationLog.irrigated_at.is_(None),
+                    models.IrrigationLog.created_at >= cutoff_24h,
+                ),
+            ),
+        )
+        .all()
+    )
+
+    has_real_watering_24h = False
+    farmer_minutes_24h = 0
+    farmer_sessions_24h = 0
+
+    for log in logs_24h:
+        src = (log.source or "").strip().lower()
+        ev_src = (log.event_source or "").strip().lower()
+        is_sensor_detected = ev_src == "sensor_detected"
+
+        if not is_sensor_detected and (
+            src in ("farmer", "auto") or ev_src in ("farmer_tap", "manual_entry")
+        ):
+            has_real_watering_24h = True
+
+        if not is_sensor_detected and (
+            src == "farmer" or ev_src in ("farmer_tap", "manual_entry")
+        ):
+            farmer_sessions_24h += 1
+            if log.duration_minutes is not None:
+                farmer_minutes_24h += int(log.duration_minutes)
+
+    return {
+        "rain_last_24h_mm": round(rain_last_24h_mm, 2),
+        "has_real_watering_24h": has_real_watering_24h,
+        "farmer_watering_minutes_24h": farmer_minutes_24h,
+        "farmer_watering_sessions_24h": farmer_sessions_24h,
+    }
 
 
 def _apply_saved_recommendation(
@@ -377,6 +620,13 @@ def sync_alerts_for_field(
         facts["alert_dry_limit"] = getattr(field, "alert_dry_limit", None)
         facts["alert_offline_hours"] = getattr(field, "alert_offline_hours", None)
         facts["alert_rain_mm"] = getattr(field, "alert_rain_mm", None)
+        facts["upper_limit_percent"] = get_target_range(
+            facts.get("crop"), facts.get("crop_stage")
+        )[1]
+        facts["moisture_drop_6h"] = _compute_moisture_drop_6h(
+            db, field.id, bool(getattr(field, "has_sensor", False)), now_utc
+        )
+        facts.update(_collect_over_watering_facts(db, field.id, now_utc))
         _apply_saved_recommendation(db, field.id, facts, now_utc)
         wanted = evaluate_alert_rules(facts, now=now)
         wanted_by_type = {a["alert_type"]: a for a in wanted}

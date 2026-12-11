@@ -124,6 +124,15 @@ def _load_models() -> Optional[str]:
     return None
 
 
+def get_decision_threshold() -> float:
+    """Return the model's decision threshold loaded from threshold.json."""
+    err = _load_models()
+    if err is None:
+        return float(_threshold)
+    with open(_THRESHOLD_PATH) as fh:
+        return float(json.load(fh)["decision_threshold"])
+
+
 # ---------------------------------------------------------------------------
 # Private helpers — live data extraction
 # ---------------------------------------------------------------------------

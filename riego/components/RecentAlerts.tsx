@@ -16,6 +16,7 @@ import {
   CheckIcon,
   ClockIcon,
   CloudRainIcon,
+  DropIcon,
   DrySoilIcon,
   SensorOfflineIcon,
 } from "./icons";
@@ -70,6 +71,8 @@ function getAlertIcon(alertType: AlertType, className: string) {
   if (alertType === "sensor_offline") return <SensorOfflineIcon className={className} />;
   if (alertType === "heavy_rain") return <CloudRainIcon className={className} />;
   if (alertType === "session_due") return <ClockIcon className={className} />;
+  if (alertType === "over_watering") return <DropIcon className={className} />;
+  if (alertType === "drought_risk") return <AlertIcon className={className} />;
   return <BellIcon className={className} />;
 }
 

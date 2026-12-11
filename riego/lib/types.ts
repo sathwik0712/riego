@@ -55,6 +55,8 @@ export type AlertType =
   | "sensor_offline"
   | "heavy_rain"
   | "session_due"
+  | "over_watering"
+  | "drought_risk"
   | string;
 
 // Alert lifecycle status

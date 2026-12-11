@@ -57,6 +57,16 @@ PUSH_TEMPLATES: Dict[str, Dict[str, str]] = {
         "hi": "{field}: जल्दी सिंचाई का समय है। योजना देखने के लिए Riego खोलें।",
         "kn": "{field}: ಶೀಘ್ರದಲ್ಲೇ ನೀರು ಹಾಕುವ ಸಮಯ. ಯೋಜನೆ ನೋಡಲು Riego ತೆರೆಯಿರಿ.",
     },
+    "over_watering": {
+        "en": "{field}: too much water. Open Riego to see what to do.",
+        "hi": "{field}: खेत में ज़्यादा पानी हो गया है। क्या करना है, देखने के लिए Riego खोलें।",
+        "kn": "{field}: ಹೊಲದಲ್ಲಿ ಹೆಚ್ಚು ನೀರಾಗಿದೆ. ಏನು ಮಾಡಬೇಕೆಂದು ನೋಡಲು Riego ತೆರೆಯಿರಿ.",
+    },
+    "drought_risk": {
+        "en": "{field}: soil moisture is falling toward the dry limit. Open Riego to see the plan.",
+        "hi": "{field}: मिट्टी की नमी सूखे स्तर की ओर गिर रही है। योजना देखने के लिए Riego खोलें।",
+        "kn": "{field}: ಮಣ್ಣಿನ ತೇವಾಂಶ ಒಣ ಮಟ್ಟದತ್ತ ಇಳಿಯುತ್ತಿದೆ. ಯೋಜನೆ ನೋಡಲು Riego ತೆರೆಯಿರಿ.",
+    },
     "default": {
         "en": "New Riego alert. Open the app.",
         "hi": "Riego में नई चेतावनी है। ऐप खोलें।",

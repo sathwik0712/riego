@@ -970,6 +970,52 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Bug: the first `PUT` from the app was blocked by CORS (the backend allowed only `GET, POST, PATCH, OPTIONS`). Fixed in `backend/main.py` by allowing `PUT` and `DELETE` too (origins unchanged); new `test_cors.py`.
 - Tests: `test_alert_settings.py`, `test_cors.py`, `test_alerts.py`, `test_alerts_endpoint.py` pass. Hand test passed.
 
+---
+
+## Session 70: Weeks 5-6 (10 December 2026) - Web push notifications
+- Backend: new table `push_subscriptions` (created with `CREATE TABLE IF NOT EXISTS`) and `routers/push.py`: `GET /push/public-key`, `POST /push/subscribe`, `POST /push/unsubscribe`, `POST /push/test` (5 per farmer per day). `services/push.py` sends with `pywebpush` and the VAPID keys (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` in `backend/.env`; keys made with `backend/scripts/generate_vapid_keys.py`). A push is sent once when a NEW alert is created (background thread after the commit, cap 20 per farmer per day); the text is built on the server in the device's language from fixed templates for `very_dry`, `sensor_offline`, `heavy_rain` and `session_due`. Dead subscriptions (404/410) are removed; other failures are removed after 5. New `test_push.py` passes.
+- Frontend: service worker `push` and `notificationclick` listeners (`app/sw.ts`), `lib/usePushNotifications.ts` and a "Phone notifications" card on the Alerts page (turn on/off, send test, messages for blocked, unsupported, iPhone not installed, no service worker). The language is re-sent when the app language changes; the device is unsubscribed on logout.
+- Push only works in a production build (`npm run build`, `npm start`); it does not run in `npm run dev`. Hand tests passed except one: a real alert triggering a push (still to be checked).
+
+---
+
+## Session 71: Weeks 5-6 (11 December 2026) - Field information card (field detail page)
+- New `components/FieldInfoCard.tsx` on the field detail page: crop, growth stage, sowing date with days after sowing, area with unit, soil type, water source, irrigation method, pump flow rate and horsepower with a badge (you entered this / estimated from horsepower / standard value), sensor device id and last reading time, date added. Read only; raw latitude/longitude and the sensor key are not shown.
+- Lesson: Safari kept showing an old cached app (service worker), so the new card seemed missing on the phone view; clear website data or unregister the service worker before judging.
+
+---
+
+## Session 72: Weeks 5-6 (11 December 2026) - Phone view: field cards and manage actions (phone only, desktop unchanged)
+- Field cards on the Fields page now show three key facts on phones only (growth stage with day number, area with unit, last reading), plus only the Details button; New sensor key, Change location and Enter reading are hidden on phones. On the phone field detail page a new "Manage this field" card holds those three actions (`components/FieldActions.tsx`). Desktop cards and the desktop detail page are unchanged.
+
+---
+
+## Session 73: Weeks 5-6 (11 December 2026) - Field report download (PDF and CSV)
+- New "Download report" card on the field detail page: Last 7 days or Last 30 days, a PDF report and a CSV (daily summary). Data is fetched fresh on tap (sensor history, irrigation log for twice the period so the previous period can be compared, alerts for the field). New `lib/fieldReport.ts` (data builder, reuses `irrigationSummary` helpers), `lib/reportPdf.ts` (`jspdf`, loaded only on tap: field information, summary, drawn moisture and watering charts with text legends, daily table, watering log, alerts, page numbers and an estimate note), `lib/reportCsv.ts` (one row per day, UTF-8 with BOM, protection against spreadsheet formula injection).
+- The PDF and CSV are in English only: `jspdf` cannot draw Hindi or Kannada letters, so those characters (for example in a field nickname) print as `"?"` in the PDF; the CSV keeps them. Litres are always estimates (shown as `"est."`).
+- Hand test passed.
+
+---
+
+## Session 74: Weeks 5-6 (11 December 2026) - Rule-based over_watering alert, backend
+- Added `over_watering` (`severity = "warning"`) in `backend/services/alerts.py` and `alerts_config.py` (constants `OVER_WATER_MINUTES_24H = 120`, `OVER_WATER_SESSIONS_24H = 3`, `OVER_WATER_RAIN_MM_24H = 5.0`).
+- Rule A: soil moisture above the crop's upper limit (`get_target_range`), with real watering in the last 24h and less than 5 mm rain in 24h (sensor fields only). Rule B: more than 120 minutes or 3 or more farmer-logged sessions in 24h (`auto` and `sensor_detected` logs ignored; works for manual fields). Rain-fed fields skipped.
+- Push templates added in `en`, `hi`, `kn` (`services/push.py`). New `backend/test_over_watering.py` passes; `test_alerts.py`, `test_alerts_endpoint.py`, `test_alert_settings.py`, and `test_push.py` pass.
+
+---
+
+## Session 75: Weeks 5-6 (11 December 2026) - ML-assisted drought_risk alert, backend
+- Added `drought_risk` (`severity = "warning"`, rules plus ML) in `backend/services/alerts.py` and `alerts_config.py`. Fires only when soil is still above the dry limit but within 10 points of it, has fallen at least 3 points over the last 6 hours (at least 2 readings at least 2 hours apart), and the existing tabular model says `irrigate = True` with probability at or above its decision threshold (new `get_decision_threshold()` in `ml/predict.py` reads `threshold.json`); no heavy rain expected; not paused.
+- Replaced by `very_dry` when that fires; no alert when `model_answer` is `None`. Adds 1 extra DB query per sensor field (0 for manual/rain-fed). Note: the LSTM model is trained but not served anywhere; the alert uses the tabular model only.
+- Push templates added in `en`, `hi`, `kn`. New `backend/test_drought_risk.py` passes, along with `test_over_watering.py`, `test_alerts.py`, `test_alerts_endpoint.py`, `test_alert_settings.py`, and `test_push.py`.
+
+---
+
+## Session 76: Weeks 5-6 (11 December 2026) - New alert types on frontend and sample dev helper
+- Added `over_watering` and `drought_risk` translated text (`en`/`hi`/`kn`), icons (`DropIcon` for `over_watering`, `AlertIcon` for `drought_risk`), and severity handling in `lib/alertText.ts`, `lib/types.ts`, `app/(app)/alerts/page.tsx`, `components/RecentAlerts.tsx`, and `lib/fieldReport.ts`.
+- `npx tsc --noEmit` and `npm run check:i18n` pass (681 keys, 0 missing); ESLint clean on changed files (only the 2 pre-existing `no-explicit-any` errors in `lib/types.ts` remain).
+- Added `backend/scripts/sample_alerts.py` (`add`/`remove` dev helper, no push calls); hand-tested the 3 sample alerts in English, Hindi, and Kannada, then removed them. Note: old resolved alerts created before `params` existed (`params = null`) always show their frozen English text; this is expected.
+
 ### Known Gaps and Open Items
 - Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
 - Units (°C, mm, %, L/h, HP) are not translated.
@@ -996,16 +1042,20 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Very dry alerts ignore sensor readings older than 6 hours even if the farmer sets a longer "sensor silent" limit, so there can be a gap where neither alert fires.
 - "Reset all to standard" on the alert limits card saves immediately without a confirmation.
 - Alert limits are used only by the alert engine; the 30/60 field status colours and the scheduler limits are unchanged.
+- The real-alert push check (a new alert creating a notification) has not been done yet.
+- Reports are English only (PDF cannot show Hindi or Kannada text); a printable page could be added later if needed.
+- `FieldCard` keeps its own copy of the sensor key, location and reading modals for desktop while `FieldActions` (phone detail page) has the same logic; they could be merged later.
+- Push notifications need a production build to test and HTTPS when deployed; iPhones need the app added to the Home Screen.
 
 ### What's Next
-1. Sarvam read-aloud and translation (Why?, Ask, alerts, Home advice card) — done (next: web push notifications below; voice questions if time allows)
-2. Small leftovers: offline page language, one Devanagari/Kannada font, translated manifest text
-3. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends — done
-4. Alert channels: per-field thresholds — done; next: web push notifications, then Twilio SMS and SendGrid email
-5. Rest of the alert engine: over-watering alerts, rules plus ML
-6. Field report download (PDF or CSV, jspdf installed)
-7. Deployment: Docker, CI/CD, cloud provider (not chosen), HTTPS for real-phone install and push
-8. Settings page (last, includes install-app button)
-9. Real phone login (OTP is still fake, expired tokens never removed)
-10. Supervisor users (no role yet; emailed alerts and reports)
-11. Weeks 7-8: automated tests, load tests, documentation, update SRS.md, final PPT and demo
+1. Sarvam read-aloud and translation (Why?, Ask, alerts, Home advice card) — done (next: optional voice questions)
+2. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends, field information card — done
+3. Alert engine (rules + ML: `very_dry`, `sensor_offline`, `heavy_rain`, `session_due`, `over_watering`, `drought_risk`) and per-field thresholds + web push — done
+4. Field report download (PDF and CSV) — done
+5. Deployment: Docker, CI/CD, HTTPS, cloud provider (not chosen)
+6. Twilio SMS and SendGrid email (need accounts; supervisor role does not exist yet)
+7. Settings page (last; includes install-app button)
+8. Real phone login (OTP is still fake, expired tokens never removed)
+9. Supervisor users (no role yet; emailed alerts and reports)
+10. Weeks 7-8: automated tests, load tests, documentation, `SRS.md` update, final PPT and demo
+11. Parked: Hindi/Kannada translation review (including `"Riego"` spelling consistency), one real-alert push check, translation call cost per "Why?" tap, silent English fallback on translation failure, font preload warnings, optional merge of duplicate `FieldCard`/`FieldActions` modal code, `"Reset all"` without confirmation

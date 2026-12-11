@@ -123,6 +123,8 @@ function formatAlertType(alertType: string): string {
   if (alertType === "sensor_offline") return "Sensor offline";
   if (alertType === "heavy_rain") return "Heavy rain";
   if (alertType === "session_due") return "Watering due";
+  if (alertType === "over_watering") return "Over-watering";
+  if (alertType === "drought_risk") return "Drought risk";
   return alertType.replace(/_/g, " ");
 }
 

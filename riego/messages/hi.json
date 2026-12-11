@@ -109,6 +109,16 @@
         "message": "{fieldName} में पानी देने का समय पास है।",
         "yourField": "आपके खेत",
         "action": "{time} पर शुरू करें और {minutes} मिनट पानी दें।"
+      },
+      "overWatering": {
+        "messageWet": "{fieldName} में ज़्यादा पानी है: मिट्टी की नमी {moisture}% है ({upper_limit}% से अधिक)।",
+        "messageTooMuch": "{fieldName} में ज़्यादा सिंचाई हुई: पिछले 24 घंटों में {sessions_24h} बार में {minutes_24h} मिनट।",
+        "action": "अगली सिंचाई छोड़ दें और मिट्टी को सूखने दें।"
+      },
+      "droughtRisk": {
+        "message": "{fieldName} में सूखे का खतरा: मिट्टी की नमी {moisture}% है और {dry_limit}% की ओर गिर रही है।",
+        "actionWithDuration": "जल्दी लगभग {duration_minutes} मिनट पानी देने की योजना बनाएं।",
+        "actionNoDuration": "जल्दी पानी देने की योजना बनाएं।"
       }
     }
   },

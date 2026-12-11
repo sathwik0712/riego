@@ -109,6 +109,16 @@
         "message": "Watering is due soon for {fieldName}.",
         "yourField": "your field",
         "action": "Start at {time} and water for {minutes} minutes."
+      },
+      "overWatering": {
+        "messageWet": "Too much water on {fieldName}: soil moisture is {moisture}% (above {upper_limit}%).",
+        "messageTooMuch": "Too much watering on {fieldName}: {minutes_24h} minutes in {sessions_24h} sessions in the last 24 hours.",
+        "action": "Skip the next watering and let the soil drain."
+      },
+      "droughtRisk": {
+        "message": "Drought risk on {fieldName}: soil moisture is {moisture}% and falling toward {dry_limit}.",
+        "actionWithDuration": "Plan to water for about {duration_minutes} minutes soon.",
+        "actionNoDuration": "Plan to water soon."
       }
     }
   },

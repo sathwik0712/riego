@@ -109,6 +109,16 @@
         "message": "{fieldName} ಗೆ ನೀರು ಕೊಡುವ ಸಮಯ ಹತ್ತಿರ ಬಂದಿದೆ.",
         "yourField": "ನಿಮ್ಮ ಹೊಲ",
         "action": "{time} ಕ್ಕೆ ಶುರು ಮಾಡಿ ಮತ್ತು {minutes} ನಿಮಿಷ ನೀರು ಕೊಡಿ."
+      },
+      "overWatering": {
+        "messageWet": "{fieldName} ನಲ್ಲಿ ಹೆಚ್ಚು ನೀರಿದೆ: ಮಣ್ಣಿನ ತೇವಾಂಶ {moisture}% ಇದೆ ({upper_limit}% ಕ್ಕಿಂತ ಹೆಚ್ಚು).",
+        "messageTooMuch": "{fieldName} ಗೆ ಹೆಚ್ಚು ನೀರು ಕೊಡಲಾಗಿದೆ: ಕಳೆದ 24 ಗಂಟೆಗಳಲ್ಲಿ {sessions_24h} ಬಾರಿಯಲ್ಲಿ {minutes_24h} ನಿಮಿಷ.",
+        "action": "ಮುಂದಿನ ನೀರಾವರಿ ಬಿಡಿ ಮತ್ತು ಮಣ್ಣು ಒಣಗಲು ಬಿಡಿ."
+      },
+      "droughtRisk": {
+        "message": "{fieldName} ನಲ್ಲಿ ಬರದ ಅಪಾಯ: ಮಣ್ಣಿನ ತೇವಾಂಶ {moisture}% ಇದ್ದು {dry_limit}% ಕಡೆಗೆ ಇಳಿಯುತ್ತಿದೆ.",
+        "actionWithDuration": "ಬೇಗ ಸುಮಾರು {duration_minutes} ನಿಮಿಷ ನೀರು ಕೊಡಲು ಯೋಜಿಸಿ.",
+        "actionNoDuration": "ಬೇಗ ನೀರು ಕೊಡಲು ಯೋಜಿಸಿ."
       }
     }
   },
