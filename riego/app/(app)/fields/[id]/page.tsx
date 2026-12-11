@@ -36,6 +36,7 @@ import {
 } from "@/lib/types";
 import AlertLimitsCard from "@/components/AlertLimitsCard";
 import ErrorNotice from "@/components/ErrorNotice";
+import FieldInfoCard from "@/components/FieldInfoCard";
 import {
   SoilMoistureChartCard,
   WateringBarChartCard,
@@ -356,6 +357,9 @@ export default function FieldDetailPage() {
           </div>
         </div>
       </section>
+
+      {/* Field information */}
+      <FieldInfoCard field={field} conditions={conditions} locale={locale} />
 
       {/* This week vs last week */}
       <section className="bg-white rounded-3xl p-6 border border-[#DCD6C0] shadow-sm flex flex-col gap-4 min-w-0">
