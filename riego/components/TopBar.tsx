@@ -11,6 +11,7 @@ import HelpModal from "./HelpModal";
 import { LogoutIcon } from "./icons";
 import { clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
+import { unsubscribeDeviceOnLogout } from "@/lib/usePushNotifications";
 import { logoutFromServer } from "@/lib/api";
 import { setLocaleCookie } from "@/lib/locale";
 import { formatDate } from "@/lib/format";
@@ -165,6 +166,7 @@ export default function TopBar({
                     role="menuitem"
                     onClick={() => {
                       setIsMenuOpen(false);
+                      unsubscribeDeviceOnLogout();
                       logoutFromServer().finally(() => {
                         clearSession();
                         clearAllFarmerCaches();

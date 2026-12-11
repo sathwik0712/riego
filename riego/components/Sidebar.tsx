@@ -9,6 +9,7 @@ import Logo from "./Logo";
 import { LogoutIcon } from "./icons";
 import { clearSession } from "@/lib/auth";
 import { clearAllFarmerCaches } from "@/lib/cache";
+import { unsubscribeDeviceOnLogout } from "@/lib/usePushNotifications";
 import { logoutFromServer } from "@/lib/api";
 import { useTranslations } from "next-intl";
 
@@ -151,6 +152,7 @@ export default function Sidebar({
         <button
           type="button"
           onClick={() => {
+            unsubscribeDeviceOnLogout();
             logoutFromServer().finally(() => {
               clearSession();
               clearAllFarmerCaches();

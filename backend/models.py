@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, Index, JSON
+from sqlalchemy import Column, Integer, String, Text, Float, Boolean, Date, DateTime, ForeignKey, Index, JSON
 from sqlalchemy.sql import func
 from database import Base
 
@@ -248,6 +248,22 @@ class Alert(Base):
     __table_args__ = (
         Index("ix_alerts_farmer_field_status", farmer_id, field_id, status),
     )
+
+
+# Web Push device subscriptions per farmer
+class PushSubscription(Base):
+    __tablename__ = "push_subscriptions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    farmer_id = Column(String, ForeignKey("farmers.farmer_id"), nullable=False, index=True)
+    endpoint = Column(Text, unique=True, nullable=False)
+    p256dh = Column(String, nullable=False)
+    auth = Column(String, nullable=False)
+    language = Column(String, nullable=False, default="en")
+    user_agent = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    last_success_at = Column(DateTime(timezone=True), nullable=True)
+    failure_count = Column(Integer, nullable=False, default=0)
 
 
 

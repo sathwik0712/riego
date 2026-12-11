@@ -74,12 +74,25 @@ export class SpeechError extends Error {
   }
 }
 
+export type PushErrorCode = "not_configured" | "limit" | "network" | "other";
+
+export class PushError extends Error {
+  code: PushErrorCode;
+
+  constructor(code: PushErrorCode) {
+    super(code);
+    this.name = "PushError";
+    this.code = code;
+  }
+}
+
 // Paths that do NOT need an Authorization header
 const UNPROTECTED_PATHS = new Set([
   "/health",
   "/auth/request-otp",
   "/auth/verify-otp",
   "/auth/signup",
+  "/push/public-key",
 ]);
 
 function isProtected(path: string): boolean {
@@ -613,6 +626,67 @@ export async function fetchSpeech(
       }
     }
     throw new SpeechError("unavailable");
+  }
+}
+
+function toPushError(err: unknown): PushError {
+  if (err instanceof PushError) return err;
+  if (err instanceof ApiError) {
+    if (err.status === 503) return new PushError("not_configured");
+    if (err.status === 429) return new PushError("limit");
+    if (err.status === 0) return new PushError("network");
+  }
+  return new PushError("other");
+}
+
+/** GET /push/public-key — fetch VAPID public key (no login required). */
+export async function getPushPublicKey(): Promise<string> {
+  try {
+    const res = await apiGet<{ public_key: string }>("/push/public-key");
+    if (!res || typeof res.public_key !== "string" || !res.public_key.trim()) {
+      throw new PushError("not_configured");
+    }
+    return res.public_key.trim();
+  } catch (err: unknown) {
+    throw toPushError(err);
+  }
+}
+
+/** POST /push/subscribe — save or update browser push subscription for the farmer. */
+export async function subscribePush(
+  subscription: PushSubscriptionJSON,
+  language: SupportedLocale
+): Promise<{ subscribed: boolean }> {
+  try {
+    return await apiPost<{ subscribed: boolean }>("/push/subscribe", {
+      endpoint: subscription.endpoint,
+      keys: subscription.keys,
+      language,
+    });
+  } catch (err: unknown) {
+    throw toPushError(err);
+  }
+}
+
+/** POST /push/unsubscribe — remove browser push subscription for the farmer. */
+export async function unsubscribePush(
+  endpoint: string
+): Promise<{ unsubscribed: boolean }> {
+  try {
+    return await apiPost<{ unsubscribed: boolean }>("/push/unsubscribe", {
+      endpoint,
+    });
+  } catch (err: unknown) {
+    throw toPushError(err);
+  }
+}
+
+/** POST /push/test — send a test push notification to all farmer devices. */
+export async function sendTestPush(): Promise<{ sent: number }> {
+  try {
+    return await apiPost<{ sent: number }>("/push/test");
+  } catch (err: unknown) {
+    throw toPushError(err);
   }
 }
 

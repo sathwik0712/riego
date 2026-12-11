@@ -9,6 +9,7 @@ Rules:
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import sys
+import threading
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
@@ -19,6 +20,7 @@ if str(_BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(_BACKEND_DIR))
 
 import models  # noqa: E402
+from database import SessionLocal  # noqa: E402
 from alerts_config import (  # noqa: E402
     ALERT_SENTENCES,
     HEAVY_RAIN_MM,
@@ -27,6 +29,7 @@ from alerts_config import (  # noqa: E402
 )
 from ml.explain_facts import get_field_facts  # noqa: E402
 from ml.scheduler import is_soil_very_dry, slots_from_recommendation  # noqa: E402
+from services.push import send_push_to_farmer  # noqa: E402
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -317,6 +320,39 @@ def _apply_saved_recommendation(
         }
 
 
+def _dispatch_push_async(
+    farmer_id: str,
+    alert_type: str,
+    field_name: Optional[str],
+    alert_id: Optional[int],
+) -> None:
+    """Send a Web Push notification for a newly committed alert in a background thread."""
+    def _runner() -> None:
+        push_db = None
+        try:
+            push_db = SessionLocal()
+            send_push_to_farmer(
+                db=push_db,
+                farmer_id=farmer_id,
+                alert_type=alert_type,
+                field_name=field_name,
+                alert_id=alert_id,
+            )
+        except Exception:
+            pass
+        finally:
+            if push_db is not None:
+                try:
+                    push_db.close()
+                except Exception:
+                    pass
+
+    try:
+        threading.Thread(target=_runner, daemon=True).start()
+    except Exception:
+        pass
+
+
 def sync_alerts_for_field(
     db: Session,
     field: models.Field,
@@ -331,6 +367,7 @@ def sync_alerts_for_field(
       errors, and never raises to the caller.
     """
     created: List[str] = []
+    created_alerts: List[models.Alert] = []
     resolved: List[str] = []
 
     try:
@@ -392,9 +429,18 @@ def sync_alerts_for_field(
                 )
                 db.add(new_alert)
                 created.append(alert_type)
+                created_alerts.append(new_alert)
 
         if created or resolved:
             db.commit()
+
+        for alert_obj in created_alerts:
+            _dispatch_push_async(
+                farmer_id=field.farmer_id,
+                alert_type=alert_obj.alert_type,
+                field_name=field.nickname,
+                alert_id=alert_obj.id,
+            )
 
         return {"created": created, "resolved": resolved}
     except Exception as exc:

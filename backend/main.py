@@ -19,6 +19,7 @@ from routers.irrigation_log import router as irrigation_log_router
 from routers.geo import router as geo_router
 from routers.alerts import router as alerts_router
 from routers.tts import router as tts_router
+from routers.push import router as push_router
 
 # Lifespan event handler to create tables, seed data, and set up hypertable
 @asynccontextmanager
@@ -121,6 +122,7 @@ app.include_router(irrigation_log_router)
 app.include_router(geo_router)
 app.include_router(alerts_router)
 app.include_router(tts_router)
+app.include_router(push_router)
 
 # Health check route
 @app.get("/health")

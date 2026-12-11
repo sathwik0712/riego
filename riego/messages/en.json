@@ -725,5 +725,24 @@
     "savedSuccess": "Alert limits saved.",
     "invalidRange": "One of the numbers is outside the allowed range.",
     "saveError": "Could not save alert limits. Try again."
+  },
+  "push": {
+    "title": "Phone notifications",
+    "subtitle": "Alerts can pop up on your phone even when the app is closed.",
+    "statusOn": "On",
+    "statusOff": "Off",
+    "turnOn": "Turn on notifications",
+    "turnOff": "Turn off notifications",
+    "working": "Please wait...",
+    "sendTest": "Send a test notification",
+    "testSent": "Test sent",
+    "testLimit": "You have sent too many test notifications today. Try again tomorrow.",
+    "denied": "Notifications are blocked. Allow them in your browser or phone settings, then try again.",
+    "unsupported": "This browser cannot show notifications.",
+    "needsInstall": "On iPhone, first add Riego to your Home Screen, then open it from there.",
+    "unavailable": "Notifications are not available in this mode.",
+    "notConfigured": "Notifications are not available right now.",
+    "networkError": "No internet. Connect and try again.",
+    "otherError": "Could not change notification settings. Try again."
   }
 }

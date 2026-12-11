@@ -97,3 +97,74 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+self.addEventListener("push", (event: PushEvent) => {
+  let title = "Riego";
+  let body: string | undefined;
+  let tag: string | undefined;
+  let url = "/alerts";
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json() as {
+        title?: unknown;
+        body?: unknown;
+        tag?: unknown;
+        url?: unknown;
+      };
+      if (parsed && typeof parsed === "object") {
+        if (typeof parsed.title === "string" && parsed.title.trim()) {
+          title = parsed.title.trim();
+        }
+        if (typeof parsed.body === "string" && parsed.body.trim()) {
+          body = parsed.body.trim();
+        }
+        if (typeof parsed.tag === "string" && parsed.tag.trim()) {
+          tag = parsed.tag.trim();
+        }
+        if (typeof parsed.url === "string" && parsed.url.startsWith("/")) {
+          url = parsed.url;
+        }
+      }
+    } catch {
+      title = "Riego";
+      body = undefined;
+    }
+  }
+
+  const options: NotificationOptions = {
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: { url },
+    ...(body ? { body } : {}),
+    ...(tag ? { tag } : {}),
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event: NotificationEvent) => {
+  event.notification.close();
+
+  const rawUrl = (event.notification.data as { url?: unknown } | undefined)?.url;
+  const targetPath =
+    typeof rawUrl === "string" && rawUrl.startsWith("/") ? rawUrl : "/alerts";
+  const targetUrl = new URL(targetPath, self.location.origin).href;
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then(async (clientList) => {
+        for (const client of clientList) {
+          if ("focus" in client && client.url.startsWith(self.location.origin)) {
+            await client.focus();
+            if ("navigate" in client && typeof client.navigate === "function") {
+              await client.navigate(targetUrl);
+            }
+            return;
+          }
+        }
+        await self.clients.openWindow(targetUrl);
+      })
+  );
+});

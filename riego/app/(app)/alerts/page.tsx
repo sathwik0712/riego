@@ -14,6 +14,7 @@ import { loadDashboardCache, saveDashboardCache } from "@/lib/cache";
 import { SpeechLanguage } from "@/lib/useSpeech";
 import { AlertSeverity, AlertType, BackendAlert } from "@/lib/types";
 import LoadingCard from "@/components/LoadingCard";
+import PushNotificationsCard from "@/components/PushNotificationsCard";
 import SpeakerButton from "@/components/SpeakerButton";
 import {
   AlertIcon,
@@ -428,6 +429,9 @@ export default function AlertsPage() {
           </button>
         )}
       </section>
+
+      {/* Phone notifications card */}
+      <PushNotificationsCard />
 
       {/* Offline cached notice */}
       {usingCache && (
