@@ -36,6 +36,7 @@ import {
 } from "@/lib/types";
 import AlertLimitsCard from "@/components/AlertLimitsCard";
 import ErrorNotice from "@/components/ErrorNotice";
+import FieldActions from "@/components/FieldActions";
 import FieldInfoCard from "@/components/FieldInfoCard";
 import {
   SoilMoistureChartCard,
@@ -360,6 +361,18 @@ export default function FieldDetailPage() {
 
       {/* Field information */}
       <FieldInfoCard field={field} conditions={conditions} locale={locale} />
+
+      {/* Manage this field (phone only) */}
+      <section className="md:hidden bg-white rounded-3xl p-6 border border-[#DCD6C0] shadow-sm flex flex-col gap-4 min-w-0">
+        <h2 className="text-xl font-semibold text-[#1B2D21] break-words">
+          {t("manageTitle")}
+        </h2>
+        <FieldActions
+          field={field}
+          onReadingSaved={loadData}
+          onLocationSaved={() => loadData()}
+        />
+      </section>
 
       {/* This week vs last week */}
       <section className="bg-white rounded-3xl p-6 border border-[#DCD6C0] shadow-sm flex flex-col gap-4 min-w-0">

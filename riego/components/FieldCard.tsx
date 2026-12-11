@@ -7,10 +7,10 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { formatDate } from "../lib/format";
+import { formatDate, formatNumber, formatTime } from "../lib/format";
 import { Field, BackendField, FieldConditions } from "../lib/types";
 import { getFieldMoistureDisplay, timeAgo } from "../lib/fieldStatus";
-import { ClockIcon, EditIcon, MapPinIcon, AlertIcon, KeyIcon, SproutIcon } from "./icons";
+import { ClockIcon, EditIcon, MapPinIcon, AlertIcon, KeyIcon, SproutIcon, LeafIcon } from "./icons";
 import { rotateDeviceKey } from "../lib/api";
 import { translateOptionValue } from "../lib/optionLabels";
 import Sparkline from "./Sparkline";
@@ -26,6 +26,13 @@ interface FieldCardProps {
   placeName?: string | null;
   onEnterReading?: (field: Field | BackendField) => void;
   onChangeLocation?: (field: BackendField) => void;
+}
+
+function daysSinceSowing(dateStr: string | null | undefined): number | null {
+  if (!dateStr) return null;
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return Math.max(0, Math.floor((Date.now() - parsed.getTime()) / (1000 * 60 * 60 * 24)));
 }
 
 // Format sowing date as "14 Oct 2026"
@@ -162,6 +169,34 @@ export default function FieldCard({
   // "Last reading" real age string from conditions timestamp
   const lastReadingText = timeAgo(conditions?.soil_moisture?.measured_at, tFieldStatus);
 
+  // Phone-only 3-fact row values
+  const rawSowingDate = isBackend ? (field as BackendField).sowing_date : (field as Field).sownDate;
+  const sowingDays = daysSinceSowing(rawSowingDate);
+  const stagePhoneValue = growthStageText
+    ? sowingDays !== null
+      ? `${growthStageText} · ${tFieldCard("dayNumber", { day: formatNumber(sowingDays, locale) })}`
+      : growthStageText
+    : "—";
+
+  const rawAreaUnit = isBackend ? (field as BackendField).area_unit : null;
+  const areaUnitLabel =
+    rawAreaUnit === "acres"
+      ? t("options.areaUnit.acres.label")
+      : rawAreaUnit === "guntas"
+        ? t("options.areaUnit.guntas.label")
+        : rawAreaUnit || "";
+  const areaPhoneValue = isBackend
+    ? typeof (field as BackendField).area === "number" && (field as BackendField).area > 0
+      ? `${formatNumber((field as BackendField).area, locale)} ${areaUnitLabel}`.trim()
+      : "—"
+    : (field as Field).area || "—";
+
+  const readingPhoneValue = conditions?.soil_moisture?.measured_at
+    ? `${formatDate(conditions.soil_moisture.measured_at, locale, "shortDay")} · ${formatTime(conditions.soil_moisture.measured_at, locale)}`
+    : !hasSensor && !isManual
+      ? tFieldCard("sensorNone")
+      : tFieldStatus("noReadingYet");
+
   return (
     <article className="w-full h-full flex flex-col justify-between bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#DCD6C0] hover:shadow-md transition-shadow">
       {/* ── Top section: Header & Progress Bar ── */}
@@ -208,6 +243,37 @@ export default function FieldCard({
                 <span>{tFieldStatus("oldReading")}</span>
               </span>
             )}
+          </div>
+        </div>
+
+        {/* Phone-only 3 key facts row */}
+        <div className="md:hidden mt-4 pt-3.5 border-t border-[#F2EFE4] grid grid-cols-3 gap-2 min-w-0">
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <div className="flex items-center gap-1 text-xs text-[#5F6E62] min-w-0">
+              <SproutIcon className="w-3.5 h-3.5 text-[#235334] shrink-0" />
+              <span className="truncate">{tFieldCard("stageLabel")}</span>
+            </div>
+            <p className="text-xs font-semibold text-[#1B2D21] break-words leading-snug">
+              {stagePhoneValue}
+            </p>
+          </div>
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <div className="flex items-center gap-1 text-xs text-[#5F6E62] min-w-0">
+              <LeafIcon className="w-3.5 h-3.5 text-[#235334] shrink-0" />
+              <span className="truncate">{tFieldCard("areaLabel")}</span>
+            </div>
+            <p className="text-xs font-semibold text-[#1B2D21] break-words leading-snug">
+              {areaPhoneValue}
+            </p>
+          </div>
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <div className="flex items-center gap-1 text-xs text-[#5F6E62] min-w-0">
+              <ClockIcon className="w-3.5 h-3.5 text-[#235334] shrink-0" />
+              <span className="truncate">{tFieldCard("lastReadingLabel")}</span>
+            </div>
+            <p className="text-xs font-semibold text-[#1B2D21] break-words leading-snug">
+              {readingPhoneValue}
+            </p>
           </div>
         </div>
 
@@ -350,51 +416,53 @@ export default function FieldCard({
               <span>{tFieldCard("details")}</span>
             </Link>
           )}
-          {keyError && (
-            <div
-              role="alert"
-              className="p-3.5 rounded-2xl bg-[#FDF2F2] border border-[#FCA5A5] text-[#C53030] text-sm font-medium flex items-center gap-2"
-            >
-              <AlertIcon className="w-4 h-4 shrink-0 text-[#C53030]" />
-              <span>{tFieldCard("keyError")}</span>
-            </div>
-          )}
+          <div className="hidden md:flex md:flex-col gap-2.5">
+            {keyError && (
+              <div
+                role="alert"
+                className="p-3.5 rounded-2xl bg-[#FDF2F2] border border-[#FCA5A5] text-[#C53030] text-sm font-medium flex items-center gap-2"
+              >
+                <AlertIcon className="w-4 h-4 shrink-0 text-[#C53030]" />
+                <span>{tFieldCard("keyError")}</span>
+              </div>
+            )}
 
-          {canHaveSensorKey && (
-            <button
-              type="button"
-              onClick={() => {
-                setKeyError(null);
-                setShowConfirm(true);
-              }}
-              className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <KeyIcon className="w-5 h-5 text-[#235334]" />
-              <span>{tFieldCard("newSensorKey")}</span>
-            </button>
-          )}
+            {canHaveSensorKey && (
+              <button
+                type="button"
+                onClick={() => {
+                  setKeyError(null);
+                  setShowConfirm(true);
+                }}
+                className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <KeyIcon className="w-5 h-5 text-[#235334]" />
+                <span>{tFieldCard("newSensorKey")}</span>
+              </button>
+            )}
 
-          {onChangeLocation && isBackend && (
-            <button
-              type="button"
-              onClick={() => onChangeLocation(field as BackendField)}
-              className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <MapPinIcon className="w-5 h-5 text-[#235334]" />
-              <span>{tFieldCard("changeLocation")}</span>
-            </button>
-          )}
+            {onChangeLocation && isBackend && (
+              <button
+                type="button"
+                onClick={() => onChangeLocation(field as BackendField)}
+                className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <MapPinIcon className="w-5 h-5 text-[#235334]" />
+                <span>{tFieldCard("changeLocation")}</span>
+              </button>
+            )}
 
-          {onEnterReading && (
-            <button
-              type="button"
-              onClick={() => onEnterReading(field)}
-              className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              <EditIcon className="w-5 h-5 text-[#235334]" />
-              <span>{tFieldCard("enterReading")}</span>
-            </button>
-          )}
+            {onEnterReading && (
+              <button
+                type="button"
+                onClick={() => onEnterReading(field)}
+                className="w-full min-h-[56px] rounded-2xl bg-[#FAF7EE] hover:bg-[#F2EDDC] active:scale-95 border border-[#DCD6C0] text-[#235334] font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                <EditIcon className="w-5 h-5 text-[#235334]" />
+                <span>{tFieldCard("enterReading")}</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
 

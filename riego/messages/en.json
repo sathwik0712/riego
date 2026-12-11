@@ -277,6 +277,7 @@
     "cancel": "Cancel",
     "makingKey": "Making key...",
     "confirmYes": "Yes",
+    "dayNumber": "day {day}",
     "details": "Details"
   },
   "manualReading": {
@@ -714,7 +715,8 @@
     "pumpSourceDefault": "Standard value used",
     "noPumpRainFed": "No pump (rain-fed)",
     "noSensorConnected": "No sensor connected",
-    "registeredLabel": "Added on"
+    "registeredLabel": "Added on",
+    "manageTitle": "Manage this field"
   },
   "alertLimits": {
     "title": "Alert limits",

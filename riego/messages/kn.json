@@ -277,6 +277,7 @@
     "cancel": "ರದ್ದು ಮಾಡಿ",
     "makingKey": "ಕೀ ಮಾಡಲಾಗುತ್ತಿದೆ...",
     "confirmYes": "ಹೌದು",
+    "dayNumber": "ದಿನ {day}",
     "details": "ವಿವರಗಳು"
   },
   "manualReading": {
@@ -774,7 +775,8 @@
     "pumpSourceDefault": "ಪ್ರಮಾಣಿತ ಮೌಲ್ಯ ಬಳಸಲಾಗಿದೆ",
     "noPumpRainFed": "ಪಂಪ್ ಇಲ್ಲ (ಮಳೆ ಆಧಾರಿತ)",
     "noSensorConnected": "ಯಾವುದೇ ಸೆನ್ಸರ್ ಜೋಡಿಸಿಲ್ಲ",
-    "registeredLabel": "ಸೇರಿಸಿದ ದಿನಾಂಕ"
+    "registeredLabel": "ಸೇರಿಸಿದ ದಿನಾಂಕ",
+    "manageTitle": "ಈ ಹೊಲವನ್ನು ನಿರ್ವಹಿಸಿ"
   },
   "alertLimits": {
     "title": "ಎಚ್ಚರಿಕೆ ಮಿತಿಗಳು",

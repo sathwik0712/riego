@@ -277,6 +277,7 @@
     "cancel": "रद्द करें",
     "makingKey": "चाबी बन रही है...",
     "confirmYes": "हाँ",
+    "dayNumber": "दिन {day}",
     "details": "विवरण"
   },
   "manualReading": {
@@ -774,7 +775,8 @@
     "pumpSourceDefault": "मानक मान उपयोग किया गया",
     "noPumpRainFed": "कोई पंप नहीं (वर्षा आधारित)",
     "noSensorConnected": "कोई सेंसर नहीं जुड़ा",
-    "registeredLabel": "जोड़ा गया"
+    "registeredLabel": "जोड़ा गया",
+    "manageTitle": "इस खेत का प्रबंधन करें"
   },
   "alertLimits": {
     "title": "चेतावनी की सीमाएँ",
