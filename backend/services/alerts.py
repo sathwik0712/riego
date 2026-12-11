@@ -40,6 +40,7 @@ from ml.explain_facts import get_field_facts  # noqa: E402
 from ml.predict import get_decision_threshold  # noqa: E402
 from ml.scheduler import is_soil_very_dry, slots_from_recommendation  # noqa: E402
 from services.push import send_push_to_farmer  # noqa: E402
+from services.sms import send_alert_sms_to_farmer  # noqa: E402
 
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -596,6 +597,41 @@ def _dispatch_push_async(
         pass
 
 
+def _dispatch_sms_async(
+    farmer_id: str,
+    alert_type: str,
+    field_name: Optional[str],
+    alert_id: Optional[int],
+    params: Optional[Dict[str, Any]],
+) -> None:
+    """Send an SMS alert for a newly committed alert in a separate daemon thread."""
+    def _runner() -> None:
+        sms_db = None
+        try:
+            sms_db = SessionLocal()
+            send_alert_sms_to_farmer(
+                db=sms_db,
+                farmer_id=farmer_id,
+                alert_type=alert_type,
+                field_name=field_name,
+                alert_id=alert_id,
+                params=params,
+            )
+        except Exception:
+            pass
+        finally:
+            if sms_db is not None:
+                try:
+                    sms_db.close()
+                except Exception:
+                    pass
+
+    try:
+        threading.Thread(target=_runner, daemon=True).start()
+    except Exception:
+        pass
+
+
 def sync_alerts_for_field(
     db: Session,
     field: models.Field,
@@ -690,6 +726,13 @@ def sync_alerts_for_field(
                 alert_type=alert_obj.alert_type,
                 field_name=field.nickname,
                 alert_id=alert_obj.id,
+            )
+            _dispatch_sms_async(
+                farmer_id=field.farmer_id,
+                alert_type=alert_obj.alert_type,
+                field_name=field.nickname,
+                alert_id=alert_obj.id,
+                params=alert_obj.params,
             )
 
         return {"created": created, "resolved": resolved}

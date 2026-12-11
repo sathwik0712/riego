@@ -516,6 +516,7 @@ class FarmerOut(BaseModel):
     phone: str
     village: str
     preferred_language: str
+    sms_enabled: bool = False
     created_at: datetime
     token: Optional[str] = None
 

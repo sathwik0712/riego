@@ -13,6 +13,7 @@ class Farmer(Base):
     phone = Column(String(10), unique=True, nullable=False)          # 10-digit phone
     village = Column(String, nullable=False)
     preferred_language = Column(String, nullable=False, default="en") # "en", "hi", or "kn"
+    sms_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -264,6 +265,17 @@ class PushSubscription(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     last_success_at = Column(DateTime(timezone=True), nullable=True)
     failure_count = Column(Integer, nullable=False, default=0)
+
+
+# SMS delivery log per farmer/alert for daily caps and auditing
+class SmsLog(Base):
+    __tablename__ = "sms_log"
+
+    id = Column(Integer, primary_key=True, index=True)
+    farmer_id = Column(String, ForeignKey("farmers.farmer_id"), nullable=False, index=True)
+    alert_id = Column(Integer, ForeignKey("alerts.id"), nullable=True)
+    sent_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+    ok = Column(Boolean, nullable=False, default=False)
 
 
 

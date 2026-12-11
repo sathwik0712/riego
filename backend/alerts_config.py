@@ -26,6 +26,10 @@ DROUGHT_RISK_DROP_PERCENT: float = 3.0
 DROUGHT_RISK_TREND_HOURS: int = 6
 DROUGHT_RISK_MIN_SPAN_HOURS: float = 2.0
 
+# Fast2SMS daily caps (last 24 hours, counting ok=True sends only)
+SMS_DAILY_CAP_PER_FARMER: int = 3
+SMS_DAILY_CAP_TOTAL: int = 10
+
 # Plain-language alert templates (<= 15 words each, whole numbers, no technical jargon)
 ALERT_SENTENCES: Dict[str, Dict[str, str]] = {
     "very_dry": {
