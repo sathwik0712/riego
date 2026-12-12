@@ -378,7 +378,11 @@
     "resendOtp": "Resend OTP",
     "successTitle": "Account created",
     "welcomeName": "Welcome, {name}",
-    "goToFarm": "Go to my farm"
+    "goToFarm": "Go to my farm",
+    "emailLabel": "Email (optional)",
+    "emailPlaceholder": "name@example.com",
+    "emailHelper": "We will send you alert emails. You can skip this.",
+    "emailNotSavedNote": "Your email was not saved because it did not look valid. You can add it later."
   },
   "fieldForm": {
     "steps": {
@@ -781,5 +785,27 @@
     "notConfigured": "Notifications are not available right now.",
     "networkError": "No internet. Connect and try again.",
     "otherError": "Could not change notification settings. Try again."
+  },
+  "emailAlerts": {
+    "title": "Email alerts",
+    "subtitle": "Receive alert emails when a field needs attention.",
+    "statusOn": "Saved",
+    "statusNone": "No email",
+    "loading": "Checking email settings...",
+    "currentLabel": "Saved email",
+    "noneSaved": "No email saved",
+    "inputLabel": "Email address",
+    "inputPlaceholder": "name@example.com",
+    "saveButton": "Save email",
+    "saving": "Saving...",
+    "changeButton": "Change",
+    "cancelButton": "Cancel",
+    "removeButton": "Remove",
+    "confirmRemoveText": "Remove this email? You will stop getting alert emails.",
+    "confirmRemoveYes": "Yes, remove",
+    "confirmRemoveCancel": "Cancel",
+    "savedSuccess": "Email saved.",
+    "removedSuccess": "Email removed.",
+    "invalidEmail": "Please enter a valid email address."
   }
 }

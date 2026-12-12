@@ -1016,6 +1016,33 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - `npx tsc --noEmit` and `npm run check:i18n` pass (681 keys, 0 missing); ESLint clean on changed files (only the 2 pre-existing `no-explicit-any` errors in `lib/types.ts` remain).
 - Added `backend/scripts/sample_alerts.py` (`add`/`remove` dev helper, no push calls); hand-tested the 3 sample alerts in English, Hindi, and Kannada, then removed them. Note: old resolved alerts created before `params` existed (`params = null`) always show their frozen English text; this is expected.
 
+---
+
+## Session 77: Weeks 5-6 (11 December 2026) - SMS alerts via Fast2SMS, backend
+- Added Fast2SMS Quick SMS (`route = "q"`, no DLT) in `backend/services/sms.py` (`send_sms` never raises, masks phone numbers to last 4 digits, logs short error reason without the key) and `routers/sms.py` (`GET`/`PUT /sms/settings`).
+- Added `farmers.sms_enabled` (default `false`) and `sms_log` table; caps `SMS_DAILY_CAP_PER_FARMER = 3` and `SMS_DAILY_CAP_TOTAL = 10` per 24h (`ok = true` only). Sends only for `very_dry`, `sensor_offline`, and `over_watering` in `en`/`hi`/`kn` (`<= 70` chars) in a separate daemon thread after a NEW alert. Added `scripts/send_test_sms.py` (requires `--yes`).
+- Automated tests (`backend/test_sms.py`) all patched and passing. Real delivery NOT achieved: Fast2SMS refuses API sends until one payment of 100 INR or more is made (status 400). Parked: decide between the 100 INR recharge or an Android SMS gateway app (`textbee` or `httpSMS`, uses own SIM); until then SMS is "implemented, not live-tested".
+
+---
+
+## Session 78: Weeks 5-6 (12 December 2026) - Supervisor email alerts via Brevo, backend
+- Added Brevo supervisor email alerts in `backend/services/email_alerts.py` (`send_email` never raises, masks addresses, logs short reason without key), `supervisor_emails` and `email_log` tables, and `routers/supervisors.py` (`GET`/`POST`/`DELETE /fields/{id}/supervisors`, max 3 per field, owner only).
+- Cap of `20` emails per address per 24h (`EMAIL_DAILY_CAP_PER_ADDRESS`), sent for `very_dry`, `sensor_offline`, `over_watering`, and `drought_risk` in English in a separate daemon thread after a NEW alert. Added `scripts/send_test_email.py` (requires `--yes`).
+- `backend/test_email_alerts.py` passing. A real test email was received after authorizing the home IP in Brevo (`Settings > Security > Authorized IPs`). Note for deployment: the server's IP must be authorized in Brevo or blocking must stay off.
+
+---
+
+## Session 79: Weeks 5-6 (12 December 2026) - Optional farmer email, backend
+- Added nullable `farmers.email` column; `POST /auth/signup` accepts an optional `email` (an invalid email does not block sign-up; response includes `email` and `email_saved`).
+- Added `GET`/`PUT /farmer/email`, added `email` to `GET /auth/me`, and updated `send_alert_emails_for_field` to also send to the farmer's own email (deduplicated with supervisors).
+- `backend/test_farmer_email.py` passing; all earlier alert, push, SMS, and email suites still pass.
+
+---
+
+## Session 80: Weeks 5-6 (12 December 2026) - Optional farmer email, frontend
+- Added optional email field on the sign-up screen (`app/(auth)/signup/page.tsx`) with a friendly note when it is not saved, `getFarmerEmail` / `saveFarmerEmail` in `lib/api.ts`, `MailIcon` in `components/icons.tsx`, and `components/EmailAlertsCard.tsx` (saved view with Change/Remove, edit/empty view with Save/Cancel).
+- The card was first placed on the Alerts page and then removed from it on purpose; the component is kept to be reused on the Settings page. `tsc`, `check:i18n`, and ESLint clean.
+
 ### Known Gaps and Open Items
 - Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
 - Units (°C, mm, %, L/h, HP) are not translated.
@@ -1051,10 +1078,10 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 1. Sarvam read-aloud and translation (Why?, Ask, alerts, Home advice card) — done (next: optional voice questions)
 2. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends, field information card — done
 3. Alert engine (rules + ML: `very_dry`, `sensor_offline`, `heavy_rain`, `session_due`, `over_watering`, `drought_risk`) and per-field thresholds + web push — done
-4. Field report download (PDF and CSV) — done
-5. Deployment: Docker, CI/CD, HTTPS, cloud provider (not chosen)
-6. Twilio SMS and SendGrid email (need accounts; supervisor role does not exist yet)
-7. Settings page (last; includes install-app button)
+4. SMS and email alert channels — built; remaining: (1) SMS real delivery (100 INR Fast2SMS recharge or Android gateway), (2) a screen to add supervisor emails per field, (3) placing the email and SMS on/off settings on the Settings page
+5. Field report download (PDF and CSV) — done
+6. Deployment: Docker, CI/CD, HTTPS, cloud provider (not chosen)
+7. Settings page (last; email, SMS toggle, alert limits, language, install-app button)
 8. Real phone login (OTP is still fake, expired tokens never removed)
 9. Supervisor users (no role yet; emailed alerts and reports)
 10. Weeks 7-8: automated tests, load tests, documentation, `SRS.md` update, final PPT and demo

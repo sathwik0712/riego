@@ -378,7 +378,11 @@
     "resendOtp": "OTP फिर भेजें",
     "successTitle": "खाता बन गया",
     "welcomeName": "स्वागत है, {name}",
-    "goToFarm": "मेरे खेत पर जाएँ"
+    "goToFarm": "मेरे खेत पर जाएँ",
+    "emailLabel": "ईमेल (वैकल्पिक)",
+    "emailPlaceholder": "name@example.com",
+    "emailHelper": "हम आपको चेतावनी के ईमेल भेजेंगे। आप इसे छोड़ भी सकते हैं।",
+    "emailNotSavedNote": "आपका ईमेल सही नहीं दिखने के कारण सहेजा नहीं गया। आप इसे बाद में जोड़ सकते हैं।"
   },
   "fieldForm": {
     "steps": {
@@ -841,5 +845,27 @@
     "notConfigured": "सूचनाएँ अभी उपलब्ध नहीं हैं।",
     "networkError": "इंटरनेट नहीं है। जुड़कर फिर कोशिश करें।",
     "otherError": "सूचना सेटिंग बदली नहीं जा सकी। फिर कोशिश करें।"
+  },
+  "emailAlerts": {
+    "title": "ईमेल अलर्ट",
+    "subtitle": "जब किसी खेत पर ध्यान देने की ज़रूरत हो तो ईमेल पाएं।",
+    "statusOn": "सहेजा गया",
+    "statusNone": "ईमेल नहीं",
+    "loading": "ईमेल सेटिंग जाँची जा रही है...",
+    "currentLabel": "सहेजा गया ईमेल",
+    "noneSaved": "कोई ईमेल सहेजा नहीं गया",
+    "inputLabel": "ईमेल पता",
+    "inputPlaceholder": "name@example.com",
+    "saveButton": "ईमेल सहेजें",
+    "saving": "सहेजा जा रहा है...",
+    "changeButton": "बदलें",
+    "cancelButton": "रद्द करें",
+    "removeButton": "हटाएं",
+    "confirmRemoveText": "यह ईमेल हटाएं? आपको अलर्ट ईमेल मिलना बंद हो जाएगा।",
+    "confirmRemoveYes": "हाँ, हटाएं",
+    "confirmRemoveCancel": "रद्द करें",
+    "savedSuccess": "ईमेल सहेजा गया।",
+    "removedSuccess": "ईमेल हटाया गया।",
+    "invalidEmail": "कृपया सही ईमेल पता लिखें।"
   }
 }

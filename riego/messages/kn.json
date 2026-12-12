@@ -378,7 +378,11 @@
     "resendOtp": "OTP ಮತ್ತೆ ಕಳುಹಿಸಿ",
     "successTitle": "ಖಾತೆ ರಚಿಸಲಾಗಿದೆ",
     "welcomeName": "ಸ್ವಾಗತ, {name}",
-    "goToFarm": "ನನ್ನ ಹೊಲಕ್ಕೆ ಹೋಗಿ"
+    "goToFarm": "ನನ್ನ ಹೊಲಕ್ಕೆ ಹೋಗಿ",
+    "emailLabel": "ಇಮೇಲ್ (ಐಚ್ಛಿಕ)",
+    "emailPlaceholder": "name@example.com",
+    "emailHelper": "ನಾವು ನಿಮಗೆ ಎಚ್ಚರಿಕೆ ಇಮೇಲ್‌ಗಳನ್ನು ಕಳುಹಿಸುತ್ತೇವೆ. ನೀವು ಇದನ್ನು ಬಿಡಬಹುದು.",
+    "emailNotSavedNote": "ನಿಮ್ಮ ಇಮೇಲ್ ಸರಿಯಾಗಿಲ್ಲದ ಕಾರಣ ಉಳಿಸಲಾಗಿಲ್ಲ. ನೀವು ಇದನ್ನು ನಂತರ ಸೇರಿಸಬಹುದು."
   },
   "fieldForm": {
     "steps": {
@@ -841,5 +845,27 @@
     "notConfigured": "ಅಧಿಸೂಚನೆಗಳು ಈಗ ಲಭ್ಯವಿಲ್ಲ.",
     "networkError": "ಇಂಟರ್ನೆಟ್ ಇಲ್ಲ. ಸಂಪರ್ಕಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "otherError": "ಅಧಿಸೂಚನೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಬದಲಾಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  },
+  "emailAlerts": {
+    "title": "ಇಮೇಲ್ ಎಚ್ಚರಿಕೆಗಳು",
+    "subtitle": "ಹೊಲಕ್ಕೆ ಗಮನ ಬೇಕಾದಾಗ ಎಚ್ಚರಿಕೆ ಇಮೇಲ್ ಪಡೆಯಿರಿ.",
+    "statusOn": "ಉಳಿಸಲಾಗಿದೆ",
+    "statusNone": "ಇಮೇಲ್ ಇಲ್ಲ",
+    "loading": "ಇಮೇಲ್ ಸೆಟ್ಟಿಂಗ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...",
+    "currentLabel": "ಉಳಿಸಿದ ಇಮೇಲ್",
+    "noneSaved": "ಯಾವುದೇ ಇಮೇಲ್ ಉಳಿಸಿಲ್ಲ",
+    "inputLabel": "ಇಮೇಲ್ ವಿಳಾಸ",
+    "inputPlaceholder": "name@example.com",
+    "saveButton": "ಇಮೇಲ್ ಉಳಿಸಿ",
+    "saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+    "changeButton": "ಬದಲಾಯಿಸಿ",
+    "cancelButton": "ರದ್ದುಮಾಡಿ",
+    "removeButton": "ತೆಗೆಯಿರಿ",
+    "confirmRemoveText": "ಈ ಇಮೇಲ್ ತೆಗೆಯುವುದೇ? ನಿಮಗೆ ಎಚ್ಚರಿಕೆ ಇಮೇಲ್ ಬರುವುದು ನಿಲ್ಲುತ್ತದೆ.",
+    "confirmRemoveYes": "ಹೌದು, ತೆಗೆಯಿರಿ",
+    "confirmRemoveCancel": "ರದ್ದುಮಾಡಿ",
+    "savedSuccess": "ಇಮೇಲ್ ಉಳಿಸಲಾಗಿದೆ.",
+    "removedSuccess": "ಇಮೇಲ್ ತೆಗೆಯಲಾಗಿದೆ.",
+    "invalidEmail": "ದಯವಿಟ್ಟು ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ."
   }
 }

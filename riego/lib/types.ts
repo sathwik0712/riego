@@ -192,6 +192,11 @@ export interface SignupFormData {
   phone: string;
   village: string;
   preferredLanguage: string; // "en" | "hi" | "kn"
+  email?: string;
+}
+
+export interface FarmerEmailResponse {
+  email: string | null;
 }
 
 // -------------------------------------------------------------

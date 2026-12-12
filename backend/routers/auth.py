@@ -9,6 +9,7 @@ from sqlalchemy import func as sql_func
 from database import get_db
 import models
 from schemas import SignupRequest, OTPRequest, OTPVerify, FarmerOut
+from services.email_alerts import normalize_optional_email
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -119,12 +120,21 @@ def signup(body: SignupRequest, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=409, detail="Phone number is already registered")
 
+    clean_email, email_valid = normalize_optional_email(body.email)
+    email_saved: Optional[bool] = None
+    if not email_valid:
+        clean_email = None
+        email_saved = False
+    elif clean_email is not None:
+        email_saved = True
+
     farmer = models.Farmer(
         farmer_id=_generate_farmer_id(db),
         name=body.name,
         phone=body.phone,
         village=body.village,
         preferred_language=body.preferred_language,
+        email=clean_email,
     )
     db.add(farmer)
     db.commit()
@@ -133,6 +143,7 @@ def signup(body: SignupRequest, db: Session = Depends(get_db)):
     token = create_farmer_token(db, farmer.farmer_id)
     out = FarmerOut.model_validate(farmer)
     out.token = token
+    out.email_saved = email_saved
     return out
 
 

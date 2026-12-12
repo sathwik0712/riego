@@ -436,6 +436,7 @@ class SignupRequest(BaseModel):
     phone: str
     village: str
     preferred_language: str = "en"
+    email: Optional[str] = None
 
     # Name: trimmed, 2-60 chars
     @field_validator("name")
@@ -517,6 +518,8 @@ class FarmerOut(BaseModel):
     village: str
     preferred_language: str
     sms_enabled: bool = False
+    email: Optional[str] = None
+    email_saved: Optional[bool] = None
     created_at: datetime
     token: Optional[str] = None
 

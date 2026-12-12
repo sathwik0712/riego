@@ -25,6 +25,7 @@ export default function SignupPage() {
   const [step, setStep] = useState<1 | 2>(1);
   const [isSuccess, setIsSuccess] = useState(false);
   const [signedInName, setSignedInName] = useState("");
+  const [emailNotSaved, setEmailNotSaved] = useState(false);
 
   // Form fields stored in a single object
   const [formData, setFormData] = useState<SignupFormData>({
@@ -32,6 +33,7 @@ export default function SignupPage() {
     phone: "",
     village: "",
     preferredLanguage: "en",
+    email: "",
   });
 
   // Validation error states for Screen 1
@@ -110,11 +112,13 @@ export default function SignupPage() {
     setGeneralError("");
 
     try {
+      const trimmedEmail = (formData.email || "").trim();
       const res = await signupFarmer({
         name: formData.name.trim(),
         phone: formData.phone,
         village: formData.village.trim(),
         preferred_language: formData.preferredLanguage,
+        ...(trimmedEmail ? { email: trimmedEmail } : {}),
       });
       // Clear any previous farmer's cached data before saving new session
       clearAllFarmerCaches();
@@ -125,6 +129,7 @@ export default function SignupPage() {
         village: res.village,
         preferred_language: res.preferred_language,
       });
+      setEmailNotSaved(res.email_saved === false);
       setSignedInName(res.name);
       setIsSuccess(true);
     } catch (err) {
@@ -323,6 +328,27 @@ export default function SignupPage() {
               )}
             </div>
 
+            {/* Field: Email (optional) */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="email-input" className="text-xs sm:text-sm font-semibold text-[#5F6E62]">
+                {t("emailLabel")}
+              </label>
+              <input
+                id="email-input"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                maxLength={254}
+                placeholder={t("emailPlaceholder")}
+                value={formData.email ?? ""}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="min-h-[56px] h-14 px-4 rounded-2xl border border-[#DCD6C0] bg-[#FAF7EE] focus:bg-white focus:border-[#235334] focus:ring-2 focus:ring-[#235334]/20 text-base text-[#1B2D21] transition-all outline-none"
+              />
+              <p className="text-xs sm:text-sm text-[#5F6E62]">
+                {t("emailHelper")}
+              </p>
+            </div>
+
             {/* Field: Preferred Language */}
             <div className="flex flex-col gap-2">
               <label className="text-xs sm:text-sm font-semibold text-[#5F6E62]">
@@ -503,6 +529,16 @@ export default function SignupPage() {
                 {t("welcomeName", { name: signedInName.trim() })}
               </p>
             </div>
+
+            {emailNotSaved && (
+              <div
+                role="status"
+                className="w-full p-3.5 rounded-2xl bg-[#FEF3C7] border border-[#FCD34D] text-[#92400E] text-sm font-medium flex items-start gap-2 text-left"
+              >
+                <AlertIcon className="w-4 h-4 shrink-0 mt-0.5" />
+                <span className="break-words">{t("emailNotSavedNote")}</span>
+              </div>
+            )}
 
             {/* Go to my farm button linking to / */}
             <Link

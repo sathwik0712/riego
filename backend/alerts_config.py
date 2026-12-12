@@ -30,6 +30,9 @@ DROUGHT_RISK_MIN_SPAN_HOURS: float = 2.0
 SMS_DAILY_CAP_PER_FARMER: int = 3
 SMS_DAILY_CAP_TOTAL: int = 10
 
+# Brevo supervisor email daily cap per recipient address (last 24 hours, ok=True only)
+EMAIL_DAILY_CAP_PER_ADDRESS: int = 20
+
 # Plain-language alert templates (<= 15 words each, whole numbers, no technical jargon)
 ALERT_SENTENCES: Dict[str, Dict[str, str]] = {
     "very_dry": {

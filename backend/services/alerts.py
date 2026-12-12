@@ -39,6 +39,7 @@ from crop_targets import get_target_range  # noqa: E402
 from ml.explain_facts import get_field_facts  # noqa: E402
 from ml.predict import get_decision_threshold  # noqa: E402
 from ml.scheduler import is_soil_very_dry, slots_from_recommendation  # noqa: E402
+from services.email_alerts import send_alert_emails_for_field  # noqa: E402
 from services.push import send_push_to_farmer  # noqa: E402
 from services.sms import send_alert_sms_to_farmer  # noqa: E402
 
@@ -632,6 +633,45 @@ def _dispatch_sms_async(
         pass
 
 
+def _dispatch_email_async(
+    field_id: int,
+    alert_type: str,
+    field_name: Optional[str],
+    alert_id: Optional[int],
+    message: str,
+    action: str,
+    created_at: Optional[datetime],
+) -> None:
+    """Send supervisor emails for a newly committed alert in a separate daemon thread."""
+    def _runner() -> None:
+        email_db = None
+        try:
+            email_db = SessionLocal()
+            send_alert_emails_for_field(
+                db=email_db,
+                field_id=field_id,
+                alert_type=alert_type,
+                field_name=field_name,
+                alert_id=alert_id,
+                message=message,
+                action=action,
+                created_at=created_at,
+            )
+        except Exception:
+            pass
+        finally:
+            if email_db is not None:
+                try:
+                    email_db.close()
+                except Exception:
+                    pass
+
+    try:
+        threading.Thread(target=_runner, daemon=True).start()
+    except Exception:
+        pass
+
+
 def sync_alerts_for_field(
     db: Session,
     field: models.Field,
@@ -733,6 +773,15 @@ def sync_alerts_for_field(
                 field_name=field.nickname,
                 alert_id=alert_obj.id,
                 params=alert_obj.params,
+            )
+            _dispatch_email_async(
+                field_id=field.id,
+                alert_type=alert_obj.alert_type,
+                field_name=field.nickname,
+                alert_id=alert_obj.id,
+                message=alert_obj.message,
+                action=alert_obj.action,
+                created_at=alert_obj.created_at,
             )
 
         return {"created": created, "resolved": resolved}

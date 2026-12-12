@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, Float, Boolean, Date, DateTime, ForeignKey, Index, JSON
+from sqlalchemy import Column, Integer, String, Text, Float, Boolean, Date, DateTime, ForeignKey, Index, JSON, UniqueConstraint
 from sqlalchemy.sql import func
 from database import Base
 
@@ -14,6 +14,7 @@ class Farmer(Base):
     village = Column(String, nullable=False)
     preferred_language = Column(String, nullable=False, default="en") # "en", "hi", or "kn"
     sms_enabled = Column(Boolean, nullable=False, default=False, server_default="false")
+    email = Column(String, nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -274,6 +275,31 @@ class SmsLog(Base):
     id = Column(Integer, primary_key=True, index=True)
     farmer_id = Column(String, ForeignKey("farmers.farmer_id"), nullable=False, index=True)
     alert_id = Column(Integer, ForeignKey("alerts.id"), nullable=True)
+    sent_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
+    ok = Column(Boolean, nullable=False, default=False)
+
+
+# Supervisor email recipients per field
+class SupervisorEmail(Base):
+    __tablename__ = "supervisor_emails"
+    __table_args__ = (
+        UniqueConstraint("field_id", "email", name="uq_supervisor_emails_field_email"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    field_id = Column(Integer, ForeignKey("fields.id"), nullable=False, index=True)
+    email = Column(String, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+# Email delivery log per field/address for daily caps and auditing
+class EmailLog(Base):
+    __tablename__ = "email_log"
+
+    id = Column(Integer, primary_key=True, index=True)
+    field_id = Column(Integer, ForeignKey("fields.id"), nullable=False, index=True)
+    alert_id = Column(Integer, ForeignKey("alerts.id"), nullable=True)
+    to_email = Column(String, nullable=False, index=True)
     sent_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False, index=True)
     ok = Column(Boolean, nullable=False, default=False)
 

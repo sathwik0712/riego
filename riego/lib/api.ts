@@ -17,6 +17,7 @@ import {
   AlertsResponse,
   BackendAlert,
   BackendField,
+  FarmerEmailResponse,
   FarmerProfile,
   FieldConditions,
   FieldCreateData,
@@ -264,6 +265,9 @@ export interface SignupResponse {
   phone: string;
   village: string;
   preferred_language: string;
+  sms_enabled?: boolean;
+  email?: string | null;
+  email_saved?: boolean | null;
   created_at: string;
   token: string;
 }
@@ -284,8 +288,21 @@ export async function signupFarmer(data: {
   phone: string;
   village: string;
   preferred_language: string;
+  email?: string;
 }): Promise<SignupResponse> {
   return apiPost<SignupResponse>("/auth/signup", data);
+}
+
+/** GET /farmer/email — returns the logged-in farmer's optional email address. */
+export async function getFarmerEmail(): Promise<FarmerEmailResponse> {
+  return apiGet<FarmerEmailResponse>("/farmer/email");
+}
+
+/** PUT /farmer/email — sets or clears (null) the logged-in farmer's email address. */
+export async function saveFarmerEmail(
+  email: string | null
+): Promise<FarmerEmailResponse> {
+  return apiPut<FarmerEmailResponse>("/farmer/email", { email });
 }
 
 /** GET /auth/me — returns the current farmer from their token. */
