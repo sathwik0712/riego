@@ -28,6 +28,7 @@ import {
   PlanSlot,
   ScheduleItem,
   SensorHistoryResponse,
+  SmsSettingsResponse,
   PlaceResult,
   ReversePlaceResult,
   DeviceKeyResponse,
@@ -303,6 +304,18 @@ export async function saveFarmerEmail(
   email: string | null
 ): Promise<FarmerEmailResponse> {
   return apiPut<FarmerEmailResponse>("/farmer/email", { email });
+}
+
+/** GET /sms/settings — returns SMS alert opt-in status and masked phone last 4 digits. */
+export async function getSmsSettings(): Promise<SmsSettingsResponse> {
+  return apiGet<SmsSettingsResponse>("/sms/settings");
+}
+
+/** PUT /sms/settings — enables or disables SMS alerts for the logged-in farmer. */
+export async function saveSmsSettings(
+  enabled: boolean
+): Promise<SmsSettingsResponse> {
+  return apiPut<SmsSettingsResponse>("/sms/settings", { enabled });
 }
 
 /** GET /auth/me — returns the current farmer from their token. */

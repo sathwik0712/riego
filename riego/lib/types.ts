@@ -199,6 +199,11 @@ export interface FarmerEmailResponse {
   email: string | null;
 }
 
+export interface SmsSettingsResponse {
+  enabled: boolean;
+  phone_last4: string;
+}
+
 // -------------------------------------------------------------
 // Real backend telemetry and field schemas (FastAPI)
 // -------------------------------------------------------------

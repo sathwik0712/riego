@@ -46,7 +46,8 @@
     "home": "ಮುಖಪುಟ",
     "plan": "ಯೋಜನೆ",
     "fields": "ಹೊಲಗಳು",
-    "alerts": "ಸೂಚನೆಗಳು"
+    "alerts": "ಸೂಚನೆಗಳು",
+    "settings": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
   },
   "alerts": {
     "title": "ಸೂಚನೆಗಳು",
@@ -867,5 +868,40 @@
     "savedSuccess": "ಇಮೇಲ್ ಉಳಿಸಲಾಗಿದೆ.",
     "removedSuccess": "ಇಮೇಲ್ ತೆಗೆಯಲಾಗಿದೆ.",
     "invalidEmail": "ದಯವಿಟ್ಟು ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ."
+  },
+  "smsAlerts": {
+    "title": "SMS ಎಚ್ಚರಿಕೆಗಳು",
+    "subtitle": "ಹೊಲಕ್ಕೆ ತುರ್ತು ಗಮನ ಬೇಕಾದಾಗ ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಸಂದೇಶ ಪಡೆಯಿರಿ.",
+    "statusOn": "ಆನ್",
+    "statusOff": "ಆಫ್",
+    "loading": "SMS ಸೆಟ್ಟಿಂಗ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...",
+    "phoneHint": "SMS ****{last4} ನಲ್ಲಿ ಕೊನೆಗೊಳ್ಳುವ ಸಂಖ್ಯೆಗೆ ಹೋಗುತ್ತದೆ",
+    "turnOn": "SMS ಆನ್ ಮಾಡಿ",
+    "turnOff": "SMS ಆಫ್ ಮಾಡಿ",
+    "saving": "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
+    "importantOnlyNote": "SMS ಅನ್ನು ಪ್ರಮುಖ ಎಚ್ಚರಿಕೆಗಳಿಗೆ ಮಾತ್ರ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.",
+    "turnedOn": "SMS ಎಚ್ಚರಿಕೆಗಳನ್ನು ಆನ್ ಮಾಡಲಾಗಿದೆ.",
+    "turnedOff": "SMS ಎಚ್ಚರಿಕೆಗಳನ್ನು ಆಫ್ ಮಾಡಲಾಗಿದೆ."
+  },
+  "settings": {
+    "title": "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
+    "back": "ಹಿಂದೆ",
+    "profile": {
+      "title": "ಪ್ರೊಫೈಲ್",
+      "nameLabel": "ಹೆಸರು",
+      "phoneLabel": "ಫೋನ್",
+      "villageLabel": "ಗ್ರಾಮ"
+    },
+    "language": {
+      "title": "ಭಾಷೆ",
+      "subtitle": "Riego ಗಾಗಿ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ."
+    },
+    "install": {
+      "title": "Riego ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+      "subtitle": "ತ್ವರಿತವಾಗಿ ತೆರೆಯಲು Riego ಅನ್ನು ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ಗೆ ಸೇರಿಸಿ.",
+      "installButton": "ಆಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+      "alreadyInstalled": "ಆಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಆಗಿದೆ",
+      "iosSteps": "iPhone ನಲ್ಲಿ, Safari ಕೆಳಭಾಗದಲ್ಲಿ Share ಒತ್ತಿ, ನಂತರ Add to Home Screen ಒತ್ತಿ."
+    }
   }
 }

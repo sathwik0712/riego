@@ -46,7 +46,8 @@
     "home": "होम",
     "plan": "योजना",
     "fields": "खेत",
-    "alerts": "अलर्ट"
+    "alerts": "अलर्ट",
+    "settings": "सेटिंग्स"
   },
   "alerts": {
     "title": "अलर्ट",
@@ -867,5 +868,40 @@
     "savedSuccess": "ईमेल सहेजा गया।",
     "removedSuccess": "ईमेल हटाया गया।",
     "invalidEmail": "कृपया सही ईमेल पता लिखें।"
+  },
+  "smsAlerts": {
+    "title": "SMS अलर्ट",
+    "subtitle": "जब खेत पर तुरंत ध्यान देने की ज़रूरत हो तो फोन पर संदेश पाएं।",
+    "statusOn": "चालू",
+    "statusOff": "बंद",
+    "loading": "SMS सेटिंग जाँची जा रही है...",
+    "phoneHint": "SMS ****{last4} पर खत्म होने वाले नंबर पर जाएगा",
+    "turnOn": "SMS चालू करें",
+    "turnOff": "SMS बंद करें",
+    "saving": "सहेजा जा रहा है...",
+    "importantOnlyNote": "SMS केवल ज़रूरी अलर्ट के लिए भेजा जाता है।",
+    "turnedOn": "SMS अलर्ट चालू हो गए।",
+    "turnedOff": "SMS अलर्ट बंद हो गए।"
+  },
+  "settings": {
+    "title": "सेटिंग्स",
+    "back": "वापस",
+    "profile": {
+      "title": "प्रोफ़ाइल",
+      "nameLabel": "नाम",
+      "phoneLabel": "फोन",
+      "villageLabel": "गाँव"
+    },
+    "language": {
+      "title": "भाषा",
+      "subtitle": "Riego के लिए भाषा चुनें।"
+    },
+    "install": {
+      "title": "Riego इंस्टॉल करें",
+      "subtitle": "जल्दी खोलने के लिए Riego को होम स्क्रीन पर जोड़ें।",
+      "installButton": "ऐप इंस्टॉल करें",
+      "alreadyInstalled": "ऐप इंस्टॉल है",
+      "iosSteps": "iPhone पर, Safari में नीचे Share दबाएं, फिर Add to Home Screen दबाएं।"
+    }
   }
 }

@@ -6,11 +6,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Logo from "./Logo";
-import { LogoutIcon } from "./icons";
-import { clearSession } from "@/lib/auth";
-import { clearAllFarmerCaches } from "@/lib/cache";
-import { unsubscribeDeviceOnLogout } from "@/lib/usePushNotifications";
-import { logoutFromServer } from "@/lib/api";
+import { LogoutIcon, SettingsIcon } from "./icons";
+import { performLogout } from "@/lib/logout";
 import { useTranslations } from "next-intl";
 
 interface SidebarProps {
@@ -101,6 +98,15 @@ export default function Sidebar({
         </svg>
       ),
     },
+    {
+      href: "/settings",
+      label: tNav("settings"),
+      icon: (active: boolean) => (
+        <SettingsIcon
+          className={`w-6 h-6 shrink-0 ${active ? "stroke-[2.5]" : "stroke-2"}`}
+        />
+      ),
+    },
   ];
 
   return (
@@ -151,14 +157,7 @@ export default function Sidebar({
         {/* Log out button (at least 56px tall, sentence case) */}
         <button
           type="button"
-          onClick={() => {
-            unsubscribeDeviceOnLogout();
-            logoutFromServer().finally(() => {
-              clearSession();
-              clearAllFarmerCaches();
-              router.push("/welcome");
-            });
-          }}
+          onClick={() => performLogout(() => router.push("/welcome"))}
           className="min-h-[56px] w-full px-4 rounded-2xl border border-[#D1CAAD] bg-[#FAF7EE] hover:bg-[#EFEAD8] active:scale-95 text-[#1B2D21] font-semibold text-sm flex items-center gap-3 transition-all cursor-pointer shadow-xs"
         >
           <LogoutIcon className="w-5 h-5 text-[#5F6E62]" />

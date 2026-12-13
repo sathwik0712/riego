@@ -46,7 +46,8 @@
     "home": "Home",
     "plan": "Plan",
     "fields": "Fields",
-    "alerts": "Alerts"
+    "alerts": "Alerts",
+    "settings": "Settings"
   },
   "alerts": {
     "title": "Alerts",
@@ -807,5 +808,40 @@
     "savedSuccess": "Email saved.",
     "removedSuccess": "Email removed.",
     "invalidEmail": "Please enter a valid email address."
+  },
+  "smsAlerts": {
+    "title": "SMS alerts",
+    "subtitle": "Get text messages on your phone when a field needs urgent care.",
+    "statusOn": "On",
+    "statusOff": "Off",
+    "loading": "Checking SMS settings...",
+    "phoneHint": "SMS goes to the number ending ****{last4}",
+    "turnOn": "Turn on SMS",
+    "turnOff": "Turn off SMS",
+    "saving": "Saving...",
+    "importantOnlyNote": "SMS is sent only for important alerts.",
+    "turnedOn": "SMS alerts turned on.",
+    "turnedOff": "SMS alerts turned off."
+  },
+  "settings": {
+    "title": "Settings",
+    "back": "Back",
+    "profile": {
+      "title": "Profile",
+      "nameLabel": "Name",
+      "phoneLabel": "Phone",
+      "villageLabel": "Village"
+    },
+    "language": {
+      "title": "Language",
+      "subtitle": "Choose the language for Riego."
+    },
+    "install": {
+      "title": "Install Riego",
+      "subtitle": "Add Riego to your Home Screen for quick access.",
+      "installButton": "Install app",
+      "alreadyInstalled": "App is installed",
+      "iosSteps": "On iPhone, tap Share at the bottom of Safari, then tap Add to Home Screen."
+    }
   }
 }
