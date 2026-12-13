@@ -1,4 +1,11 @@
-# Ignore generated synthetic datasets and MLflow/model artifacts
-data/
+# Ignore generated synthetic datasets and MLflow/model artifacts, except runtime files
+data/*
+!data/imputation.json
+!data/feature_columns.json
+
 mlruns/
-models/
+
+models/*
+!models/best_classifier.joblib
+!models/best_regressor.joblib
+!models/threshold.json

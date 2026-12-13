@@ -1,0 +1,7 @@
+{
+  "best_classifier": "HistGradientBoostingClassifier",
+  "decision_threshold": 0.82,
+  "val_f1": 0.5713,
+  "best_regressor": "HistGradientBoostingRegressor",
+  "val_reg_mae_minutes": 9.36
+}
