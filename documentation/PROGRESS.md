@@ -1043,6 +1043,28 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Added optional email field on the sign-up screen (`app/(auth)/signup/page.tsx`) with a friendly note when it is not saved, `getFarmerEmail` / `saveFarmerEmail` in `lib/api.ts`, `MailIcon` in `components/icons.tsx`, and `components/EmailAlertsCard.tsx` (saved view with Change/Remove, edit/empty view with Save/Cancel).
 - The card was first placed on the Alerts page and then removed from it on purpose; the component is kept to be reused on the Settings page. `tsc`, `check:i18n`, and ESLint clean.
 
+---
+
+## Session 81: Weeks 5-6 (12 December 2026) - Settings page, frontend
+- Added Settings page at `/settings` (`app/(app)/settings/page.tsx`). Opened from the round avatar in the top bar on phone/tablet (the old avatar menu with Log out was replaced; Log out is now on the Settings page) and from a new "Settings" item in the desktop sidebar.
+- Cards: Profile (read-only), Language (`en`/`hi`/`kn`), Email alerts (`EmailAlertsCard`), SMS alerts on/off (`SmsAlertsCard`, uses `GET`/`PUT /sms/settings`), Install the app (`beforeinstallprompt`, iPhone Safari instructions, installed state), and Log out (shared `lib/logout.ts` used by the top bar, sidebar, and Settings page). Added `SettingsIcon` and `UserIcon`.
+- `tsc`, `check:i18n`, and ESLint clean. Hand-tested in Chrome and Safari (Safari needed its cached site data cleared).
+
+---
+
+## Session 82: Weeks 5-6 (13 December 2026) - Deployment files, Docker, and CORS
+- Added `backend/Dockerfile` and `backend/requirements-prod.txt` (runtime packages only), `riego/Dockerfile` (Next.js webpack build, Serwist works, API address baked at build time through `NEXT_PUBLIC_API_URL`), `docker-compose.prod.yml` (`timescale/timescaledb:latest-pg16` with a named volume and not published, backend with `/health` check, frontend, Caddy with automatic HTTPS on ports 80 and 443 only), `Caddyfile` (`APP_DOMAIN` to frontend, `API_DOMAIN` to backend), `.env.prod.example` (names only), and `.env.prod` git-ignored.
+- CORS origins in `backend/main.py` now come from the `CORS_ORIGINS` environment variable (localhost kept as default; `test_cors.py` passing). A fresh database needs no manual SQL: `main.py` `create_all` and `create_hypertable` build everything on first start.
+- Updated `backend/ml/.gitignore` so only the 5 small runtime files (`best_classifier.joblib`, `best_regressor.joblib`, `threshold.json`, `data/imputation.json`, `data/feature_columns.json`) are tracked; training data, `lstm_model.pt`, and `mlruns` stay ignored. Both Docker images built successfully.
+
+---
+
+## Session 83: Weeks 5-6 (14 December 2026) - Azure VM deployment (by hand)
+- Obtained Azure for Students (\$100 credit, 1 year) through the GitHub Student Developer Pack. Created an Ubuntu 24.04 VM (2 vCPU, 4 GB RAM) in an India region with ports 22, 80, and 443 open, added a 4 GB swap file, installed Docker, cloned the public GitHub repository, created `.env.prod` on the server (secrets typed by hand, never in Git), and started the stack with `docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build`.
+- Web addresses use free `sslip.io` names built from the server IP (`app.<ip-with-dashes>.sslip.io` and `api.<ip-with-dashes>.sslip.io`); Caddy obtained the HTTPS certificates. The landing page and `/health` load over HTTPS.
+- Problems met and fixed: (1) `DATABASE_URL` must start with `postgresql+psycopg2://` (plain `postgresql://` made SQLAlchemy look for the `psycopg` v3 driver), (2) a typo with one slash in the URL, (3) `docker compose` commands need `--env-file .env.prod`. Authorized the server's IP in Brevo (`Security > Authorized IPs`). The cloud database starts empty (farmers sign up again).
+- Plan: the VM runs for about a month until the internship ends, then the project moves to free hosting (Vercel/Render/Cloudflare) or stays local for the demo; the Docker files make that move easy.
+
 ### Known Gaps and Open Items
 - Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
 - Units (°C, mm, %, L/h, HP) are not translated.
@@ -1078,11 +1100,11 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 1. Sarvam read-aloud and translation (Why?, Ask, alerts, Home advice card) — done (next: optional voice questions)
 2. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends, field information card — done
 3. Alert engine (rules + ML: `very_dry`, `sensor_offline`, `heavy_rain`, `session_due`, `over_watering`, `drought_risk`) and per-field thresholds + web push — done
-4. SMS and email alert channels — built; remaining: (1) SMS real delivery (100 INR Fast2SMS recharge or Android gateway), (2) a screen to add supervisor emails per field, (3) placing the email and SMS on/off settings on the Settings page
-5. Field report download (PDF and CSV) — done
-6. Deployment: Docker, CI/CD, HTTPS, cloud provider (not chosen)
-7. Settings page (last; email, SMS toggle, alert limits, language, install-app button)
-8. Real phone login (OTP is still fake, expired tokens never removed)
-9. Supervisor users (no role yet; emailed alerts and reports)
-10. Weeks 7-8: automated tests, load tests, documentation, `SRS.md` update, final PPT and demo
+4. Settings page (`/settings`: Profile, Language, Email alerts, SMS on/off, Install app, Log out) — done
+5. Deployment — done by hand on an Azure VM; remaining deployment items: CI/CD (GitHub Actions: run tests, then deploy to the VM over SSH), fix `DATABASE_URL` in `.env.prod.example` (`postgresql+psycopg2://`), regenerate Brevo/Fast2SMS/Sarvam/VAPID keys, use a stronger DB password, and monitor Azure credit (stop VM when idle)
+6. Field report download (PDF and CSV) — done
+7. Real phone login with OTP (decide delivery channel: Fast2SMS after 100 INR recharge, email through Brevo, or demo mode; build full OTP system first with expiry, attempt limits, rate limits, and expired-token cleanup)
+8. SMS real delivery (100 INR recharge or Android gateway app; Telegram bot idea after deployment)
+9. Supervisor users and a screen for supervisor emails (backend already supports them)
+10. Weeks 7-8: automated tests, load tests, documentation (including `SRS.md` update listing SendGrid/Twilio replaced by Brevo/Fast2SMS), final PPT and demo
 11. Parked: Hindi/Kannada translation review (including `"Riego"` spelling consistency), one real-alert push check, translation call cost per "Why?" tap, silent English fallback on translation failure, font preload warnings, optional merge of duplicate `FieldCard`/`FieldActions` modal code, `"Reset all"` without confirmation
