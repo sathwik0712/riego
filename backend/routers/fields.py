@@ -553,12 +553,23 @@ def get_field_facts_and_explanation(
             active_rec.status == "done"
             or (len(rec_slots) > 0 and all(s.get("done") for s in rec_slots))
         )
+        advice_lower = (active_rec.advice_text or "").lower()
+        is_rain_dry_rec = "rain may come, but water a little today" in advice_lower
+        if not is_rain_dry_rec and len(rec_slots) == 1 and (rec_slots[0].get("duration_minutes") or 0) <= 20:
+            rain_mm_val = facts.get("rain_forecast_mm") or 0.0
+            sm = facts.get("soil_moisture_percent")
+            dl = facts.get("dry_limit_percent")
+            if 5.0 <= rain_mm_val < 20.0 and sm is not None and dl is not None and sm < dl:
+                is_rain_dry_rec = True
+        if is_rain_dry_rec and rec_slots:
+            rec_slots[0]["is_rain_dry"] = True
         facts["scheduler_decision"] = {
             "blocked": False if (rec_slots and not is_all_done) else True,
             "block_rule": "all_done" if is_all_done else (None if rec_slots else "model_no_need"),
             "sessions": rec_slots,
             "all_done": is_all_done,
             "from_saved_rec": True,
+            "is_rain_dry": is_rain_dry_rec,
         }
 
     # 4. Build plain-language explanation

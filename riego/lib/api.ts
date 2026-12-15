@@ -6,19 +6,15 @@
 import { tClient } from "./clientMessages";
 import { getLocaleFromCookie, SupportedLocale } from "./locale";
 import {
-  sampleAdvice,
-  sampleFarmer,
   sampleFields,
-  sampleSchedule,
 } from "./sampleData";
 import {
-  Advice,
   AlertReadAllResponse,
   AlertsResponse,
   BackendAlert,
   BackendField,
   FarmerEmailResponse,
-  FarmerProfile,
+  FarmerOut,
   FieldConditions,
   FieldCreateData,
   FieldRecommendation,
@@ -26,7 +22,6 @@ import {
   IrrigationLogResponse,
   ManualReadingResponse,
   PlanSlot,
-  ScheduleItem,
   SensorHistoryResponse,
   SmsSettingsResponse,
   PlaceResult,
@@ -319,8 +314,8 @@ export async function saveSmsSettings(
 }
 
 /** GET /auth/me — returns the current farmer from their token. */
-export async function getMe(): Promise<SignupResponse> {
-  return apiGet<SignupResponse>("/auth/me");
+export async function getMe(): Promise<FarmerOut> {
+  return apiGet<FarmerOut>("/auth/me");
 }
 
 /** POST /auth/logout — invalidates the token on the server. Ignores failures. */
@@ -330,19 +325,6 @@ export async function logoutFromServer(): Promise<void> {
   } catch {
     // best-effort — always clear locally regardless
   }
-}
-
-// ----------------------------------------------------------------------------
-// Prototype data access functions (kept for existing screens until connected)
-// ----------------------------------------------------------------------------
-
-export async function getFarmerProfile(): Promise<FarmerProfile> {
-  return sampleFarmer;
-}
-
-export async function getAdvice(): Promise<Advice> {
-  // Sample advice — connects to ML engine in a later step
-  return sampleAdvice;
 }
 
 // Fetch all registered fields from the backend
@@ -356,7 +338,6 @@ export async function getFields(): Promise<BackendField[]> {
         id: i + 1,
         farmer_id: "farmer_001",
         nickname: f.name,
-        name: f.name,
         crop: f.crop,
         latitude: 13.0827,
         longitude: 77.5877,
@@ -495,11 +476,6 @@ export async function getTodayPlan(): Promise<PlanSlot[]> {
 // Fetch ML recommendation and schedule for a single field
 export async function getFieldRecommendation(fieldId: number): Promise<FieldRecommendation> {
   return apiGet<FieldRecommendation>(`/fields/${fieldId}/recommendation`);
-}
-
-export async function getTodaySchedule(): Promise<ScheduleItem[]> {
-  // Sample schedule — connects to irrigation planner in a later step
-  return sampleSchedule;
 }
 
 /** GET /alerts — active alerts and resolved alerts from the last 7 days. */

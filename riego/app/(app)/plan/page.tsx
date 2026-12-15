@@ -39,9 +39,7 @@ function findMatchedField(
 
   const itemTrimmed = item.fieldName.trim().toLowerCase();
   const byName = realFields.find(
-    (f) =>
-      (f.nickname && f.nickname.trim().toLowerCase() === itemTrimmed) ||
-      (f.name && f.name.trim().toLowerCase() === itemTrimmed)
+    (f) => f.nickname && f.nickname.trim().toLowerCase() === itemTrimmed
   );
   if (byName) return byName;
 
@@ -116,7 +114,6 @@ export default function PlanPage() {
         const fieldName =
           slot.field_nickname?.trim() ||
           matched?.nickname?.trim() ||
-          matched?.name?.trim() ||
           tPlan("fieldFallback", { id: slot.field_id });
 
         const sessionKey = `${slot.field_id}-${slot.start}`;
@@ -171,7 +168,6 @@ export default function PlanPage() {
           const fieldName =
             slot.field_nickname?.trim() ||
             matched?.nickname?.trim() ||
-            matched?.name?.trim() ||
             `Field ${slot.field_id}`;
 
           const sessionKey = `${slot.field_id}-${slot.start}`;

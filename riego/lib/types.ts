@@ -195,6 +195,19 @@ export interface SignupFormData {
   email?: string;
 }
 
+export interface FarmerOut {
+  farmer_id: string;
+  name: string;
+  phone: string;
+  village: string;
+  preferred_language: string;
+  sms_enabled?: boolean;
+  email?: string | null;
+  email_saved?: boolean | null;
+  created_at: string;
+  token?: string | null;
+}
+
 export interface FarmerEmailResponse {
   email: string | null;
 }
@@ -211,9 +224,10 @@ export interface SmsSettingsResponse {
 // One raw reading returned by GET /sensor-readings/{field_id}/history
 export interface SensorReading {
   time: string;              // ISO timestamp
-  moisture_percent: number;
+  moisture_percent: number | null;
   raw_value: number;
   device_id: string;
+  source?: "sensor" | "manual" | string;
 }
 
 // Full response from GET /sensor-readings/{field_id}/history
@@ -237,7 +251,6 @@ export interface BackendField {
   id: number;
   farmer_id: string;
   nickname?: string | null;
-  name?: string | null;
   latitude: number;
   longitude: number;
   area: number;
@@ -253,6 +266,9 @@ export interface BackendField {
   has_sensor: boolean;
   device_id?: string | null;
   device_key?: string | null;
+  alert_dry_limit?: number | null;
+  alert_offline_hours?: number | null;
+  alert_rain_mm?: number | null;
   registered_at: string;
   growth_stage: string;
 }
@@ -355,26 +371,27 @@ export interface PlanSlot {
   field_id: number;
   field_nickname: string;
   recommendation_id?: number | null;
-  recommendation_status?: "pending" | "done" | null;
+  recommendation_status?: "pending" | "done" | "skipped" | "expired" | null;
   done?: boolean;
   done_at?: string | null;
+  is_rain_dry?: boolean;
 }
 
 // Recommendation snapshot from GET /fields/{field_id}/recommendation
 export interface FieldRecommendation {
-  status: "ok" | "stale_reading" | "not_enough_data" | "error" | string;
+  status: "ok" | "stale_reading" | "not_enough_data" | "paused_after_irrigation" | "error" | string;
   field_id: number;
   field_nickname?: string | null;
   should_irrigate?: boolean;
   probability?: number;
   threshold?: number;
-  duration_minutes?: number;
+  duration_minutes?: number | null;
   latest_moisture_pct?: number | null;
   moisture_source?: string | null;
   reading_age_hours?: number;
   message?: string;
   notes?: string[];
-  action?: "water" | "wait" | string;
+  action?: "water" | "wait" | "check" | string;
   advice_text?: string;
   slots?: PlanSlot[];
 }

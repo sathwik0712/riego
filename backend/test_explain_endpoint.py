@@ -173,6 +173,17 @@ def main():
 
         try:
             now_utc = datetime.now(timezone.utc)
+            # Ensure Field 1 has a fresh reading so the saved pending recommendation is active
+            tx_db.add(models.SensorReading(
+                time=now_utc - timedelta(minutes=10),
+                device_id="sensor-test-fresh-1",
+                field_id=1,
+                raw_value=1500,
+                moisture_percent=20.0,
+                source="sensor",
+            ))
+            tx_db.flush()
+
             # Add a pending recommendation: 75 minutes scheduled starting now
             rec_pending = models.Recommendation(
                 field_id=1,
@@ -218,6 +229,43 @@ def main():
             app.dependency_overrides.pop(get_db, None)
 
         # -------------------------------------------------------------------
+        # Test 5b: Field with a pending recommendation AND stale reading -> check
+        # -------------------------------------------------------------------
+        print("\n--- Test 5b: Field with pending recommendation and stale reading (inside rollback tx) ---")
+        conn = engine.connect()
+        trans = conn.begin()
+        tx_db = Session(bind=conn)
+        app.dependency_overrides[get_db] = lambda: tx_db
+
+        try:
+            now_utc = datetime.now(timezone.utc)
+            rec_pending_stale = models.Recommendation(
+                field_id=1,
+                created_at=now_utc,
+                action="water",
+                duration_minutes=75,
+                water_at=now_utc,
+                advice_text="Water 75 minutes",
+                status="pending",
+                source="ml",
+            )
+            tx_db.add(rec_pending_stale)
+            tx_db.flush()
+
+            resp = client.get("/fields/1/explain")
+            assert resp.status_code == 200
+            body = resp.json()
+            print(f"Explain response (stale reading + pending rec):\n{json.dumps(body, indent=2)}")
+
+            validate_explanation_response(body, 1)
+            assert body["action"] == "check", f"Expected action 'check', got {body['action']}"
+            print("✓ Stale reading overrides pending recommendation: action is 'check'.")
+        finally:
+            trans.rollback()
+            conn.close()
+            app.dependency_overrides.pop(get_db, None)
+
+        # -------------------------------------------------------------------
         # Test 6: Field with a done recommendation (all sessions completed)
         # -------------------------------------------------------------------
         print("\n--- Test 6: Field with all sessions done (inside rollback tx) ---")
@@ -228,12 +276,20 @@ def main():
 
         try:
             now_utc = datetime.now(timezone.utc)
+            tx_db.add(models.SensorReading(
+                time=now_utc - timedelta(minutes=10),
+                device_id="sensor-test-fresh-done-1",
+                field_id=1,
+                raw_value=1500,
+                moisture_percent=20.0,
+                source="sensor",
+            ))
             rec_done = models.Recommendation(
                 field_id=1,
-                created_at=now_utc - timedelta(hours=2),
+                created_at=now_utc - timedelta(hours=8),
                 action="water",
                 duration_minutes=60,
-                water_at=now_utc - timedelta(hours=2),
+                water_at=now_utc - timedelta(hours=8),
                 advice_text="Water 60 minutes",
                 status="done",
                 source="ml",
@@ -244,8 +300,9 @@ def main():
 
             log_done = models.IrrigationLog(
                 field_id=1,
-                started_at=now_utc - timedelta(hours=1),
-                irrigated_at=now_utc - timedelta(hours=1),
+                started_at=now_utc - timedelta(hours=7),
+                irrigated_at=now_utc - timedelta(hours=7),
+                created_at=now_utc - timedelta(hours=7),
                 duration_minutes=60,
                 water_liters=1000,
                 source="farmer",

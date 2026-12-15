@@ -2,15 +2,12 @@
 // This data will be replaced by FastAPI backend calls in later weeks
 
 import {
-  Advice,
-  FarmerProfile,
   Field,
   FieldFormData,
   FormOption,
   LanguageOption,
   MoistureHistory,
   MoistureTarget,
-  ScheduleItem,
   Weather,
 } from "./types";
 
@@ -20,19 +17,6 @@ export const languageOptions: LanguageOption[] = [
   { code: "hi", label: "हिन्दी" },
   { code: "kn", label: "ಕನ್ನಡ" },
 ];
-
-export const sampleFarmer: FarmerProfile = {
-  name: "Ramesh Kumar",
-  initial: "R",
-};
-
-export const sampleAdvice: Advice = {
-  id: "adv-1",
-  actionText: "Water Field 1 at 6 AM for 30 minutes",
-  fieldId: "fld-1",
-  bestTime: "6:00 - 6:30 AM",
-  waterAmount: "1,200 L",
-};
 
 export const sampleWeather: Weather = {
   temperature: 32,
@@ -254,12 +238,4 @@ export function addSampleField(formData: FieldFormData): Field {
   sampleFields.push(newField);
   return newField;
 }
-
-// ── Today's schedule ────────────────────────────────────────────────────────
-
-export const sampleSchedule: ScheduleItem[] = [
-  { id: "sch-1", fieldId: 1, time: "6:00 AM",  fieldName: "Field 1", durationMinutes: 30, done: false },
-  { id: "sch-2", fieldId: 3, time: "9:30 AM",  fieldName: "Field 3", durationMinutes: 20, done: false },
-  { id: "sch-3", fieldId: 2, time: "5:00 PM",  fieldName: "Field 2", durationMinutes: 45, done: false },
-];
 

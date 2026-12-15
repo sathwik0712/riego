@@ -58,10 +58,18 @@ type ReadingField = {
 // Within each group, sort by earliest slot time.
 type HomeTranslator = (key: string, values?: Record<string, string | number>) => string;
 
+type RecSummary = {
+  status: string;
+  action?: string;
+  advice_text?: string;
+  message?: string;
+};
+
 function buildAdviceItems(
   fields: BackendField[],
   activeSlots: PlanSlot[],
-  recMap: Record<number, { status: string; advice_text?: string }>,
+  recMap: Record<number, RecSummary>,
+  conditionsMap: Record<number, FieldConditions>,
   tHome: HomeTranslator,
   locale: string
 ): AdviceItem[] {
@@ -74,7 +82,7 @@ function buildAdviceItems(
 
   for (const field of fields) {
     const fieldName =
-      field.nickname?.trim() || field.name?.trim() || tHome("fieldFallback", { id: field.id });
+      field.nickname?.trim() || tHome("fieldFallback", { id: field.id });
 
     // Slots for this field, sorted chronologically
     const fieldSlots = activeSlots
@@ -113,9 +121,21 @@ function buildAdviceItems(
     } else {
       // No active slots → check recommendation
       const rec = recMap[field.id];
-      if (
+      const msgLower = (rec?.message || rec?.advice_text || "").toLowerCase();
+      const isNotSown = msgLower.includes("not sown");
+      const moistureLevel = conditionsMap[field.id]?.soil_moisture?.level;
+
+      if (rec?.status === "paused_after_irrigation") {
+        groups.ok.push({
+          fieldId: field.id,
+          fieldName,
+          kind: "ok",
+          sentence: tHome("pausedAfterWatering", { fieldName }),
+        });
+      } else if (
         rec &&
-        (rec.status === "stale_reading" || rec.status === "not_enough_data")
+        (rec.status === "stale_reading" ||
+          (rec.status === "not_enough_data" && !isNotSown))
       ) {
         groups.needs_reading.push({
           fieldId: field.id,
@@ -124,20 +144,37 @@ function buildAdviceItems(
           sentence: tHome("needsReadingSentence", { fieldName }),
           readingField: {
             id: field.id,
-            name: field.name,
             nickname: field.nickname,
             crop: field.crop,
           },
         });
-      } else {
-        const reason =
-          rec?.advice_text ||
-          tHome("noWateringNeeded");
+      } else if (isNotSown) {
         groups.ok.push({
           fieldId: field.id,
           fieldName,
           kind: "ok",
-          sentence: reason,
+          sentence: tHome("notSownAdvice", { fieldName }),
+        });
+      } else if (!rec || rec.status === "error" || rec.action === "check") {
+        groups.ok.push({
+          fieldId: field.id,
+          fieldName,
+          kind: "ok",
+          sentence: tHome("adviceError", { fieldName }),
+        });
+      } else if (moistureLevel === "good") {
+        groups.ok.push({
+          fieldId: field.id,
+          fieldName,
+          kind: "ok",
+          sentence: tHome("noWateringNeeded"),
+        });
+      } else {
+        groups.ok.push({
+          fieldId: field.id,
+          fieldName,
+          kind: "ok",
+          sentence: tHome("noWateringWait"),
         });
       }
     }
@@ -248,13 +285,15 @@ export default function HomePage() {
       const recResults = await Promise.allSettled(
         fieldsWithoutSlots.map((f) => getFieldRecommendation(f.id))
       );
-      const recMap: Record<number, { status: string; advice_text?: string }> = {};
+      const recMap: Record<number, RecSummary> = {};
       fieldsWithoutSlots.forEach((f, i) => {
         const r = recResults[i];
         if (r.status === "fulfilled") {
           recMap[f.id] = {
             status: r.value.status,
+            action: r.value.action,
             advice_text: r.value.advice_text,
+            message: r.value.message,
           };
         }
       });
@@ -264,6 +303,7 @@ export default function HomePage() {
         fieldsData,
         activeSlots,
         recMap,
+        condMap,
         tHome,
         locale
       );
@@ -328,6 +368,7 @@ export default function HomePage() {
             cached.fields,
             activeSlots,
             {},
+            cached.conditionsByFieldId || {},
             tHome,
             locale
           );

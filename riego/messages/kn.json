@@ -140,6 +140,10 @@
     "waterSentence": "{time} ಕ್ಕೆ {fieldName} ಗೆ {minutes} ನಿಮಿಷ ನೀರು ಕೊಡಿ",
     "doneForToday": "ಇಂದಿನ ಕೆಲಸ ಮುಗಿದಿದೆ",
     "needsReadingSentence": "{fieldName} ಗೆ ಹೊಸ ಮಣ್ಣಿನ ರೀಡಿಂಗ್ ಬೇಕು",
+    "notSownAdvice": "{fieldName} ಇನ್ನೂ ಬಿತ್ತನೆಯಾಗಿಲ್ಲ, ಆದ್ದರಿಂದ ಸಲಹೆ ಇಲ್ಲ",
+    "adviceError": "{fieldName} ಗೆ ಈಗ ಸಲಹೆ ನೀಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ, ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    "pausedAfterWatering": "ನೀವು {fieldName} ಗೆ ಇತ್ತೀಚೆಗೆ ನೀರು ಕೊಟ್ಟಿದ್ದೀರಿ, ಸ್ವಲ್ಪ ಕಾಯಿರಿ",
+    "noWateringWait": "ಇಂದು ನೀರು ಕೊಡಬೇಡಿ: ಇತ್ತೀಚೆಗೆ ನೀರು ಕೊಟ್ಟಿದ್ದೀರಿ ಅಥವಾ ಮಳೆ ಬರಲಿದೆ",
     "noWateringNeeded": "ಇಂದು ನೀರು ಕೊಡುವ ಅಗತ್ಯವಿಲ್ಲ, ಮಣ್ಣಿನಲ್ಲಿ ತೇವಾಂಶ ಸಾಕಷ್ಟಿದೆ",
     "loadError": "ಸರ್ವರ್ ಸಂಪರ್ಕ ಸಿಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
     "showingSaved": "ಕೊನೆಯ ಉಳಿಸಿದ ಮಾಹಿತಿಯನ್ನು ತೋರಿಸಲಾಗುತ್ತಿದೆ",
@@ -722,6 +726,7 @@
     "check": "ಪರಿಶೀಲಿಸಿ",
     "offlineCount": "{count} ಆಫ್‌ಲೈನ್",
     "allOnline": "ಎಲ್ಲವೂ ಚಾಲೂ",
+    "noSensors": "ಸೆನ್ಸರ್ ಇಲ್ಲ",
     "sensorsOnline": "ಚಾಲೂ ಸೆನ್ಸರ್‌ಗಳು"
   },
   "moistureChart": {

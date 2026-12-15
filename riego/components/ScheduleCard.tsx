@@ -30,7 +30,7 @@ export default function ScheduleCard({
   const t = useTranslations("scheduleCard");
   // Field display title
   const displayName = matchedField
-    ? matchedField.nickname?.trim() || matchedField.name?.trim() || t("fieldFallback", { id: matchedField.id })
+    ? matchedField.nickname?.trim() || t("fieldFallback", { id: matchedField.id })
     : item.fieldName;
 
   const crop = matchedField?.crop;

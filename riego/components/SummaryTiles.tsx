@@ -7,7 +7,7 @@
 import { AlertsResponse, FieldConditions, BackendField } from "../lib/types";
 import { getFieldMoistureDisplay } from "../lib/fieldStatus";
 import { useTranslations } from "next-intl";
-import { BellIcon, CloudRainIcon, DropIcon, SignalIcon } from "./icons";
+import { BellIcon, CloudRainIcon, DropIcon, SensorOfflineIcon, SignalIcon } from "./icons";
 import Sparkline from "./Sparkline";
 
 interface SummaryTilesProps {
@@ -176,26 +176,41 @@ export default function SummaryTiles({
             <SignalIcon className="w-6 h-6" />
           </div>
           <span
-            className={`text-sm font-semibold px-3 py-1 rounded-full border ${
-              sensorsOffline > 0
-                ? "bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]"
-                : "bg-[#EAF5EB] text-[#1E5128] border-[#A3D9A5]"
+            className={`inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-1 rounded-full border ${
+              sensorsTotal === 0
+                ? "bg-[#FAF7EE] text-[#5F6E62] border-[#DCD6C0]"
+                : sensorsOffline > 0
+                  ? "bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]"
+                  : "bg-[#EAF5EB] text-[#1E5128] border-[#A3D9A5]"
             }`}
           >
-            {sensorsOffline > 0 ? t("offlineCount", { count: sensorsOffline }) : t("allOnline")}
+            {sensorsTotal === 0 ? (
+              <>
+                <SensorOfflineIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("noSensors")}</span>
+              </>
+            ) : sensorsOffline > 0 ? (
+              t("offlineCount", { count: sensorsOffline })
+            ) : (
+              t("allOnline")
+            )}
           </span>
         </div>
 
         <div className="flex items-baseline gap-2 mt-2.5">
           <span className="text-4xl font-bold text-[#1B2D21]">
-            {sensorsOnline} / {sensorsTotal}
+            {sensorsTotal === 0 ? t("noSensors") : `${sensorsOnline} / ${sensorsTotal}`}
           </span>
         </div>
 
         <div className="mt-1.5">
           <p className="text-base font-semibold text-[#1B2D21]">{t("sensorsOnline")}</p>
           <p className="text-sm text-[#5F6E62] mt-0.5">
-            {sensorsOffline > 0 ? t("offlineCount", { count: sensorsOffline }) : t("allOnline")}
+            {sensorsTotal === 0
+              ? t("noSensors")
+              : sensorsOffline > 0
+                ? t("offlineCount", { count: sensorsOffline })
+                : t("allOnline")}
           </p>
         </div>
       </div>

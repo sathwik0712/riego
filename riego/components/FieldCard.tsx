@@ -110,11 +110,11 @@ export default function FieldCard({
   const crop = translateOptionValue(field.crop, t);
   const areaText = isBackend
     ? `${(field as BackendField).area} ${(field as BackendField).area_unit}`
-    : (field as Field).area || tFieldCard("defaultArea");
+    : (field as Field).area || "—";
 
   const rawGrowthStage = isBackend
     ? ((field as BackendField).growth_stage || tFieldCard("planningStage"))
-    : (field as Field).growthStage || tFieldCard("vegetative");
+    : (field as Field).growthStage || tFieldCard("planningStage");
   const growthStageText = translateOptionValue(rawGrowthStage, t);
 
   const sownDateText = formatSownDate(

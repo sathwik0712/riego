@@ -140,6 +140,10 @@
     "waterSentence": "Water {fieldName} at {time} for {minutes} minutes",
     "doneForToday": "Done for today",
     "needsReadingSentence": "We need a fresh soil reading for {fieldName}",
+    "notSownAdvice": "{fieldName} is not sown yet, so there is no advice",
+    "adviceError": "Could not work out advice for {fieldName} right now, try again",
+    "pausedAfterWatering": "You watered {fieldName} recently, so wait",
+    "noWateringWait": "No watering today: you watered recently or rain is coming",
     "noWateringNeeded": "No watering needed today, soil moisture is adequate",
     "loadError": "Could not reach the server. Check your internet and try again.",
     "showingSaved": "Showing last saved data",
@@ -662,6 +666,7 @@
     "check": "Check",
     "offlineCount": "{count} offline",
     "allOnline": "All online",
+    "noSensors": "No sensors",
     "sensorsOnline": "Sensors online"
   },
   "moistureChart": {

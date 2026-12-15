@@ -169,7 +169,7 @@ export function buildFieldReportData(
 
   const fieldInfo: ReportFieldInfo = {
     id: field.id,
-    name: field.nickname?.trim() || field.name?.trim() || `Field ${field.id}`,
+    name: field.nickname?.trim() || `Field ${field.id}`,
     crop: field.crop || "",
     growthStage: field.growth_stage || "",
     sowingDate: field.sowing_date || null,

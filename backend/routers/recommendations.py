@@ -7,6 +7,8 @@ import models
 from schemas import RecommendationCreate, RecommendationOut
 from normalize import to_utc
 from ml.predict import predict_for_field
+from ml.explain_rules import _format_time_ago
+from crop_targets import get_target_range
 from ml.scheduler import (
     build_plan,
     build_farmer_plan,
@@ -199,6 +201,37 @@ def get_field_recommendation(
     # Only when ensure_recommendation says not_needed / not_enough_data / stale / error,
     # fall back to a fresh prediction with recommendation_id null
     pred = predict_for_field(db, field_id)
+    pred_status = pred.get("status")
+
+    if pred_status == "not_enough_data":
+        msg_lower = (pred.get("message") or "").lower()
+        if "not sown" in msg_lower:
+            advice = f"{field_name} is not sown yet, so there is no watering advice."
+        else:
+            advice = f"No soil moisture reading yet for {field_name}. Add a soil reading."
+        result = dict(pred)
+        result["field_nickname"] = field.nickname
+        result["action"] = "check"
+        result["advice_text"] = advice
+        result["slots"] = []
+        return result
+
+    if pred_status == "stale_reading":
+        result = dict(pred)
+        result["field_nickname"] = field.nickname
+        result["action"] = "check"
+        result["advice_text"] = f"The soil reading for {field_name} is old. Add a new reading."
+        result["slots"] = []
+        return result
+
+    if pred_status != "ok":
+        result = dict(pred)
+        result["field_nickname"] = field.nickname
+        result["action"] = "check"
+        result["advice_text"] = f"Could not work out watering advice for {field_name} right now."
+        result["slots"] = []
+        return result
+
     # Retrieve stored forecast snapshot if available
     snap = (
         db.query(models.ForecastSnapshot)
@@ -209,7 +242,39 @@ def get_field_recommendation(
     daily_forecast = snap.daily_summary if snap else None
 
     slots = build_plan(pred, daily_forecast=daily_forecast)
-    advice = format_advice_sentence(field_name, slots, pred.get("should_irrigate", False))
+    active_slots = [s for s in slots if s.get("duration_minutes", 0) > 0]
+    should_irrigate = bool(pred.get("should_irrigate")) and len(active_slots) > 0
+
+    if not pred.get("should_irrigate"):
+        raw_row = pred.get("raw_row") or {}
+        moisture = pred.get("latest_moisture_pct")
+        dry_limit, _ = get_target_range(raw_row.get("crop"), raw_row.get("growth_stage"))
+        if moisture is not None and float(moisture) < float(dry_limit):
+            hours_since = raw_row.get("hours_since_last_irrigation")
+            rain_mm = 0.0
+            if isinstance(daily_forecast, list):
+                for entry in daily_forecast[:2]:
+                    if isinstance(entry, dict) and entry.get("total_rain_mm") is not None:
+                        try:
+                            rain_mm += float(entry["total_rain_mm"])
+                        except (TypeError, ValueError):
+                            pass
+            elif raw_row.get("rain_next_24h_mm") is not None:
+                rain_mm = float(raw_row["rain_next_24h_mm"])
+            t_ago = _format_time_ago(hours_since)
+            has_rain = int(round(rain_mm)) > 0
+            if hours_since is not None and t_ago and has_rain:
+                advice = f"Soil in {field_name} is low, but you watered {t_ago} and {int(round(rain_mm))} mm rain is coming, so wait."
+            elif hours_since is not None and t_ago:
+                advice = f"Soil in {field_name} is low, but you watered {t_ago}, so wait."
+            elif has_rain:
+                advice = f"Soil in {field_name} is low, but {int(round(rain_mm))} mm rain is expected, so wait."
+            else:
+                advice = f"No watering is planned for {field_name} right now."
+        else:
+            advice = format_advice_sentence(field_name, slots, False)
+    else:
+        advice = format_advice_sentence(field_name, slots, True)
 
     for s in slots:
         s["recommendation_id"] = None
@@ -219,7 +284,7 @@ def get_field_recommendation(
 
     result = dict(pred)
     result["field_nickname"] = field.nickname
-    result["action"] = "water" if pred.get("should_irrigate") else "wait"
+    result["action"] = "water" if should_irrigate else "wait"
     result["advice_text"] = advice
     result["slots"] = slots
     return result

@@ -327,6 +327,10 @@ def get_field_facts(db: Session, field: models.Field) -> Dict[str, Any]:
         .first()
     )
     pause_active = recent_log is not None
+    if last_watering is None and recent_log is not None:
+        ref_dt = _tz_aware(recent_log.irrigated_at) or _tz_aware(recent_log.created_at)
+        if ref_dt is not None:
+            last_watering = round(max(0.0, (now_utc - ref_dt).total_seconds() / 3600.0), 2)
 
     # ------------------------------------------------------------------
     # 8. Model answer  (predict_for_field is read-only)

@@ -140,6 +140,10 @@
     "waterSentence": "{time} पर {fieldName} में {minutes} मिनट पानी दें",
     "doneForToday": "आज का काम पूरा",
     "needsReadingSentence": "{fieldName} के लिए मिट्टी की नई रीडिंग चाहिए",
+    "notSownAdvice": "{fieldName} में अभी बुवाई नहीं हुई है, इसलिए कोई सलाह नहीं है",
+    "adviceError": "{fieldName} के लिए अभी सलाह नहीं बन सकी, फिर कोशिश करें",
+    "pausedAfterWatering": "आपने {fieldName} में हाल ही में पानी दिया है, अभी रुकें",
+    "noWateringWait": "आज पानी न दें: हाल ही में पानी दिया गया है या बारिश आने वाली है",
     "noWateringNeeded": "आज पानी देने की ज़रूरत नहीं, मिट्टी में नमी ठीक है",
     "loadError": "सर्वर से जुड़ नहीं सके। इंटरनेट जाँचें और फिर कोशिश करें।",
     "showingSaved": "आखिरी सहेजा हुआ डेटा दिख रहा है",
@@ -722,6 +726,7 @@
     "check": "जाँचें",
     "offlineCount": "{count} बंद",
     "allOnline": "सब चालू",
+    "noSensors": "कोई सेंसर नहीं",
     "sensorsOnline": "चालू सेंसर"
   },
   "moistureChart": {

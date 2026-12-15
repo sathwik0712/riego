@@ -591,9 +591,41 @@ def build_handcrafted_facts() -> List[Dict[str, Any]]:
         },
     })
 
-    # 14. Case 14: Saved pending recommendation with stale reading (> 6 hours old)
+    # 14. Case 14: Saved pending recommendation with fresh reading (<= 6 hours old)
     cases.append({
-        "name": "Case 14: Saved pending recommendation with stale reading (100 h old)",
+        "name": "Case 14: Saved pending recommendation with fresh reading (0.5 h old)",
+        "facts": {
+            "field_name": "Fresh Reading Saved Rec Field",
+            "crop": "Wheat",
+            "crop_stage": "Vegetative",
+            "irrigation_type": "sensor",
+            "soil_moisture_percent": 15.0,
+            "reading_age_hours": 0.5,
+            "dry_limit_percent": 50.0,
+            "moisture_gap": -35.0,
+            "rain_forecast_mm": 0.0,
+            "rain_in_next_hours": None,
+            "last_watering": 48.0,
+            "pause_active": False,
+            "model_answer": {"irrigate": True, "probability": 0.98, "duration_minutes": 75},
+            "model_answer_skip_reason": None,
+            "scheduler_decision": {
+                "blocked": False,
+                "block_rule": None,
+                "all_done": False,
+                "from_saved_rec": True,
+                "sessions": [
+                    {"start": f"{today_iso}T06:00:00+05:30", "duration_minutes": 60, "done": False, "reason": "morning session"},
+                    {"start": f"{today_iso}T18:00:00+05:30", "duration_minutes": 15, "done": False, "reason": "evening session"},
+                ],
+            },
+            "data_problems": [],
+        },
+    })
+
+    # 15. Case 15: Saved pending recommendation with stale reading (> 6 hours old) -> check
+    cases.append({
+        "name": "Case 15: Saved pending recommendation with stale reading (100 h old)",
         "facts": {
             "field_name": "Stale Reading Saved Rec Field",
             "crop": "Wheat",
@@ -628,7 +660,7 @@ def build_handcrafted_facts() -> List[Dict[str, Any]]:
 
 def main():
     print("=" * 72)
-    print("Testing explain_rules.build_explanation across 14 scenarios")
+    print("Testing explain_rules.build_explanation across 15 scenarios")
     print("=" * 72)
 
     cases = build_handcrafted_facts()
@@ -651,6 +683,8 @@ def main():
                 assert "reading" not in full_text.lower(), "Case 14 must have no sentence about a reading"
                 assert "outdated" not in full_text.lower(), "Case 14 must have no sentence about outdated data"
                 assert "last soil" not in full_text.lower(), "Case 14 must not mention last soil reading"
+            elif idx == 15:
+                assert explanation["action"] == "check", "Case 15 must give action 'check'"
             print(f"✓ Case {idx} validation passed.")
         except AssertionError as err:
             all_passed = False
@@ -659,7 +693,7 @@ def main():
 
     print("\n" + "=" * 72)
     if all_passed:
-        print("ALL 14 EXPLANATION TESTS PASSED SUCCESSFULLY.")
+        print("ALL 15 EXPLANATION TESTS PASSED SUCCESSFULLY.")
     else:
         print("FAILED: One or more explanation tests failed.")
         sys.exit(1)
