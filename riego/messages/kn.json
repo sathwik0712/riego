@@ -727,6 +727,9 @@
     "offlineCount": "{count} ಆಫ್‌ಲೈನ್",
     "allOnline": "ಎಲ್ಲವೂ ಚಾಲೂ",
     "noSensors": "ಸೆನ್ಸರ್ ಇಲ್ಲ",
+    "noSensorsHelper": "ಇನ್ನೂ ಯಾವುದೇ ಸೆನ್ಸರ್ ಸೇರಿಸಲಾಗಿಲ್ಲ",
+    "loadingSensors": "ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...",
+    "loadingSensorsHelper": "ಸೆನ್ಸರ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ",
     "sensorsOnline": "ಚಾಲೂ ಸೆನ್ಸರ್‌ಗಳು"
   },
   "moistureChart": {

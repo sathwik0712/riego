@@ -667,6 +667,9 @@
     "offlineCount": "{count} offline",
     "allOnline": "All online",
     "noSensors": "No sensors",
+    "noSensorsHelper": "No sensors added yet",
+    "loadingSensors": "Checking...",
+    "loadingSensorsHelper": "Checking sensors",
     "sensorsOnline": "Sensors online"
   },
   "moistureChart": {

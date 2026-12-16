@@ -492,6 +492,7 @@ export default function HomePage() {
         conditionsByFieldId={conditionsByFieldId}
         moistureTrend={summaryMoistureTrend}
         alertsData={alertsData}
+        isLoading={loading}
       />
 
       {/* Advice + Weather Row */}

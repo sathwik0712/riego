@@ -7,7 +7,7 @@
 import { AlertsResponse, FieldConditions, BackendField } from "../lib/types";
 import { getFieldMoistureDisplay } from "../lib/fieldStatus";
 import { useTranslations } from "next-intl";
-import { BellIcon, CloudRainIcon, DropIcon, SensorOfflineIcon, SignalIcon } from "./icons";
+import { AlertIcon, BellIcon, CheckIcon, ClockIcon, CloudRainIcon, DropIcon, SensorOfflineIcon, SignalIcon } from "./icons";
 import Sparkline from "./Sparkline";
 
 interface SummaryTilesProps {
@@ -16,6 +16,7 @@ interface SummaryTilesProps {
   // Daily moisture averages for the sparkline (one per day, oldest first)
   moistureTrend?: number[];
   alertsData?: AlertsResponse | null;
+  isLoading?: boolean;
 }
 
 export default function SummaryTiles({
@@ -23,6 +24,7 @@ export default function SummaryTiles({
   conditionsByFieldId,
   moistureTrend,
   alertsData,
+  isLoading = false,
 }: SummaryTilesProps) {
   const tAlerts = useTranslations("alerts");
   const t = useTranslations("summaryTiles");
@@ -169,48 +171,83 @@ export default function SummaryTiles({
         </div>
       </div>
 
-      {/* ── Tile 4: Sensors Online (green accent) — computed from real fields ── */}
-      <div className="h-full flex flex-col justify-between bg-white rounded-3xl p-5 shadow-sm border border-[#DCD6C0] border-t-4 border-t-[#16A34A] hover:shadow-md transition-shadow">
+      {/* ── Tile 4: Sensors Online — computed from real fields ── */}
+      <div
+        className={`h-full flex flex-col justify-between bg-white rounded-3xl p-5 shadow-sm border border-[#DCD6C0] border-t-4 hover:shadow-md transition-shadow ${
+          isLoading || sensorsTotal === 0
+            ? "border-t-[#DCD6C0]"
+            : sensorsOffline > 0
+              ? "border-t-[#D97706]"
+              : "border-t-[#16A34A]"
+        }`}
+      >
         <div className="flex items-center justify-between">
-          <div className="w-12 h-12 rounded-2xl bg-[#F0FDF4] flex items-center justify-center text-[#16A34A] shrink-0">
-            <SignalIcon className="w-6 h-6" />
+          <div
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${
+              isLoading || sensorsTotal === 0
+                ? "bg-[#FAF7EE] text-[#5F6E62]"
+                : sensorsOffline > 0
+                  ? "bg-[#FFFBEB] text-[#D97706]"
+                  : "bg-[#F0FDF4] text-[#16A34A]"
+            }`}
+          >
+            {isLoading ? (
+              <ClockIcon className="w-6 h-6" />
+            ) : sensorsTotal === 0 ? (
+              <SensorOfflineIcon className="w-6 h-6" />
+            ) : (
+              <SignalIcon className="w-6 h-6" />
+            )}
           </div>
           <span
             className={`inline-flex items-center gap-1.5 text-sm font-semibold px-3 py-1 rounded-full border ${
-              sensorsTotal === 0
+              isLoading || sensorsTotal === 0
                 ? "bg-[#FAF7EE] text-[#5F6E62] border-[#DCD6C0]"
                 : sensorsOffline > 0
                   ? "bg-[#FEF3C7] text-[#92400E] border-[#FCD34D]"
                   : "bg-[#EAF5EB] text-[#1E5128] border-[#A3D9A5]"
             }`}
           >
-            {sensorsTotal === 0 ? (
+            {isLoading ? (
+              <>
+                <ClockIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("loadingSensors")}</span>
+              </>
+            ) : sensorsTotal === 0 ? (
               <>
                 <SensorOfflineIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>{t("noSensors")}</span>
               </>
             ) : sensorsOffline > 0 ? (
-              t("offlineCount", { count: sensorsOffline })
+              <>
+                <AlertIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("offlineCount", { count: sensorsOffline })}</span>
+              </>
             ) : (
-              t("allOnline")
+              <>
+                <CheckIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("allOnline")}</span>
+              </>
             )}
           </span>
         </div>
 
         <div className="flex items-baseline gap-2 mt-2.5">
           <span className="text-4xl font-bold text-[#1B2D21]">
-            {sensorsTotal === 0 ? t("noSensors") : `${sensorsOnline} / ${sensorsTotal}`}
+            {isLoading ? "—" : sensorsTotal === 0 ? t("noSensors") : `${sensorsOnline} / ${sensorsTotal}`}
           </span>
         </div>
 
         <div className="mt-1.5">
           <p className="text-base font-semibold text-[#1B2D21]">{t("sensorsOnline")}</p>
           <p className="text-sm text-[#5F6E62] mt-0.5">
-            {sensorsTotal === 0
-              ? t("noSensors")
-              : sensorsOffline > 0
-                ? t("offlineCount", { count: sensorsOffline })
-                : t("allOnline")}
+            {isLoading
+              ? t("loadingSensorsHelper")
+              : sensorsTotal === 0
+                ? t("noSensorsHelper")
+                : sensorsOffline > 0
+                  ? t("offlineCount", { count: sensorsOffline })
+                  : t("allOnline")}
           </p>
         </div>
       </div>

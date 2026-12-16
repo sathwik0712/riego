@@ -727,6 +727,9 @@
     "offlineCount": "{count} बंद",
     "allOnline": "सब चालू",
     "noSensors": "कोई सेंसर नहीं",
+    "noSensorsHelper": "अभी कोई सेंसर नहीं जोड़ा गया",
+    "loadingSensors": "जाँच रहे हैं...",
+    "loadingSensorsHelper": "सेंसर की जाँच हो रही है",
     "sensorsOnline": "चालू सेंसर"
   },
   "moistureChart": {
