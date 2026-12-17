@@ -1,0 +1,85 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success')
+
+    steps:
+      - name: Deploy to Azure VM via SSH
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_KNOWN_HOSTS: ${{ secrets.VM_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          KEY_FILE="$RUNNER_TEMP/deploy_key"
+          KNOWN_HOSTS_FILE="$RUNNER_TEMP/known_hosts"
+
+          printf '%s\n' "$VM_SSH_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+
+          printf '%s\n' "$VM_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
+          chmod 600 "$KNOWN_HOSTS_FILE"
+
+          ssh -i "$KEY_FILE" \
+            -o UserKnownHostsFile="$KNOWN_HOSTS_FILE" \
+            -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes \
+            "${VM_USER}@${VM_HOST}" 'bash -s' <<'EOF'
+          set -euo pipefail
+          cd ~/riego
+          git pull --ff-only
+          docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+
+          BACKEND_ID="$(docker compose -f docker-compose.prod.yml --env-file .env.prod ps -q backend)"
+          if [ -z "$BACKEND_ID" ]; then
+            echo "Backend container not found after docker compose up."
+            docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=40 backend || true
+            exit 1
+          fi
+
+          DEADLINE=$((SECONDS + 180))
+          while [ "$SECONDS" -lt "$DEADLINE" ]; do
+            STATUS="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "$BACKEND_ID" || echo "unknown")"
+            echo "Backend health status: $STATUS"
+            if [ "$STATUS" = "healthy" ]; then
+              echo "Backend is healthy."
+              exit 0
+            fi
+            if [ "$STATUS" = "unhealthy" ]; then
+              echo "Backend reported unhealthy."
+              docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=40 backend || true
+              exit 1
+            fi
+            sleep 5
+          done
+
+          echo "Timed out waiting 180s for backend container to become healthy."
+          docker compose -f docker-compose.prod.yml --env-file .env.prod logs --tail=40 backend || true
+          exit 1
+          EOF
+
+      - name: Clean up SSH key files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/deploy_key" "$RUNNER_TEMP/known_hosts"

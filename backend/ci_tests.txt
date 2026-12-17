@@ -1,0 +1,17 @@
+backend/test_alert_settings.py
+backend/test_alerts.py
+backend/test_alerts_collector.py
+backend/test_alerts_endpoint.py
+backend/test_cors.py
+backend/test_drought_risk.py
+backend/test_email_alerts.py
+backend/test_explain_rules.py
+backend/test_farmer_email.py
+backend/test_nan_fix.py
+backend/test_over_watering.py
+backend/test_prediction_error.py
+backend/test_push.py
+backend/test_rollback_fix.py
+backend/test_sms.py
+backend/test_translate.py
+backend/test_tts.py

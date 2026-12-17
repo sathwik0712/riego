@@ -1105,6 +1105,13 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Redeployed to the Azure VM (`git pull` + `docker compose up -d --build`) and confirmed live (`"No sensors"` tile shows).
 - Verified in `scheduler.py` / `predict.py`: a `"wait"` on a 20% field with 2 mm rain was not a rain rule (rain only blocks/shortens from `5 mm`; post-watering pause is `6 h`), likely a saved `done` recommendation within 24 h from testing.
 
+---
+
+## Session 90: Weeks 5-6 (17 December 2026) - Audit Batch 3 (`A-08`, `A-10`, `B-01`, `B-12`, `B-06`)
+- **Backend:** Ask answers are now translated once (model always replies in plain English); `very_dry` uses per-field `alert_offline_hours` and `alert_rain_mm` while keeping the original timing-aware rain rule (defaults unchanged); added `PUT /farmer/language`; removed duplicate alert-settings functions from `routers/fields.py`; `/fields/{id}/conditions` returns additive `dry_limit` and `upper_limit` (real `crop_targets` limits; `upper_limit` matches `over_watering`). Added `backend/tests/test_batch3.py` (5/5 groups passing) and all older suites pass.
+- **Frontend:** Language changes (Settings and Home top bar) are synced best-effort to `PUT /farmer/language`; `SummaryTiles`, dashboard `MoistureChart`, and `FieldDetailCharts` use real crop limits (with fallbacks when `null`); `fieldDetail.bandDry`/`bandOkay`/`bandGood` take `{low}`/`{high}` params; Home `"adequate"` text is shown only when `moisture >= dry_limit`. `tsc` 0 errors, `check:i18n` 739 keys 0 missing, `lint` at baseline (34 errors, 97 warnings, none new).
+- **Deploy & parked:** Redeployed backend and frontend to the Azure VM and confirmed live. Parked: backend badge words (`Dry`/`Okay`/`Good`) ignore a farmer's custom `alert_dry_limit`; `"Good"` means above the top of the range while `over_watering` alerts too wet.
+
 ### Known Gaps and Open Items
 - Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
 - Units (°C, mm, %, L/h, HP) are not translated.
@@ -1137,10 +1144,8 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Push notifications need a production build to test and HTTPS when deployed; iPhones need the app added to the Home Screen.
 
 ### What's Next
-1. Audit Batch 3: `A-08` Ask answer translated twice, `B-01` language change in Settings not saved to backend (SMS language), `A-10` `very_dry` alert ignores per-field limits, `B-06` hardcoded 40-70% moisture bands instead of crop limits, `A-09` 15-min vs 6-h "old reading" labelling
-2. `B-12`: remove duplicated alert-settings functions in `routers/fields.py`
-3. CI/CD with GitHub Actions (run tests, then deploy to the Azure VM over SSH)
-4. Real OTP login and SMS delivery, waiting on the mentor decision (Fast2SMS 100 INR recharge, email OTP via Brevo, Android gateway, or demo mode)
-5. Parked small items (one real-alert push check, translation call cost per "Why?" tap, silent English fallback on translation failure, font preload warnings, optional merge of duplicate `FieldCard`/`FieldActions` modal code, `"Reset all"` without confirmation, supervisor email UI)
-6. Weeks 7-8: automated and load tests, documentation, `SRS.md` update (Brevo/Fast2SMS replace SendGrid/Twilio; Serwist and `next-intl` decisions), final PPT and demo
-7. Stop the Azure VM when idle to preserve credit
+1. CI/CD with GitHub Actions (run tests, then deploy to the Azure VM over SSH)
+2. Weeks 7-8: automated and load tests, documentation, `SRS.md` update (Brevo/Fast2SMS replace SendGrid/Twilio; Serwist and `next-intl` decisions), final PPT and demo
+3. Parked small items (backend `Dry`/`Okay`/`Good` badge vs custom `alert_dry_limit`, `"Good"` vs `over_watering` boundary, `A-09` 15-min vs 6-h "old reading" labelling, one real-alert push check, translation call cost per "Why?" tap, silent English fallback on translation failure, font preload warnings, optional merge of duplicate `FieldCard`/`FieldActions` modal code, `"Reset all"` without confirmation, supervisor email UI)
+4. Mentor accepted the current OTP/SMS setup (no real OTP build)
+5. Stop the Azure VM when idle and plan the move to free hosting

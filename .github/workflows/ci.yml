@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+
+    services:
+      timescaledb:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_USER: riego
+          POSTGRES_PASSWORD: riego_ci_password
+          POSTGRES_DB: riego
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U riego -d riego"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DATABASE_URL: postgresql+psycopg2://riego:riego_ci_password@localhost:5432/riego
+      SARVAM_API: dummy-sarvam-key
+      FAST2SMS_API_KEY: dummy-fast2sms-key
+      BREVO_API_KEY: dummy-brevo-key
+      BREVO_SENDER_EMAIL: noreply@riego.example
+      OPENWEATHER_API_KEY: dummy-openweather-key
+      VAPID_PUBLIC_KEY: dummy-vapid-public-key
+      VAPID_PRIVATE_KEY: dummy-vapid-private-key
+      VAPID_SUBJECT: mailto:admin@riego.example
+      CORS_ORIGINS: http://localhost:3000
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements-prod.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements-prod.txt
+
+      - name: Initialize TimescaleDB schema and hypertables
+        run: python backend/scripts/init_ci_db.py
+
+      - name: Run CI-safe backend tests
+        run: |
+          set -euo pipefail
+          while IFS= read -r test_file || [ -n "$test_file" ]; do
+            test_file="${test_file%%#*}"
+            test_file="$(echo "$test_file" | xargs)"
+            [ -z "$test_file" ] && continue
+            echo "=== Running $test_file ==="
+            output_file="$(mktemp)"
+            if ! python "$test_file" 2>&1 | tee "$output_file"; then
+              echo "ERROR: $test_file exited with non-zero status"
+              rm -f "$output_file"
+              exit 1
+            fi
+            if grep -q "FAILED" "$output_file"; then
+              echo "ERROR: $test_file printed FAILED"
+              rm -f "$output_file"
+              exit 1
+            fi
+            rm -f "$output_file"
+          done < backend/ci_tests.txt
+
+  frontend:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: riego
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: riego/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Check i18n keys
+        run: npm run check:i18n
+
+      # Note: `npm run lint` is intentionally omitted here because it has 34 known pre-existing errors.
+      - name: Build frontend
+        env:
+          NEXT_PUBLIC_API_URL: https://api.riego.example
+        run: npm run build
