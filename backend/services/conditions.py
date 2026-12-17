@@ -91,6 +91,22 @@ def get_field_conditions(db: Session, field: models.Field) -> Dict[str, Any]:
         stage=growth_stage,
     )
 
+    dry_limit: Optional[float] = None
+    upper_limit: Optional[float] = None
+    if (
+        field.crop
+        and str(field.crop).strip()
+        and sensor_info.get("moisture_percent") is not None
+    ):
+        base_dry, base_upper = get_target_range(field.crop, growth_stage)
+        alert_dry_override = getattr(field, "alert_dry_limit", None)
+        dry_limit = (
+            float(alert_dry_override)
+            if alert_dry_override is not None
+            else float(base_dry)
+        )
+        upper_limit = float(base_upper)
+
     device_id = sensor_info.get("device_id")
     source = sensor_info.get("source")
     if not source and device_id:
@@ -160,6 +176,8 @@ def get_field_conditions(db: Session, field: models.Field) -> Dict[str, Any]:
         "nickname": field.nickname,
         "crop": field.crop,
         "days_since_sowing": days_since_sowing,
+        "dry_limit": dry_limit,
+        "upper_limit": upper_limit,
         "soil_moisture": soil_moisture,
         "weather": weather,
         "notes": notes,

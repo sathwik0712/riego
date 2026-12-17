@@ -1,4 +1,5 @@
 import hashlib
+import re
 import secrets
 from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Literal, Optional, Tuple
@@ -191,75 +192,6 @@ def get_field(
         )
     return field
 
-
-def _build_alert_settings_response(field: models.Field) -> FieldAlertSettingsOut:
-    """Build alert settings response with saved values and field-specific defaults."""
-    stage = get_growth_stage(field.sowing_date, field.crop)
-    default_dry_limit = int(round(float(get_target_range(field.crop, stage)[0])))
-
-    return FieldAlertSettingsOut(
-        field_id=field.id,
-        dry_limit=field.alert_dry_limit,
-        offline_hours=field.alert_offline_hours,
-        rain_mm=field.alert_rain_mm,
-        defaults=FieldAlertSettingsDefaults(
-            dry_limit=default_dry_limit,
-            offline_hours=STALE_READING_HOURS,
-            rain_mm=float(HEAVY_RAIN_MM),
-        ),
-    )
-
-
-# Read per-field alert thresholds and field-specific defaults (read-only)
-@router.get("/{field_id}/alert-settings", response_model=FieldAlertSettingsOut)
-@router.get("/{field_id}/alert-settings/", response_model=FieldAlertSettingsOut, include_in_schema=False)
-def get_field_alert_settings(
-    field_id: int,
-    db: Session = Depends(get_db),
-    current_farmer: models.Farmer = Depends(get_current_farmer),
-) -> FieldAlertSettingsOut:
-    """Return saved per-field alert limits and defaults for the field owner."""
-    field = db.query(models.Field).filter(models.Field.id == field_id).first()
-    if not field or field.farmer_id != current_farmer.farmer_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Field not found",
-        )
-    return _build_alert_settings_response(field)
-
-
-# Update per-field alert thresholds (null resets a setting to its default)
-@router.put("/{field_id}/alert-settings", response_model=FieldAlertSettingsOut)
-@router.put("/{field_id}/alert-settings/", response_model=FieldAlertSettingsOut, include_in_schema=False)
-def update_field_alert_settings(
-    field_id: int,
-    payload: FieldAlertSettingsIn,
-    db: Session = Depends(get_db),
-    current_farmer: models.Farmer = Depends(get_current_farmer),
-) -> FieldAlertSettingsOut:
-    """Save or reset per-field alert limits for the field owner."""
-    field = db.query(models.Field).filter(models.Field.id == field_id).first()
-    if not field or field.farmer_id != current_farmer.farmer_id:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Field not found",
-        )
-
-    field.alert_dry_limit = payload.dry_limit
-    field.alert_offline_hours = payload.offline_hours
-    field.alert_rain_mm = payload.rain_mm
-
-    try:
-        db.commit()
-        db.refresh(field)
-    except Exception:
-        db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to save alert settings.",
-        )
-
-    return _build_alert_settings_response(field)
 
 # Get the latest sensor reading status for a field
 @router.get("/{field_id}/latest-reading")
@@ -683,19 +615,22 @@ def ask_field(
 
     answer = result["answer"]
     lines = result["lines"]
-    translated_all = _translate_items(
-        [answer, *lines],
-        language=payload.language,
-        farmer_id=current_farmer.farmer_id,
-    )
-    if translated_all is not None:
-        answer_translated: Optional[str] = translated_all[0]
-        lines_translated: Optional[List[str]] = translated_all[1:]
-        out_language: Optional[Literal["en", "hi", "kn"]] = payload.language
-    else:
-        answer_translated = None
-        lines_translated = None
-        out_language = None
+    answer_translated: Optional[str] = None
+    lines_translated: Optional[List[str]] = None
+    out_language: Optional[Literal["en", "hi", "kn"]] = None
+
+    if payload.language != "en" and answer:
+        res = translate_text(answer, payload.language, farmer_id=current_farmer.farmer_id)
+        if res.get("ok"):
+            answer_translated = res["text"]
+            out_language = payload.language
+            if not lines:
+                lines_translated = []
+            elif len(lines) == 1:
+                lines_translated = [answer_translated]
+            else:
+                split_lines = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", answer_translated) if s.strip()]
+                lines_translated = split_lines if len(split_lines) == len(lines) else [answer_translated]
 
     return FieldAskOut(
         field_id=field_id,

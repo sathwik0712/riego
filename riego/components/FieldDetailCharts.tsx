@@ -54,6 +54,8 @@ interface SoilMoistureChartCardProps {
   locale: string;
   historyError: string | null;
   onRetryHistory: () => void;
+  dryLimit?: number | null;
+  upperLimit?: number | null;
 }
 
 export function SoilMoistureChartCard({
@@ -61,10 +63,20 @@ export function SoilMoistureChartCard({
   locale,
   historyError,
   onRetryHistory,
+  dryLimit,
+  upperLimit,
 }: SoilMoistureChartCardProps) {
   const t = useTranslations("fieldDetail");
   const { isMounted, reducedMotion } = useMountedAndReducedMotion();
   const { points, trend } = timeline;
+  const low =
+    typeof dryLimit === "number" && Number.isFinite(dryLimit)
+      ? Math.round(dryLimit)
+      : 30;
+  const high =
+    typeof upperLimit === "number" && Number.isFinite(upperLimit)
+      ? Math.round(upperLimit)
+      : 60;
 
   const trendText =
     trend === "wetter"
@@ -129,9 +141,9 @@ export function SoilMoistureChartCard({
                   data={points}
                   margin={{ top: 22, right: 16, left: -12, bottom: 4 }}
                 >
-                  <ReferenceArea y1={0} y2={30} fill="#FEE2E2" fillOpacity={0.6} />
-                  <ReferenceArea y1={30} y2={60} fill="#FEF3C7" fillOpacity={0.6} />
-                  <ReferenceArea y1={60} y2={100} fill="#EAF5EB" fillOpacity={0.7} />
+                  <ReferenceArea y1={0} y2={low} fill="#FEE2E2" fillOpacity={0.6} />
+                  <ReferenceArea y1={low} y2={high} fill="#FEF3C7" fillOpacity={0.6} />
+                  <ReferenceArea y1={high} y2={100} fill="#EAF5EB" fillOpacity={0.7} />
                   <CartesianGrid
                     strokeDasharray="3 3"
                     stroke="#DCD6C0"
@@ -147,7 +159,7 @@ export function SoilMoistureChartCard({
                   />
                   <YAxis
                     domain={[0, 100]}
-                    ticks={[0, 30, 60, 100]}
+                    ticks={[0, low, high, 100]}
                     tickFormatter={(val) => `${formatNumber(Number(val), locale)}%`}
                     stroke="#5F6E62"
                     tick={{ fill: "#5F6E62", fontSize: 12 }}
@@ -194,15 +206,15 @@ export function SoilMoistureChartCard({
           <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FEE2E2] text-[#991B1B] border border-[#FCA5A5]">
               <span aria-hidden="true">!</span>
-              <span>{t("bandDry")}</span>
+              <span>{t("bandDry", { low: formatNumber(low, locale) })}</span>
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D]">
               <span aria-hidden="true">⚠</span>
-              <span>{t("bandOkay")}</span>
+              <span>{t("bandOkay", { low: formatNumber(low, locale), high: formatNumber(high, locale) })}</span>
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#EAF5EB] text-[#1E5128] border border-[#A3D9A5]">
               <span aria-hidden="true">✓</span>
-              <span>{t("bandGood")}</span>
+              <span>{t("bandGood", { high: formatNumber(high, locale) })}</span>
             </span>
           </div>
         </>

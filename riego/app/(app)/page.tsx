@@ -123,7 +123,15 @@ function buildAdviceItems(
       const rec = recMap[field.id];
       const msgLower = (rec?.message || rec?.advice_text || "").toLowerCase();
       const isNotSown = msgLower.includes("not sown");
-      const moistureLevel = conditionsMap[field.id]?.soil_moisture?.level;
+      const cond = conditionsMap[field.id];
+      const moisture = cond?.soil_moisture?.moisture_percent;
+      const dryLimit = cond?.dry_limit;
+      const isMoistureAdequate =
+        typeof moisture === "number" &&
+        Number.isFinite(moisture) &&
+        typeof dryLimit === "number" &&
+        Number.isFinite(dryLimit) &&
+        moisture >= dryLimit;
 
       if (rec?.status === "paused_after_irrigation") {
         groups.ok.push({
@@ -162,7 +170,7 @@ function buildAdviceItems(
           kind: "ok",
           sentence: tHome("adviceError", { fieldName }),
         });
-      } else if (moistureLevel === "good") {
+      } else if (isMoistureAdequate) {
         groups.ok.push({
           fieldId: field.id,
           fieldName,
@@ -434,6 +442,22 @@ export default function HomePage() {
     }
   }
 
+  // ── MoistureChart target band (average of real crop limits, fallback 40-70) ──
+  const dryLimits = fields
+    .map((f) => conditionsByFieldId[f.id]?.dry_limit)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  const upperLimits = fields
+    .map((f) => conditionsByFieldId[f.id]?.upper_limit)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  const chartTargetMin =
+    dryLimits.length > 0
+      ? Math.round(dryLimits.reduce((s, v) => s + v, 0) / dryLimits.length)
+      : 40;
+  const chartTargetMax =
+    upperLimits.length > 0
+      ? Math.round(upperLimits.reduce((s, v) => s + v, 0) / upperLimits.length)
+      : 70;
+
   // ── MoistureChart data ──
   const fieldTrends = fields.map((f) => ({
     fieldId: f.id,
@@ -555,7 +579,7 @@ export default function HomePage() {
         <div className="lg:col-span-2 h-full flex flex-col">
           <MoistureChart
             fieldTrends={fieldTrends}
-            target={{ min: 40, max: 70 }}
+            target={{ min: chartTargetMin, max: chartTargetMax }}
           />
         </div>
         <div className="lg:col-span-1 flex flex-col gap-4">

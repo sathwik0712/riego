@@ -301,6 +301,13 @@ export async function saveFarmerEmail(
   return apiPut<FarmerEmailResponse>("/farmer/email", { email });
 }
 
+/** PUT /farmer/language — best-effort sync of the farmer's preferred language. */
+export async function saveFarmerLanguage(
+  language: SupportedLocale
+): Promise<FarmerOut> {
+  return apiPut<FarmerOut>("/farmer/language", { language });
+}
+
 /** GET /sms/settings — returns SMS alert opt-in status and masked phone last 4 digits. */
 export async function getSmsSettings(): Promise<SmsSettingsResponse> {
   return apiGet<SmsSettingsResponse>("/sms/settings");

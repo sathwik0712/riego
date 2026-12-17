@@ -432,6 +432,8 @@ export default function FieldDetailPage() {
         locale={locale}
         historyError={historyError}
         onRetryHistory={retryHistory}
+        dryLimit={conditions?.dry_limit}
+        upperLimit={conditions?.upper_limit}
       />
 
       {/* Watering, last 7 days */}

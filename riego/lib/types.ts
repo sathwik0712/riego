@@ -297,6 +297,8 @@ export interface FieldConditions {
   nickname?: string | null;
   crop: string;
   days_since_sowing?: number | null;
+  dry_limit?: number | null;
+  upper_limit?: number | null;
   soil_moisture: {
     status: "good" | "okay" | "dry" | "stale" | "no_data" | string;
     message: string;

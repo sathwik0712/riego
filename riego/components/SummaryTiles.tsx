@@ -33,11 +33,27 @@ export default function SummaryTiles({
     .map((f) => conditionsByFieldId[f.id]?.soil_moisture?.moisture_percent)
     .filter((v): v is number => v !== null && v !== undefined);
 
+  const dryLimits = fields
+    .map((f) => conditionsByFieldId[f.id]?.dry_limit)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+  const upperLimits = fields
+    .map((f) => conditionsByFieldId[f.id]?.upper_limit)
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+
+  const targetMin =
+    dryLimits.length > 0
+      ? Math.round(dryLimits.reduce((s, v) => s + v, 0) / dryLimits.length)
+      : 40;
+  const targetMax =
+    upperLimits.length > 0
+      ? Math.round(upperLimits.reduce((s, v) => s + v, 0) / upperLimits.length)
+      : 70;
+
   const averageMoisture =
     fieldsWithMoisture.length > 0
       ? Math.round(fieldsWithMoisture.reduce((s, v) => s + v, 0) / fieldsWithMoisture.length)
       : 0;
-  const moistureLow = averageMoisture < 40;
+  const moistureLow = averageMoisture < targetMin;
 
   // Sparkline: use real trend if available, otherwise a flat line
   const sparkData = moistureTrend && moistureTrend.length >= 2 ? moistureTrend : [averageMoisture];
@@ -121,7 +137,9 @@ export default function SummaryTiles({
         {/* Label & helper line */}
         <div className="mt-1.5">
           <p className="text-base font-semibold text-[#1B2D21]">{t("averageMoisture")}</p>
-          <p className="text-sm text-[#5F6E62] mt-0.5">{t("targetRange")}</p>
+          <p className="text-sm text-[#5F6E62] mt-0.5">
+            {t("targetRange", { min: targetMin, max: targetMax })}
+          </p>
         </div>
       </div>
 

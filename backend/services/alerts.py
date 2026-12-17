@@ -136,6 +136,11 @@ def evaluate_alert_rules(
         and reading_age_hours is not None
         and float(reading_age_hours) <= STALE_READING_HOURS
     )
+    is_fresh_for_very_dry = (
+        soil_moisture is not None
+        and reading_age_hours is not None
+        and float(reading_age_hours) <= effective_offline_hours
+    )
 
     rain_mm = facts.get("rain_forecast_mm")
     rain_val = 0.0
@@ -152,9 +157,27 @@ def evaluate_alert_rules(
     block_rule = sched.get("block_rule") if isinstance(sched, dict) else None
     heavy_rain_blocked = block_rule == "rain_heavy"
 
-    # 1. very_dry (critical): pumped field, fresh reading below dry limit, not paused, not blocked by heavy rain
+    rain_in_next_hours = facts.get("rain_in_next_hours")
+    rain_only_24_48h = False
+    if rain_in_next_hours is not None:
+        try:
+            rain_only_24_48h = int(rain_in_next_hours) >= 24
+        except (TypeError, ValueError):
+            rain_only_24_48h = False
+
+    if rain_mm_override is None:
+        # Default (no custom alert_rain_mm): exact pre-A-10 behavior
+        suppress_very_dry_for_rain = heavy_rain_blocked
+    else:
+        # Custom alert_rain_mm: suppress only when rain >= effective_rain_mm AND in the <24h window
+        in_soon_window = not rain_only_24_48h and (
+            heavy_rain_blocked or rain_in_next_hours is not None
+        )
+        suppress_very_dry_for_rain = heavy_rain_triggered and in_soon_window
+
+    # 1. very_dry (critical): pumped field, fresh reading below dry limit, not paused, not suppressed by heavy rain
     very_dry_wanted = False
-    if not is_rain_fed and is_fresh_reading and not pause_active and not heavy_rain_blocked:
+    if not is_rain_fed and is_fresh_for_very_dry and not pause_active and not suppress_very_dry_for_rain:
         if dry_limit_override is not None:
             dry_limit = float(dry_limit_override)
             is_dry = float(soil_moisture) < dry_limit

@@ -9,7 +9,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Logo from "./Logo";
 import HelpModal from "./HelpModal";
-import { setLocaleCookie } from "@/lib/locale";
+import { saveFarmerLanguage } from "../lib/api";
+import { isSupportedLocale, setLocaleCookie } from "@/lib/locale";
 import { formatDate } from "@/lib/format";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -48,6 +49,9 @@ export default function TopBar({
   const handleLanguageChange = (code: string) => {
     setLocaleCookie(code);
     router.refresh();
+    if (isSupportedLocale(code)) {
+      saveFarmerLanguage(code).catch(() => {});
+    }
   };
 
   const now = new Date();

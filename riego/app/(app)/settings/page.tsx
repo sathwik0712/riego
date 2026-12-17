@@ -4,9 +4,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { getMe } from "@/lib/api";
+import { getMe, saveFarmerLanguage } from "@/lib/api";
 import { getFarmer } from "@/lib/auth";
-import { setLocaleCookie } from "@/lib/locale";
+import { isSupportedLocale, setLocaleCookie } from "@/lib/locale";
 import { performLogout } from "@/lib/logout";
 import EmailAlertsCard from "@/components/EmailAlertsCard";
 import InstallAppCard from "@/components/InstallAppCard";
@@ -82,6 +82,9 @@ export default function SettingsPage() {
   const handleLanguageChange = (code: string) => {
     setLocaleCookie(code);
     router.refresh();
+    if (isSupportedLocale(code)) {
+      saveFarmerLanguage(code).catch(() => {});
+    }
   };
 
   return (

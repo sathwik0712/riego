@@ -1065,6 +1065,46 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Problems met and fixed: (1) `DATABASE_URL` must start with `postgresql+psycopg2://` (plain `postgresql://` made SQLAlchemy look for the `psycopg` v3 driver), (2) a typo with one slash in the URL, (3) `docker compose` commands need `--env-file .env.prod`. Authorized the server's IP in Brevo (`Security > Authorized IPs`). The cloud database starts empty (farmers sign up again).
 - Plan: the VM runs for about a month until the internship ends, then the project moves to free hosting (Vercel/Render/Cloudflare) or stays local for the demo; the Docker files make that move easy.
 
+---
+
+## Session 84: Weeks 5-6 (15 December 2026) - Hindi/Kannada translation review
+- Exported all 731 strings, reviewed by hand, and applied 28 Hindi and 33 Kannada fixes: brand name in Latin `"Riego"`, one word for `"alert"` (`अलर्ट` / `ಸೂಚನೆ`) with `चेतावनी`/`ಎಚ್ಚರಿಕೆ` kept only for the Warning level, Hindi `"Urgent"` = `तुरंत`, button names in quotes, Kannada plural and line-style fixes, and spelling consistency.
+- `check:i18n` and `tsc` clean.
+
+---
+
+## Session 85: Weeks 5-6 (15 December 2026) - Full audit (read-only) of recommendations and backend/frontend connections
+- Audited recommendation logic and backend/frontend connections: 12 backend/advice findings (`A-01..A-10` plus 2 related notes) and 12 connection findings (`B-01..B-12`).
+- Triggered by a screenshot where the advice said `"soil is wet enough"` while moisture was 20% and the crop needs 50%.
+
+---
+
+## Session 86: Weeks 5-6 (15 December 2026) - Backend advice fixes (`A-01..A-06`)
+- `wait` text now states the real reason (recently watered / expected rain) and never says `"adequate"` or `"wet enough"` when moisture is below the crop dry limit.
+- No reading, not sown, stale reading, and error now return `action: "check"` with honest text; `action` is `"water"` only if a slot has `duration_minutes > 0`.
+- `/explain` checks no reading, stale reading, pause after watering, then saved recommendation in that order; rain-dry saved sessions are explained; empty time phrases (`irrigated_at is None`) are guarded.
+- Added `backend/tests/test_advice_consistency.py` (9 cases passing, 0 table-count diffs); all older suites pass (`test_explain_rules` Case 14 and `test_explain_endpoint` Test 5/6 flagged by the intentional `A-04` order change).
+
+---
+
+## Session 87: Weeks 5-6 (15 December 2026) - Explain test fixture updates
+- Updated `test_explain_rules.py` Case 14 and `test_explain_endpoint.py` Tests 5 and 6 to use fresh readings after the intended `A-04` order change, and added `"stale reading gives check"` cases (`Case 15` and `Test 5b`).
+- `test_explain_rules.py` (15/15), `test_explain_endpoint.py` (8/8 checks, 0 table diffs), `test_advice_consistency.py` (9/9, 0 table diffs), and `test_explain_facts.py` (5/5, 0 table diffs) all pass.
+
+---
+
+## Session 88: Weeks 5-6 (15-16 December 2026) - Frontend batch (`B-02`, `A-07`, `B-07..B-11`)
+- Home advice uses static `next-intl` keys for `check` / not sown / error / paused / `wait` (no extra Sarvam calls); `"adequate"` text is shown only when `moistureLevel === "good"`.
+- Sensors tile shows a neutral `"No sensors"` state (and `"Checking..."` while loading) instead of `"0 / 0"` with green `"All online"`.
+- Synced TypeScript types with backend (`BackendField`, `SensorReading`, `FieldRecommendation`, `PlanSlot`, `FarmerOut`) and removed unused prototype code (`getFarmerProfile`, `getAdvice`, `getTodaySchedule`, unused sample data, and mock `"2.5 acres"` fallback in `FieldCard.tsx`).
+- `tsc` 0 errors, `check:i18n` 739 keys with 0 missing, and `npm run lint` at baseline (34 errors, 97 warnings, none new).
+
+---
+
+## Session 89: Weeks 5-6 (16 December 2026) - Azure VM redeploy and 2 mm rain check
+- Redeployed to the Azure VM (`git pull` + `docker compose up -d --build`) and confirmed live (`"No sensors"` tile shows).
+- Verified in `scheduler.py` / `predict.py`: a `"wait"` on a 20% field with 2 mm rain was not a rain rule (rain only blocks/shortens from `5 mm`; post-watering pause is `6 h`), likely a saved `done` recommendation within 24 h from testing.
+
 ### Known Gaps and Open Items
 - Still English only: backend-generated "Why?" sentences, advice sentences, Ask answers, and backend error messages (for example incorrect OTP, OTP expired, phone already registered, device ID already in use).
 - Units (°C, mm, %, L/h, HP) are not translated.
@@ -1097,14 +1137,10 @@ Mentor feedback noted that the mobile interface was working well, but the deskto
 - Push notifications need a production build to test and HTTPS when deployed; iPhones need the app added to the Home Screen.
 
 ### What's Next
-1. Sarvam read-aloud and translation (Why?, Ask, alerts, Home advice card) — done (next: optional voice questions)
-2. Field detail page: sensor timeline, weekly irrigation history, Recharts water-usage trends, field information card — done
-3. Alert engine (rules + ML: `very_dry`, `sensor_offline`, `heavy_rain`, `session_due`, `over_watering`, `drought_risk`) and per-field thresholds + web push — done
-4. Settings page (`/settings`: Profile, Language, Email alerts, SMS on/off, Install app, Log out) — done
-5. Deployment — done by hand on an Azure VM; remaining deployment items: CI/CD (GitHub Actions: run tests, then deploy to the VM over SSH), fix `DATABASE_URL` in `.env.prod.example` (`postgresql+psycopg2://`), regenerate Brevo/Fast2SMS/Sarvam/VAPID keys, use a stronger DB password, and monitor Azure credit (stop VM when idle)
-6. Field report download (PDF and CSV) — done
-7. Real phone login with OTP (decide delivery channel: Fast2SMS after 100 INR recharge, email through Brevo, or demo mode; build full OTP system first with expiry, attempt limits, rate limits, and expired-token cleanup)
-8. SMS real delivery (100 INR recharge or Android gateway app; Telegram bot idea after deployment)
-9. Supervisor users and a screen for supervisor emails (backend already supports them)
-10. Weeks 7-8: automated tests, load tests, documentation (including `SRS.md` update listing SendGrid/Twilio replaced by Brevo/Fast2SMS), final PPT and demo
-11. Parked: Hindi/Kannada translation review (including `"Riego"` spelling consistency), one real-alert push check, translation call cost per "Why?" tap, silent English fallback on translation failure, font preload warnings, optional merge of duplicate `FieldCard`/`FieldActions` modal code, `"Reset all"` without confirmation
+1. Audit Batch 3: `A-08` Ask answer translated twice, `B-01` language change in Settings not saved to backend (SMS language), `A-10` `very_dry` alert ignores per-field limits, `B-06` hardcoded 40-70% moisture bands instead of crop limits, `A-09` 15-min vs 6-h "old reading" labelling
+2. `B-12`: remove duplicated alert-settings functions in `routers/fields.py`
+3. CI/CD with GitHub Actions (run tests, then deploy to the Azure VM over SSH)
+4. Real OTP login and SMS delivery, waiting on the mentor decision (Fast2SMS 100 INR recharge, email OTP via Brevo, Android gateway, or demo mode)
+5. Parked small items (one real-alert push check, translation call cost per "Why?" tap, silent English fallback on translation failure, font preload warnings, optional merge of duplicate `FieldCard`/`FieldActions` modal code, `"Reset all"` without confirmation, supervisor email UI)
+6. Weeks 7-8: automated and load tests, documentation, `SRS.md` update (Brevo/Fast2SMS replace SendGrid/Twilio; Serwist and `next-intl` decisions), final PPT and demo
+7. Stop the Azure VM when idle to preserve credit
